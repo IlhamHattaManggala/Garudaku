@@ -1,0 +1,41 @@
+// Pengujian Modul Pustaka Murni Garudaku (.gku)
+// Menguji matematika_lanjut dan pembangun kueri SQL
+
+gunakan matematika_lanjut
+gunakan kueri
+
+// 1. Uji Matematika Lanjut
+tetapkan f5 = matematika_lanjut.faktorial(5)
+tegaskan(f5 == 120, "Faktorial 5! harus 120")
+
+tetapkan f0 = matematika_lanjut.faktorial(0)
+tegaskan(f0 == 1, "Faktorial 0! harus 1")
+
+tetapkan g = matematika_lanjut.fpb(48, 18)
+tegaskan(g == 6, "FPB dari 48 dan 18 harus 6")
+
+tetapkan k = matematika_lanjut.kpk(12, 18)
+tegaskan(k == 36, "KPK dari 12 dan 18 harus 36")
+
+tetapkan fib7 = matematika_lanjut.fibonacci(7)
+tegaskan(fib7 == 13, "Bilangan Fibonacci ke-7 harus 13")
+
+tetapkan data = [10, 20, 30, 40, 50]
+tetapkan avg = matematika_lanjut.rata_rata(data)
+tegaskan(avg == 30.0, "Rata-rata harus 30.0")
+
+tetapkan med = matematika_lanjut.median(data)
+tegaskan(med == 30, "Median harus 30")
+
+// 2. Uji Pembangun Kueri SQL
+tetapkan q = kueri.kueri_baru()
+q.pilih("id, nama, harga")
+q.dari("produk")
+q.dimana("harga >= 25000")
+q.urutkan("harga", "DESC")
+q.batas(5)
+
+tetapkan sqlTeks = q.susun()
+tegaskan(sqlTeks == "SELECT id, nama, harga FROM produk WHERE harga >= 25000 ORDER BY harga DESC LIMIT 5;", "Sintaks SQL yang dibangun harus valid")
+
+tampilkan("Pengujian Pustaka Murni (matematika_lanjut & kueri) Berhasil!")

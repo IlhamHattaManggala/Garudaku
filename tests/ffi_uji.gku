@@ -1,0 +1,20 @@
+// Pengujian Pustaka Standar FFI (Foreign Function Interface)
+
+gunakan ffi
+gunakan teks
+
+tetapkan pid = ffi.pid()
+tegaskan(pid > 0, "PID proses harus berupa bilangan bulat positif")
+
+tetapkan os = ffi.sistem_operasi()
+tegaskan(teks.panjang(os) > 0, "Nama sistem operasi tidak boleh kosong")
+
+tetapkan arch = ffi.arsitektur()
+tegaskan(teks.panjang(arch) > 0, "Nama arsitektur mesin tidak boleh kosong")
+
+tetapkan mem = ffi.memori()
+tegaskan(mem["alokasi_kb"] >= 0, "Alokasi memori KB harus terukur")
+tegaskan(mem["goroutine"] >= 1, "Minimal harus ada 1 routine aktif")
+
+tampilkan("Pengujian FFI berhasil dijalankan!")
+

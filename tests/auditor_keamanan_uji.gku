@@ -1,0 +1,72 @@
+// Pengujian Unit Mesin Auditor Keamanan Statis (SAST) Murni Garudaku
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+gunakan peta
+
+// Muat pustaka auditor dari compiler/perkakas/auditor.gku
+gunakan auditor
+
+// 1. Uji Kode Rentan dengan Berbagai Celah
+tetapkan kodeRentan = "tetapkan token = \"ghp_abcdef1234567890\"\n" +
+    "tetapkan kata_sandi = \"Rahasia123!\"\n" +
+    "tetapkan kueri = \"SELECT * FROM pengguna WHERE id = \" + idUser\n" +
+    "tetapkan hash = kripto.md5(kata_sandi)\n" +
+    "tetapkan data = berkas.baca(\"../rahasia/kunci.txt\")\n" +
+    "tetapkan url = \"http://api.internal/data\"\n"
+
+tetapkan hasilAudit = auditor.audit_kode(kodeRentan)
+tegaskan(daftar.panjang(hasilAudit) >= 5, "Harus mendeteksi minimal 5 temuan pada kode rentan")
+
+// 2. Verifikasi Kategori Tingkat Keparahan
+tetapkan adaKritis = salah
+tetapkan adaTinggi = salah
+tetapkan adaSedang = salah
+tetapkan i = 0
+selama i < daftar.panjang(hasilAudit) {
+    tetapkan item = hasilAudit[i]
+    jika item["tingkat"] == "KRITIS" {
+        adaKritis = benar
+    } atau_jika item["tingkat"] == "TINGGI" {
+        adaTinggi = benar
+    } atau_jika item["tingkat"] == "SEDANG" {
+        adaSedang = benar
+    }
+    i += 1
+}
+
+tegaskan(adaKritis, "Harus terdapat temuan tingkat KRITIS untuk token/kredensial")
+tegaskan(adaTinggi, "Harus terdapat temuan tingkat TINGGI untuk SQL Injection")
+tegaskan(adaSedang, "Harus terdapat temuan tingkat SEDANG untuk MD5/Path Traversal/HTTP")
+
+// 3. Uji Skor Keamanan pada Kode Rentan
+tetapkan skorRentan = auditor.hitung_skor_keamanan(hasilAudit)
+tegaskan(skorRentan < 50, "Skor keamanan kode rentan harus di bawah 50")
+
+// 4. Uji Kode Bersih & Aman
+tetapkan kodeAman = "// Program Garudaku Aman\n" +
+    "gunakan berkas\n" +
+    "gunakan sql\n" +
+    "gunakan kripto\n" +
+    "tetapkan pass = env.ambil(\"DB_PASSWORD\", \"\")\n" +
+    "tetapkan h = kripto.sha256(pass)\n" +
+    "sql.eksekusi(\"SELECT * FROM pengguna WHERE id = ?\", [1])\n"
+
+tetapkan hasilBersih = auditor.audit_kode(kodeAman)
+tegaskan(daftar.panjang(hasilBersih) == 0, "Kode aman tidak boleh menghasilkan temuan (0 temuan)")
+
+tetapkan skorBersih = auditor.hitung_skor_keamanan(hasilBersih)
+tegaskan(skorBersih == 100, "Skor kode bersih harus sempurna (100)")
+
+// 5. Uji Format Laporan
+tetapkan laporan = auditor.format_laporan(hasilAudit)
+tegaskan(teks.apakah_mengandung(laporan, "LAPORAN AUDIT KEAMANAN"), "Laporan harus memiliki judul laporan")
+tegaskan(teks.apakah_mengandung(laporan, "Skor Keamanan"), "Laporan harus memuat skor keamanan")
+tegaskan(teks.apakah_mengandung(laporan, "KRITIS"), "Laporan harus mencantumkan temuan tingkat KRITIS")
+tegaskan(teks.apakah_mengandung(laporan, "TINGGI"), "Laporan harus mencantumkan temuan tingkat TINGGI")
+
+// 6. Uji Kompatibilitas Fungsi audit_keamanan
+tetapkan daftarLama = auditor.audit_keamanan("examples/halo.gku")
+tegaskan(daftar.panjang(daftarLama) == 0, "examples/halo.gku harus bebas dari temuan keamanan")
+

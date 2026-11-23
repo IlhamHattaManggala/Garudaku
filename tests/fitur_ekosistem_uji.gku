@@ -1,0 +1,105 @@
+// Pengujian Unit: Ekosistem Web, Templat, Basis Data, Terminal, Koleksi Fungsional, dan Arsip ZIP
+
+gunakan daftar
+gunakan templat
+gunakan basisdata
+gunakan terminal
+gunakan arsip
+gunakan berkas
+gunakan teks
+
+// ==========================================
+// 1. Koleksi Fungsional (petakan, saring, lipat)
+// ==========================================
+tetapkan angka = [1, 2, 3, 4, 5]
+
+// Petakan (map)
+tetapkan ganda = daftar.petakan(angka, fungsi(x) {
+    kembalikan x * 2
+})
+tegaskan(ganda[0] == 2, "Elemen pertama setelah petakan harus 2")
+tegaskan(ganda[4] == 10, "Elemen kelima setelah petakan harus 10")
+
+// Saring (filter)
+tetapkan genap = daftar.saring(angka, fungsi(x) {
+    kembalikan x % 2 == 0
+})
+tegaskan(daftar.panjang(genap) == 2, "Jumlah bilangan genap harus 2")
+tegaskan(genap[0] == 2 && genap[1] == 4, "Elemen genap harus 2 dan 4")
+
+// Lipat (reduce)
+tetapkan total = daftar.lipat(angka, fungsi(akumulator, nilai) {
+    kembalikan akumulator + nilai
+}, 0)
+tegaskan(total == 15, "Hasil reduksi lipat harus 15")
+
+// ==========================================
+// 2. Mesin Templat HTML (templat.render)
+// ==========================================
+tetapkan teks_sumber = "Selamat datang, {{ nama }} di {{ sistem.nama }} versi {{ sistem.versi }}!"
+tetapkan konteks_data = {
+    "nama": "Kartini",
+    "sistem": {
+        "nama": "Garudaku Web",
+        "versi": "1.0"
+    }
+}
+
+tetapkan hasil_render = templat.render(teks_sumber, konteks_data)
+tegaskan(hasil_render == "Selamat datang, Kartini di Garudaku Web versi 1.0!", "templat.render harus menggantikan variabel termasuk variabel bersarang")
+
+// ==========================================
+// 3. Basis Data Dokumen Tertanam (basisdata)
+// ==========================================
+tetapkan jalur_db = "tests/uji_basisdata.db"
+basisdata.buka(jalur_db)
+
+tetapkan catatan = {
+    "judul": "Sistem Informasi Mandiri",
+    "penulis": "Anak Bangsa",
+    "tahun": 2026
+}
+
+basisdata.simpan("artikel_1", catatan)
+tegaskan(basisdata.apakah_ada("artikel_1") == benar, "Kunci 'artikel_1' harus ada di basisdata")
+
+tetapkan data_terambil = basisdata.ambil("artikel_1")
+tegaskan(data_terambil["judul"] == "Sistem Informasi Mandiri", "Judul catatan dari basisdata harus sesuai")
+tegaskan(data_terambil["tahun"] == 2026, "Tahun catatan harus sesuai")
+
+tetapkan seluruh_data = basisdata.semua()
+tegaskan(basisdata.apakah_ada("artikel_1") == benar, "Seluruh data harus memuat 'artikel_1'")
+
+basisdata.hapus("artikel_1")
+tegaskan(basisdata.apakah_ada("artikel_1") == salah, "Kunci 'artikel_1' harus telah terhapus")
+
+basisdata.tutup()
+berkas.hapus(jalur_db)
+
+// ==========================================
+// 4. Pewarnaan & Gaya Terminal (terminal)
+// ==========================================
+tetapkan warna_hijau = terminal.warna("hijau", "Sukses")
+tegaskan(teks.apakah_mengandung(warna_hijau, "Sukses") == benar, "Pewarnaan terminal harus memuat teks asli")
+
+tetapkan teks_tebal = terminal.tebal("Pemberitahuan Penting")
+tegaskan(teks.apakah_mengandung(teks_tebal, "Pemberitahuan Penting") == benar, "Format tebal terminal harus memuat teks asli")
+
+// ==========================================
+// 5. Kompresi & Ekstraksi Arsip ZIP (arsip)
+// ==========================================
+berkas.tulis("tests/uji_arsip_sumber.txt", "Data penting Garudaku 2026")
+arsip.kompres_zip("tests/uji_arsip_sumber.txt", "tests/uji_arsip.zip")
+tegaskan(berkas.apakah_ada("tests/uji_arsip.zip") == benar, "Berkas arsip.zip harus berhasil dibentuk")
+
+arsip.ekstrak_zip("tests/uji_arsip.zip", "tests/uji_ekstrak")
+tegaskan(berkas.apakah_ada("tests/uji_ekstrak/uji_arsip_sumber.txt") == benar, "Berkas hasil ekstraksi zip harus ada")
+
+tetapkan isi_ekstrak = berkas.baca("tests/uji_ekstrak/uji_arsip_sumber.txt")
+tegaskan(isi_ekstrak == "Data penting Garudaku 2026", "Isi berkas terekstrak harus identik dengan sumber")
+
+// Pembersihan berkas uji
+berkas.hapus("tests/uji_arsip_sumber.txt")
+berkas.hapus("tests/uji_arsip.zip")
+berkas.hapus("tests/uji_ekstrak/uji_arsip_sumber.txt")
+

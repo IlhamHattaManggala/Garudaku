@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Garudaku Playground — Lingkungan Interaktif Peramban</title>
+  <link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo">
+      <span class="badge">[GARUDAKU]</span>
+      <span class="title">Playground Mandiri WebAssembly</span>
+    </div>
+    <div class="actions">
+      <label for="pilihan-contoh">Contoh Kode:</label>
+      <select id="pilihan-contoh">
+        <option value="halo">Halo Indonesia</option>
+        <option value="matematika">Matematika & Perhitungan</option>
+        <option value="oop">Pemrograman Objek (OOP)</option>
+        <option value="kripto">Keamanan & Kriptografi</option>
+      </select>
+      <button id="btn-jalankan" class="btn-primary">[Jalankan Kode]</button>
+      <button id="btn-bersihkan" class="btn-secondary">[Bersihkan]</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="editor-pane">
+      <div class="pane-header">
+        <span>KODE SUMBER (.gku)</span>
+        <span class="shortcut">Tekan [Jalankan Kode] untuk komputasi langsung</span>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+    </section>
+
+    <section class="terminal-pane">
+      <div class="pane-header">
+        <span>TERMINAL KELUARAN (WASM HOST)</span>
+        <span id="status-mesin" class="status-ready">[STATUS: SIAP]</span>
+      </div>
+      <pre id="terminal"></pre>
+      <div class="terminal-footer">
+        <span id="durasi-eksekusi">Waktu eksekusi: 0 ms</span>
+        <span>Target: WebAssembly MVP (32-bit Linear Memory)</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="mesin.js"></script>
+</body>
+</html>
+

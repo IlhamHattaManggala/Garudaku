@@ -1,0 +1,20 @@
+// Pengujian Unit: Modul Teks & JSON Garudaku
+
+gunakan teks
+gunakan json
+
+// 1. Pengujian Teks
+tetapkan pesan = "Bahasa Garudaku"
+tegaskan(teks.panjang(pesan) == 15, "Panjang teks harus 15")
+tegaskan(teks.huruf_besar("halo") == "HALO", "Huruf besar dari 'halo' harus 'HALO'")
+tegaskan(teks.huruf_kecil("GARUDAKU") == "garudaku", "Huruf kecil harus 'garudaku'")
+tegaskan(teks.apakah_mengandung(pesan, "Garuda") == benar, "Teks harus mengandung 'Garuda'")
+
+// 2. Pengujian JSON
+tetapkan dataTeks = "{\"nama\": \"Garudaku\", \"versi\": 1}"
+tegaskan(json.valid(dataTeks) == benar, "JSON harus valid")
+
+tetapkan obj = json.urai(dataTeks)
+tegaskan(obj["nama"] == "Garudaku", "Field nama pada JSON harus 'Garudaku'")
+tegaskan(obj["versi"] == 1, "Field versi pada JSON harus 1")
+

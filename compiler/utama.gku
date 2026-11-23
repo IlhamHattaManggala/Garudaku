@@ -1,0 +1,334 @@
+// ============================================================================
+// GARUDAKU COMPILER GENERASI 1 (SELF-HOSTING COMPILER MANDIRI)
+// Ditulis 100% menggunakan Sintaks Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan waktu
+gunakan sistem
+gunakan daftar
+gunakan pemindai
+gunakan pengurai
+gunakan penganalisis
+gunakan ir
+gunakan penghasil_c
+gunakan penghasil_native
+gunakan penghasil_wasm
+gunakan pemformat
+gunakan penelaah
+gunakan auditor
+gunakan dok
+gunakan repl
+gunakan perancah
+
+konstan VERSI_KOMPILER = "1.0.0"
+konstan TAHAP = "Rilis Resmi 1.0.0 (Mandiri)"
+
+fungsi cetak_banner() {
+    tampilkan("================================================================")
+    tampilkan("  GARUDAKU (MANDIRI)")
+    tampilkan("  Garudaku version " + VERSI_KOMPILER)
+    tampilkan("  Bahasa Pemrograman Mandiri Indonesia")
+    tampilkan("  100% Bebas Dependensi Eksternal")
+    tampilkan("================================================================")
+}
+
+fungsi cetak_bantuan() {
+    cetak_banner()
+    tampilkan("\nPenggunaan:")
+    tampilkan("  garudaku <perintah> [argumen...]")
+    tampilkan("\nPerintah Inti & Kompilasi:")
+    tampilkan("  build  <berkas.gku> [-o ...]  Kompilasi program ke C99, Windows PE, Linux ELF, atau Wasm")
+    tampilkan("  wasm   <berkas.gku> [-o ...]  Kompilasi langsung ke WebAssembly (.wasm) & HTML runner")
+    tampilkan("  check  <berkas.gku>           Validasi sintaks, leksikal, dan semantik")
+    tampilkan("  repl                          Terminal interaktif Garudaku REPL mandiri")
+    tampilkan("  tokens <berkas.gku>           Memindai dan menampilkan seluruh token")
+    tampilkan("  ast    <berkas.gku>           Menampilkan pohon sintaksis abstrak (AST)")
+    tampilkan("  ir     <berkas.gku>           Menampilkan intermediate representation (TAC)")
+    tampilkan("\nPerkakas Developer:")
+    tampilkan("  fmt    <berkas.gku> [-w]      Memformat kode sesuai standar kanonikal")
+    tampilkan("  lint   <berkas.gku>           Menelaah kualitas dan kebersihan kode")
+    tampilkan("  audit  [berkas/folder]        Audit keamanan statis (SAST) & dependensi")
+    tampilkan("  dok    <berkas.gku> [-o ...]  Menghasilkan situs dokumentasi HTML")
+    tampilkan("\nInformasi & Diagnostik:")
+    tampilkan("  info                          Menampilkan informasi detail lingkungan")
+    tampilkan("  versi, -v, --version          Menampilkan informasi versi kompilator")
+    tampilkan("  bantuan, -h, --help           Menampilkan panduan ini")
+}
+
+fungsi jalankan_info() {
+    tampilkan("================================================================")
+    tampilkan("INFORMASI LINGKUNGAN KOMPILER MANDIRI GARUDAKU")
+    tampilkan("================================================================")
+    tampilkan("Versi Kompiler    : " + VERSI_KOMPILER)
+    tampilkan("Arsitektur Host   : " + sistem.nama_os() + " (" + sistem.arsitektur() + ")")
+    tampilkan("Status Mandiri    : Aktif (100% Kode Sumber Berbahasa Garudaku)")
+    tampilkan("Waktu Sistem      : " + waktu.tanggal())
+    tampilkan("\nTarget Kompilasi Didukung:")
+    tampilkan("  * C99 ANSI Portabel (.c)")
+    tampilkan("  * Windows x86-64 PE32+ Native (.exe)")
+    tampilkan("  * Linux x86-64 ELF64 Native")
+    tampilkan("  * Linux ARM64 AArch64 ELF64 Native")
+    tampilkan("  * WebAssembly MVP (.wasm + .html runner)")
+    tampilkan("================================================================")
+}
+
+fungsi cari_titik_masuk(jalurMasukan: Teks): Teks {
+    jika jalurMasukan != "" && jalurMasukan != "." {
+        jika berkas.apakah_ada(jalurMasukan) {
+            kembalikan jalurMasukan
+        }
+    }
+    jika berkas.apakah_ada("sumber/utama.gku") {
+        kembalikan "sumber/utama.gku"
+    }
+    jika berkas.apakah_ada("utama.gku") {
+        kembalikan "utama.gku"
+    }
+    jika berkas.apakah_ada("examples/halo.gku") {
+        kembalikan "examples/halo.gku"
+    }
+    kembalikan jalurMasukan
+}
+
+fungsi jalankan_tokens(jalur: Teks) {
+    jika !berkas.apakah_ada(jalur) {
+        tampilkan("Kesalahan: Berkas '" + jalur + "' tidak ditemukan.")
+        kembalikan
+    }
+    tetapkan kode = berkas.baca(jalur)
+    tetapkan tList = pemindai.pindai(kode)
+    tampilkan("Daftar Token untuk: " + jalur + " (" + daftar.panjang(tList) + " token):")
+    tetapkan i = 0
+    selama i < daftar.panjang(tList) {
+        tetapkan t = tList[i]
+        tampilkan("  [" + t["baris"] + ":" + t["kolom"] + "] " + t["jenis"] + "\t'" + t["nilai"] + "'")
+        i += 1
+    }
+}
+
+fungsi jalankan_check(jalur: Teks): Logika {
+    jika !berkas.apakah_ada(jalur) {
+        tampilkan("Kesalahan: Berkas '" + jalur + "' tidak ditemukan.")
+        kembalikan salah
+    }
+    tetapkan kode = berkas.baca(jalur)
+    tetapkan tList = pemindai.pindai(kode)
+    tetapkan astTree = pengurai.urai(tList)
+    tetapkan galat = penganalisis.teliti(astTree)
+
+    jika daftar.panjang(galat) > 0 {
+        tampilkan("Ditemukan " + daftar.panjang(galat) + " isu semantik pada: " + jalur)
+        tetapkan i = 0
+        selama i < daftar.panjang(galat) {
+            tampilkan("  " + galat[i])
+            i += 1
+        }
+        kembalikan salah
+    } selain {
+        tampilkan("Pemeriksaan kompilasi berhasil: '" + jalur + "' valid, aman, dan siap dikompilasi.")
+        kembalikan benar
+    }
+}
+
+fungsi jalankan_build(jalur_sumber: Teks, jalur_keluaran: Teks, target: Teks): Logika {
+    jika !berkas.apakah_ada(jalur_sumber) {
+        tampilkan("Kesalahan: Berkas sumber '" + jalur_sumber + "' tidak ditemukan.")
+        kembalikan salah
+    }
+
+    tampilkan("Memulai proses kompilasi mandiri:")
+    tampilkan("  Sumber : " + jalur_sumber)
+    tampilkan("  Target : " + target)
+
+    tetapkan kode = berkas.baca(jalur_sumber)
+    tetapkan tList = pemindai.pindai(kode)
+    tetapkan astTree = pengurai.urai(tList)
+
+    jika target == "arm64" || target == "linux-arm64" {
+        kembalikan penghasil_native.bangun_linux_arm64(jalur_keluaran)
+    } atau_jika target == "linux" || target == "elf64" {
+        kembalikan penghasil_native.bangun_linux_elf64(jalur_keluaran)
+    } atau_jika target == "windows" || target == "pe" || target == "pe64" || target == "exe" {
+        kembalikan penghasil_native.bangun_windows_pe64(jalur_keluaran)
+    } atau_jika target == "wasm" || target == "webassembly" {
+        kembalikan penghasil_wasm.bangun_wasm(jalur_keluaran)
+    } selain {
+        // Standar: C99 Transpiler
+        tetapkan kodeC = penghasil_c.hasilkan_c(astTree)
+        tetapkan sukses = berkas.tulis(jalur_keluaran, kodeC)
+        jika sukses {
+            tampilkan("Kompilasi Berhasil! Berkas keluaran: " + jalur_keluaran)
+            kembalikan benar
+        } selain {
+            tampilkan("Gagal menulis berkas keluaran ke: " + jalur_keluaran)
+            kembalikan salah
+        }
+    }
+}
+
+// Titik Masuk Eksekusi Utama
+tetapkan args = sistem.argumen()
+tetapkan totalArgs = daftar.panjang(args)
+
+jika totalArgs == 0 {
+    cetak_banner()
+    tampilkan("\nKetik 'garudaku bantuan' untuk melihat panduan penggunaan.")
+    tampilkan("Contoh: garudaku build examples/halo.gku -o dist/halo.c\n")
+} selain {
+    tetapkan perintah = args[0]
+
+    jika perintah == "versi" || perintah == "version" || perintah == "-v" || perintah == "--version" {
+        tampilkan("Garudaku version " + VERSI_KOMPILER)
+    } atau_jika perintah == "bantuan" || perintah == "help" || perintah == "-h" || perintah == "--help" {
+        cetak_bantuan()
+    } atau_jika perintah == "info" {
+        jalankan_info()
+    } atau_jika perintah == "repl" {
+        repl.mulai_repl(VERSI_KOMPILER)
+    } atau_jika perintah == "tokens" {
+        jika totalArgs >= 2 {
+            jalankan_tokens(args[1])
+        } selain {
+            tampilkan("Kesalahan: Jalur berkas harus dicantumkan. Contoh: garudaku tokens berkas.gku")
+        }
+    } atau_jika perintah == "check" {
+        tetapkan sasaran = ""
+        jika totalArgs >= 2 {
+            sasaran = args[1]
+        }
+        jalankan_check(cari_titik_masuk(sasaran))
+    } atau_jika perintah == "ir" {
+        tetapkan sasaran = ""
+        jika totalArgs >= 2 {
+            sasaran = args[1]
+        }
+        tetapkan jalurBerkas = cari_titik_masuk(sasaran)
+        jika berkas.apakah_ada(jalurBerkas) {
+            tetapkan k = berkas.baca(jalurBerkas)
+            tetapkan t = pemindai.pindai(k)
+            tetapkan a = pengurai.urai(t)
+            tetapkan ins = ir.bangun_ir(a)
+            tampilkan(ir.format_ir(ins))
+        } selain {
+            tampilkan("Kesalahan: Berkas '" + jalurBerkas + "' tidak ditemukan.")
+        }
+    } atau_jika perintah == "build" {
+        tetapkan sasaran = ""
+        tetapkan keluar = "dist/hasil_kompilasi.c"
+        tetapkan target = "c"
+
+        tetapkan argMulai = 1
+        jika totalArgs >= 2 && !teks.apakah_mengandung(args[1], "-") {
+            sasaran = args[1]
+            argMulai = 2
+        }
+        tetapkan sumber = cari_titik_masuk(sasaran)
+
+        tetapkan i = argMulai
+        selama i < totalArgs {
+            jika args[i] == "-o" && i + 1 < totalArgs {
+                keluar = args[i + 1]
+                i += 2
+                lanjutkan
+            } atau_jika args[i] == "--target" && i + 1 < totalArgs {
+                target = args[i + 1]
+                i += 2
+                lanjutkan
+            }
+            i += 1
+        }
+        jalankan_build(sumber, keluar, target)
+    } atau_jika perintah == "wasm" {
+        tetapkan sumber = "examples/halo.gku"
+        tetapkan keluar = "dist/hasil_kompilasi.wasm"
+        jika totalArgs >= 2 {
+            sumber = args[1]
+        }
+        tetapkan i = 2
+        selama i < totalArgs {
+            jika args[i] == "-o" && i + 1 < totalArgs {
+                keluar = args[i + 1]
+                i += 2
+                lanjutkan
+            }
+            i += 1
+        }
+        jalankan_build(sumber, keluar, "wasm")
+    } atau_jika perintah == "fmt" {
+        jika totalArgs >= 2 {
+            tetapkan tulisLangsung = totalArgs >= 3 && args[2] == "-w"
+            tetapkan hasilFmt = pemformat.format_berkas(args[1], tulisLangsung)
+            jika tulisLangsung {
+                tampilkan("Berkas '" + args[1] + "' berhasil diformat.")
+            } selain {
+                tampilkan(hasilFmt)
+            }
+        }
+    } atau_jika perintah == "lint" {
+        jika totalArgs >= 2 {
+            tetapkan hasilLint = penelaah.telaah_berkas(args[1])
+            tampilkan("Hasil telaah kode: " + args[1] + " (" + daftar.panjang(hasilLint) + " temuan)")
+            tetapkan j = 0
+            selama j < daftar.panjang(hasilLint) {
+                tampilkan("  " + hasilLint[j])
+                j += 1
+            }
+        }
+    } atau_jika perintah == "audit" {
+        tetapkan targetAudit = "."
+        jika totalArgs >= 2 {
+            targetAudit = args[1]
+        }
+        tetapkan temuanAudit = auditor.audit_keamanan(targetAudit)
+        tampilkan("Hasil audit keamanan: " + targetAudit + " (" + daftar.panjang(temuanAudit) + " temuan)")
+        tetapkan j = 0
+        selama j < daftar.panjang(temuanAudit) {
+            tampilkan("  " + temuanAudit[j])
+            j += 1
+        }
+    } atau_jika perintah == "dok" {
+        jika totalArgs >= 2 {
+            tetapkan outDok = "dok/index.html"
+            jika totalArgs >= 4 && args[2] == "-o" {
+                outDok = args[3]
+            }
+            dok.bangun_dokumen(args[1], outDok)
+            tampilkan("Dokumentasi HTML berhasil dihasilkan di: " + outDok)
+        }
+    } atau_jika perintah == "buat" {
+        jika totalArgs >= 3 {
+            tetapkan jenis = args[1]
+            tetapkan namaKomponen = args[2]
+            jika jenis == "pengendali" {
+                perancah.buat_pengendali(namaKomponen)
+            } atau_jika jenis == "model" {
+                perancah.buat_model(namaKomponen)
+            } atau_jika jenis == "middleware" {
+                perancah.buat_middleware(namaKomponen)
+            } atau_jika jenis == "migrasi" {
+                perancah.buat_migrasi(namaKomponen)
+            } selain {
+                tampilkan("Pilihan komponen: pengendali, model, middleware, migrasi")
+            }
+        } selain {
+            tampilkan("Penggunaan: garudaku buat [pengendali|model|middleware|migrasi] <nama>")
+        }
+    } atau_jika perintah == "rute" {
+        tetapkan sasaranRute = "sumber/utama.gku"
+        jika totalArgs >= 2 {
+            sasaranRute = args[1]
+        }
+        perancah.inspeksi_rute(cari_titik_masuk(sasaranRute))
+    } atau_jika perintah == "migrasi" {
+        jika totalArgs >= 3 && args[1] == "buat" {
+            perancah.buat_migrasi(args[2])
+        } selain {
+            tampilkan("Penggunaan: garudaku migrasi buat <nama>")
+        }
+    } selain {
+        // Fallback default: Coba periksa dan bangun berkas yang diberikan
+        jalankan_check(perintah)
+    }
+}

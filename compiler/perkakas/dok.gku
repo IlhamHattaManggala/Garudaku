@@ -1,0 +1,83 @@
+// Generator Dokumentasi Otomatis Garudaku — Generasi 1
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+
+fungsi hasilkan_html_dokumen(judul: Teks, daftar_entri: Daftar): Teks {
+    tetapkan html = "<!DOCTYPE html>\n<html>\n<head>\n"
+    html = html + "<meta charset=\"utf-8\">\n"
+    html = html + "<title>" + judul + " — Dokumentasi Garudaku</title>\n"
+    html = html + "<style>\n"
+    html = html + "body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; margin: 0; padding: 2rem; background: #0f172a; color: #f8fafc; }\n"
+    html = html + ".container { max-width: 800px; margin: 0 auto; }\n"
+    html = html + "h1 { color: #38bdf8; border-bottom: 2px solid #334155; padding-bottom: 0.5rem; }\n"
+    html = html + ".card { background: #1e293b; padding: 1.5rem; margin-bottom: 1rem; border-radius: 8px; border: 1px solid #334155; }\n"
+    html = html + ".fn { font-family: monospace; font-size: 1.1rem; color: #a5f3fc; font-weight: bold; }\n"
+    html = html + ".desc { color: #94a3b8; margin-top: 0.5rem; }\n"
+    html = html + "</style>\n</head>\n<body>\n<div class=\"container\">\n"
+    html = html + "<h1>" + judul + "</h1>\n"
+
+    tetapkan i = 0
+    tetapkan n = daftar.panjang(daftar_entri)
+    selama i < n {
+        tetapkan e = daftar_entri[i]
+        html = html + "<div class=\"card\">\n"
+        html = html + "  <div class=\"fn\">" + e["simbol"] + "</div>\n"
+        html = html + "  <div class=\"desc\">" + e["deskripsi"] + "</div>\n"
+        html = html + "</div>\n"
+        i += 1
+    }
+
+    html = html + "</div>\n</body>\n</html>"
+    kembalikan html
+}
+
+fungsi ekstrak_dokumen_berkas(jalur: Teks): Daftar {
+    tetapkan entri = []
+    jika !berkas.apakah_ada(jalur) {
+        kembalikan entri
+    }
+
+    tetapkan kode = berkas.baca(jalur)
+    tetapkan baris_list = teks.pisah(kode, "\n")
+    tetapkan n = daftar.panjang(baris_list)
+    tetapkan i = 0
+
+    tetapkan komentar_terkumpul = ""
+
+    selama i < n {
+        tetapkan b = teks.pangkas(baris_list[i])
+
+        jika teks.apakah_diawali(b, "///") {
+            tetapkan teksKomen = teks.pangkas(teks.potong(b, 3, teks.panjang(b)))
+            jika teks.panjang(komentar_terkumpul) > 0 {
+                komentar_terkumpul = komentar_terkumpul + " " + teksKomen
+            } selain {
+                komentar_terkumpul = teksKomen
+            }
+        } atau_jika teks.apakah_diawali(b, "fungsi ") || teks.apakah_diawali(b, "kelas ") {
+            jika teks.panjang(komentar_terkumpul) > 0 {
+                entri = daftar.tambah(entri, {
+                    "simbol": b,
+                    "deskripsi": komentar_terkumpul
+                })
+                komentar_terkumpul = ""
+            }
+        } selain {
+            komentar_terkumpul = ""
+        }
+
+        i += 1
+    }
+
+    kembalikan entri
+}
+
+fungsi bangun_dokumen(jalur_sumber: Teks, jalur_html: Teks): Logika {
+    tetapkan entri = ekstrak_dokumen_berkas(jalur_sumber)
+    tetapkan html = hasilkan_html_dokumen("Dokumentasi " + jalur_sumber, entri)
+    kembalikan berkas.tulis(jalur_html, html)
+}
+

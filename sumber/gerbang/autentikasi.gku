@@ -1,0 +1,12 @@
+// ============================================================================
+// Gerbang Penyaring Akses: Autentikasi (Framework Nusantara)
+// Ditulis menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan nusantara
+
+fungsi gerbang_autentikasi() {
+    kembalikan fungsi(req, res) {
+        tampilkan("[GERBANG AUTENTIKASI] Memeriksa akses: " + req.metode + " " + req.jalur)
+    }
+}

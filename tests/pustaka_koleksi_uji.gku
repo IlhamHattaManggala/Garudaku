@@ -1,0 +1,48 @@
+// Pengujian Pustaka Standar Murni Garudaku (.gku)
+gunakan koleksi
+
+// 1. Pengujian Tumpukan (Stack)
+tetapkan t = koleksi.buat_tumpukan()
+tegaskan(t.apakah_kosong(), "Tumpukan baru harus kosong")
+
+t.dorong("A")
+t.dorong("B")
+t.dorong("C")
+tegaskan(t.ukuran() == 3, "Ukuran tumpukan harus 3")
+tegaskan(t.puncak() == "C", "Puncak tumpukan harus 'C'")
+
+tetapkan item = t.tarik()
+tegaskan(item == "C", "Item yang ditarik harus 'C'")
+tegaskan(t.ukuran() == 2, "Ukuran tumpukan harus menjadi 2")
+tegaskan(t.puncak() == "B", "Puncak tumpukan baru harus 'B'")
+
+// 2. Pengujian Antrean (Queue)
+tetapkan q = koleksi.buat_antrean()
+tegaskan(q.apakah_kosong(), "Antrean baru harus kosong")
+
+q.antre("Antrean-1")
+q.antre("Antrean-2")
+tegaskan(q.ukuran() == 2, "Ukuran antrean harus 2")
+tegaskan(q.depan() == "Antrean-1", "Depan antrean harus 'Antrean-1'")
+
+tetapkan keluar = q.keluar()
+tegaskan(keluar == "Antrean-1", "Elemen pertama keluar harus 'Antrean-1'")
+tegaskan(q.ukuran() == 1, "Ukuran antrean harus menjadi 1")
+tegaskan(q.depan() == "Antrean-2", "Depan antrean harus menjadi 'Antrean-2'")
+
+// 3. Pengujian Himpunan (Set)
+tetapkan h = koleksi.buat_himpunan()
+h.tambah("Jakarta")
+h.tambah("Bandung")
+h.tambah("Jakarta") // Duplikat
+tegaskan(h.ukuran() == 2, "Himpunan tidak boleh menyimpan elemen duplikat")
+tegaskan(h.apakah_ada("Jakarta"), "Jakarta harus ada di himpunan")
+tegaskan(h.apakah_ada("Bandung"), "Bandung harus ada di himpunan")
+tegaskan(!h.apakah_ada("Surabaya"), "Surabaya tidak boleh ada di himpunan")
+
+h.hapus("Bandung")
+tegaskan(!h.apakah_ada("Bandung"), "Bandung harus sudah terhapus")
+tegaskan(h.ukuran() == 1, "Ukuran himpunan harus 1 setelah dihapus")
+
+tampilkan("Pengujian Pustaka Murni Garudaku (koleksi.gku) Berhasil!")
+

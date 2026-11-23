@@ -1,0 +1,114 @@
+// Pustaka Standar Murni Garudaku — Kriptografi Ringan & Checksum Murni
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan teks
+gunakan daftar
+
+// Enkripsi dan Dekripsi ROT13 (Caesar Cipher dengan pergeseran 13)
+fungsi rot13(s: Teks): Teks {
+    kembalikan caesar_enkripsi(s, 13)
+}
+
+// Enkripsi Caesar Cipher dengan nilai pergeseran khusus
+fungsi caesar_enkripsi(s: Teks, geser: Bilangan): Teks {
+    tetapkan g = geser % 26
+    tetapkan n = teks.panjang(s)
+    tetapkan hasil = ""
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan c = teks.potong(s, i, i + 1)
+        tetapkan k = teks.kode(c)
+
+        // Huruf Kapital: A (65) - Z (90)
+        jika k >= 65 && k <= 90 {
+            tetapkan baru = ((k - 65 + g) % 26) + 65
+            hasil = hasil + teks.dari_kode(baru)
+        }
+        // Huruf Kecil: a (97) - z (122)
+        atau_jika k >= 97 && k <= 122 {
+            tetapkan baru = ((k - 97 + g) % 26) + 97
+            hasil = hasil + teks.dari_kode(baru)
+        } selain {
+            hasil = hasil + c
+        }
+        i += 1
+    }
+    kembalikan hasil
+}
+
+// Dekripsi Caesar Cipher
+fungsi caesar_dekripsi(s: Teks, geser: Bilangan): Teks {
+    tetapkan g = (26 - (geser % 26)) % 26
+    kembalikan caesar_enkripsi(s, g)
+}
+
+// Algoritma Checksum Adler-32 Murni
+fungsi adler32(s: Teks): Bilangan {
+    tetapkan MOD = 65521
+    tetapkan a = 1
+    tetapkan b = 0
+    tetapkan n = teks.panjang(s)
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan c = teks.kode(teks.potong(s, i, i + 1))
+        a = (a + c) % MOD
+        b = (b + a) % MOD
+        i += 1
+    }
+    kembalikan (b * 65536) + a
+}
+
+// Algoritma Hashing DJB2 Murni (32-bit modulo)
+fungsi djb2(s: Teks): Bilangan {
+    tetapkan h = 5381
+    tetapkan MOD = 2147483647
+    tetapkan n = teks.panjang(s)
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan c = teks.kode(teks.potong(s, i, i + 1))
+        h = ((h * 33) + c) % MOD
+        i += 1
+    }
+    kembalikan h
+}
+
+// Mengonversi bilangan bulat positif ke representasi heksadesimal (string)
+fungsi ke_heksadesimal(n: Bilangan): Teks {
+    jika n == 0 {
+        kembalikan "0"
+    }
+    tetapkan digit = "0123456789abcdef"
+    tetapkan hasil = ""
+    tetapkan sisa = n
+
+    selama sisa > 0 {
+        tetapkan d = sisa % 16
+        hasil = teks.potong(digit, d, d + 1) + hasil
+        sisa = sisa / 16
+    }
+    kembalikan hasil
+}
+
+// Mengonversi string heksadesimal ke bilangan bulat
+fungsi dari_heksadesimal(heksa: Teks): Bilangan {
+    tetapkan h = teks.huruf_kecil(heksa)
+    tetapkan digit = "0123456789abcdef"
+    tetapkan n = teks.panjang(h)
+    tetapkan total = 0
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan c = teks.potong(h, i, i + 1)
+        tetapkan nilai = teks.indeks(digit, c)
+        jika nilai < 0 {
+            kembalikan -1
+        }
+        total = (total * 16) + nilai
+        i += 1
+    }
+    kembalikan total
+}
+

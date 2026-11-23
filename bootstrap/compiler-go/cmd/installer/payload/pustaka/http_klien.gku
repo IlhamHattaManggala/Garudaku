@@ -1,0 +1,31 @@
+// Pustaka Standar Murni Garudaku — Klien HTTP Tingkat Tinggi
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan jaringan
+gunakan json
+gunakan berkas
+
+// Melakukan permintaan HTTP GET dan mengurai respons sebagai JSON
+fungsi ambil_json(url: Teks): Bebas {
+    tetapkan respons = jaringan.ambil(url)
+    jika respons["status"] >= 200 && respons["status"] < 300 {
+        kembalikan json.urai(respons["badan"])
+    }
+    kembalikan kosong
+}
+
+// Mengirim data objek/peta ke server HTTP dengan format JSON (POST)
+fungsi kirim_json(url: Teks, data_objek: Bebas): Peta {
+    tetapkan badanTeks = json.susun(data_objek)
+    kembalikan jaringan.kirim(url, "POST", badanTeks)
+}
+
+// Mengunduh berkas dari URL dan menyimpannya langsung ke sistem berkas
+fungsi unduh(url: Teks, jalur_tujuan: Teks): Logika {
+    tetapkan respons = jaringan.ambil(url)
+    jika respons["status"] == 200 {
+        kembalikan berkas.tulis(jalur_tujuan, respons["badan"])
+    }
+    kembalikan salah
+}
+

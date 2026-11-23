@@ -1,0 +1,131 @@
+// ============================================================================
+// PERANGKAT PERANCAH & INSPEKSI WEB (SCAFFOLDING MANDIRI GARUDAKU)
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan waktu
+gunakan daftar
+
+fungsi buat_pengendali(nama: Teks): Logika {
+    tetapkan namaKecil = teks.huruf_kecil(nama)
+    tetapkan namaBesar = teks.huruf_besar(teks.potong(nama, 0, 1)) + teks.potong(nama, 1, teks.panjang(nama))
+    tetapkan jalur = "sumber/pengendali/" + namaKecil + ".gku"
+
+    tetapkan template = "// Pengendali: " + namaBesar + " (Framework Nusantara)\ngunakan nusantara\ngunakan json\n\nkelas Pengendali" + namaBesar + " {\n    bangun() {}\n\n    fungsi indeks(req, res) {\n        res.kirim_json({\"status\": \"sukses\", \"pesan\": \"Daftar data " + namaKecil + "\"}, 200)\n    }\n\n    fungsi lihat(req, res) {\n        tetapkan id = req.parameter(\"id\")\n        res.kirim_json({\"status\": \"sukses\", \"id\": id}, 200)\n    }\n\n    fungsi simpan(req, res) {\n        tetapkan data = req.badan_json()\n        res.kirim_json({\"status\": \"berhasil_dibuat\", \"data\": data}, 201)\n    }\n\n    fungsi perbarui(req, res) {\n        tetapkan id = req.parameter(\"id\")\n        tetapkan data = req.badan_json()\n        res.kirim_json({\"status\": \"berhasil_diperbarui\", \"id\": id, \"data\": data}, 200)\n    }\n\n    fungsi hapus(req, res) {\n        tetapkan id = req.parameter(\"id\")\n        res.kirim_json({\"status\": \"berhasil_dihapus\", \"id\": id}, 200)\n    }\n}\n"
+
+    tetapkan sukses = berkas.tulis(jalur, template)
+    jika sukses {
+        tampilkan("Komponen [pengendali] '" + nama + "' berhasil dibuat di: " + jalur)
+        kembalikan benar
+    } selain {
+        tampilkan("Gagal menulis berkas pengendali: " + jalur)
+        kembalikan salah
+    }
+}
+
+fungsi buat_model(nama: Teks): Logika {
+    tetapkan namaKecil = teks.huruf_kecil(nama)
+    tetapkan namaBesar = teks.huruf_besar(teks.potong(nama, 0, 1)) + teks.potong(nama, 1, teks.panjang(nama))
+    tetapkan jalur = "sumber/model/" + namaKecil + ".gku"
+
+    tetapkan template = "// Model Entitas Data: " + namaBesar + "\ngunakan sql\ngunakan peta\ngunakan waktu\n\nkelas " + namaBesar + " {\n    tetapkan id = 0\n    tetapkan dibuat_pada = \"\"\n\n    bangun(data: Peta) {\n        jika peta.apakah_ada(data, \"id\") {\n            ini.id = data[\"id\"]\n        }\n        jika peta.apakah_ada(data, \"dibuat_pada\") {\n            ini.dibuat_pada = data[\"dibuat_pada\"]\n        } selain {\n            ini.dibuat_pada = waktu.tanggal()\n        }\n    }\n\n    fungsi ke_peta(): Peta {\n        kembalikan {\n            \"id\": ini.id,\n            \"dibuat_pada\": ini.dibuat_pada\n        }\n    }\n}\n"
+
+    tetapkan sukses = berkas.tulis(jalur, template)
+    jika sukses {
+        tampilkan("Komponen [model] '" + nama + "' berhasil dibuat di: " + jalur)
+        kembalikan benar
+    } selain {
+        tampilkan("Gagal menulis berkas model: " + jalur)
+        kembalikan salah
+    }
+}
+
+fungsi buat_middleware(nama: Teks): Logika {
+    tetapkan namaKecil = teks.huruf_kecil(nama)
+    tetapkan jalur = "sumber/middleware/" + namaKecil + ".gku"
+
+    tetapkan template = "// Middleware: " + nama + " (Framework Nusantara)\ngunakan nusantara\n\nfungsi " + namaKecil + "() {\n    kembalikan fungsi(req, res) {\n        tampilkan(\"[MIDDLEWARE " + teks.huruf_besar(nama) + "] Memproses: \" + req.metode + \" \" + req.jalur)\n    }\n}\n"
+
+    tetapkan sukses = berkas.tulis(jalur, template)
+    jika sukses {
+        tampilkan("Komponen [middleware] '" + nama + "' berhasil dibuat di: " + jalur)
+        kembalikan benar
+    } selain {
+        tampilkan("Gagal menulis berkas middleware: " + jalur)
+        kembalikan salah
+    }
+}
+
+fungsi buat_migrasi(nama: Teks): Logika {
+    tetapkan namaBersih = teks.ganti(teks.huruf_kecil(nama), " ", "_")
+    tetapkan stempel = waktu.stempel()
+    tetapkan jalur = "migrasi/" + stempel + "_" + namaBersih + ".gku"
+
+    tetapkan template = "// Berkas Migrasi Skema Basis Data: " + namaBersih + "\ngunakan sql\n\nfungsi naik(db) {\n    sql.eksekusi(db, \"CREATE TABLE IF NOT EXISTS " + namaBersih + " (id, dibuat_pada)\")\n    tampilkan(\"  [MIGRASI NAIK] Tabel " + namaBersih + " berhasil dibuat.\")\n}\n\nfungsi turun(db) {\n    sql.eksekusi(db, \"DROP TABLE IF EXISTS " + namaBersih + "\")\n    tampilkan(\"  [MIGRASI TURUN] Tabel " + namaBersih + " berhasil dihapus.\")\n}\n"
+
+    tetapkan sukses = berkas.tulis(jalur, template)
+    jika sukses {
+        tampilkan("Berkas migrasi berhasil dibuat di: " + jalur)
+        kembalikan benar
+    } selain {
+        tampilkan("Gagal menulis berkas migrasi: " + jalur)
+        kembalikan salah
+    }
+}
+
+fungsi inspeksi_rute(jalur: Teks) {
+    jika !berkas.apakah_ada(jalur) {
+        tampilkan("Kesalahan: Berkas sumber '" + jalur + "' tidak ditemukan.")
+        kembalikan
+    }
+
+    tampilkan("================================================================================")
+    tampilkan("GARUDAKU INSPEKSI RUTE APLIKASI (FRAMEWORK NUSANTARA)")
+    tampilkan("================================================================================")
+    tampilkan("+--------+----------------------+---------------------------+")
+    tampilkan("| METODE | POLA RUTE            | LOKASI DEFINISI           |")
+    tampilkan("+--------+----------------------+---------------------------+")
+
+    tetapkan isi = berkas.baca(jalur)
+    tetapkan baris_list = teks.pisah(isi, "\n")
+    tetapkan n = daftar.panjang(baris_list)
+    tetapkan total = 0
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan b = baris_list[i]
+        tetapkan noBaris = i + 1
+        tetapkan metode = ""
+        tetapkan rutePola = ""
+
+        jika teks.apakah_mengandung(b, ".dapatkan(") {
+            metode = "GET   "
+        } atau_jika teks.apakah_mengandung(b, ".kirim(") {
+            metode = "POST  "
+        } atau_jika teks.apakah_mengandung(b, ".ubah(") {
+            metode = "PUT   "
+        } atau_jika teks.apakah_mengandung(b, ".hapus(") {
+            metode = "DELETE"
+        }
+
+        jika teks.panjang(metode) > 0 {
+            tetapkan tandaPetik1 = teks.indeks(b, "\"")
+            jika tandaPetik1 >= 0 {
+                tetapkan sisa = teks.potong(b, tandaPetik1 + 1, teks.panjang(b))
+                tetapkan tandaPetik2 = teks.indeks(sisa, "\"")
+                jika tandaPetik2 >= 0 {
+                    rutePola = teks.potong(sisa, 0, tandaPetik2)
+                    tampilkan("| " + metode + " | " + rutePola + "\t| " + jalur + ":" + noBaris)
+                    total += 1
+                }
+            }
+        }
+        i += 1
+    }
+
+    tampilkan("+--------+----------------------+---------------------------+")
+    tampilkan("Total: " + total + " rute terdaftar.")
+}
+

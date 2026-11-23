@@ -1,0 +1,284 @@
+// ============================================================================
+// PUSTAKA STANDAR MURNI GARUDAKU: STRUKTUR DATA POHON & GRAF
+// Pohon Biner Pencarian (BST) & Graf Senarai Ketetanggaan (Adjacency List)
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan daftar
+gunakan peta
+
+// ============================================================================
+// 1. POHON BINER PENCARIAN (BINARY SEARCH TREE - BST)
+// ============================================================================
+
+// Representasi simpul dalam pohon
+fungsi buat_simpul_bst(val: Bilangan): Peta {
+    kembalikan {
+        "nilai": val,
+        "kiri": kosong,
+        "kanan": kosong
+    }
+}
+
+kelas PohonBinerPencarian {
+    tetapkan akar = kosong
+    tetapkan jumlah = 0
+
+    bangun() {
+        ini.akar = kosong
+        ini.jumlah = 0
+    }
+
+    // Menyisipkan nilai ke dalam pohon BST
+    fungsi sisip(val: Bilangan) {
+        ini.akar = ini.sisip_rekursif(ini.akar, val)
+        ini.jumlah += 1
+    }
+
+    fungsi sisip_rekursif(simpul, val: Bilangan): Peta {
+        jika simpul == kosong {
+            kembalikan buat_simpul_bst(val)
+        }
+        jika val < simpul["nilai"] {
+            simpul["kiri"] = ini.sisip_rekursif(simpul["kiri"], val)
+        } selain {
+            simpul["kanan"] = ini.sisip_rekursif(simpul["kanan"], val)
+        }
+        kembalikan simpul
+    }
+
+    // Mencari apakah suatu nilai ada di dalam pohon BST
+    fungsi cari(val: Bilangan): Logika {
+        kembalikan ini.cari_rekursif(ini.akar, val)
+    }
+
+    fungsi cari_rekursif(simpul, val: Bilangan): Logika {
+        jika simpul == kosong {
+            kembalikan salah
+        }
+        jika simpul["nilai"] == val {
+            kembalikan benar
+        }
+        jika val < simpul["nilai"] {
+            kembalikan ini.cari_rekursif(simpul["kiri"], val)
+        }
+        kembalikan ini.cari_rekursif(simpul["kanan"], val)
+    }
+
+    // Penelusuran In-Order (Kiri, Akar, Kanan) -> Hasil Selalu Terurut
+    fungsi inorder(): Daftar {
+        kembalikan ini.inorder_rekursif(ini.akar)
+    }
+
+    fungsi inorder_rekursif(simpul): Daftar {
+        jika simpul == kosong {
+            kembalikan []
+        }
+        tetapkan kiri = ini.inorder_rekursif(simpul["kiri"])
+        tetapkan kanan = ini.inorder_rekursif(simpul["kanan"])
+        tetapkan hasil = daftar.tambah(kiri, simpul["nilai"])
+        tetapkan i = 0
+        tetapkan nKanan = daftar.panjang(kanan)
+        selama i < nKanan {
+            hasil = daftar.tambah(hasil, kanan[i])
+            i += 1
+        }
+        kembalikan hasil
+    }
+
+    // Penelusuran Pre-Order (Akar, Kiri, Kanan)
+    fungsi preorder(): Daftar {
+        kembalikan ini.preorder_rekursif(ini.akar)
+    }
+
+    fungsi preorder_rekursif(simpul): Daftar {
+        jika simpul == kosong {
+            kembalikan []
+        }
+        tetapkan hasil = [simpul["nilai"]]
+        tetapkan kiri = ini.preorder_rekursif(simpul["kiri"])
+        tetapkan kanan = ini.preorder_rekursif(simpul["kanan"])
+        tetapkan i = 0
+        selama i < daftar.panjang(kiri) {
+            hasil = daftar.tambah(hasil, kiri[i])
+            i += 1
+        }
+        i = 0
+        selama i < daftar.panjang(kanan) {
+            hasil = daftar.tambah(hasil, kanan[i])
+            i += 1
+        }
+        kembalikan hasil
+    }
+
+    // Penelusuran Post-Order (Kiri, Kanan, Akar)
+    fungsi postorder(): Daftar {
+        kembalikan ini.postorder_rekursif(ini.akar)
+    }
+
+    fungsi postorder_rekursif(simpul): Daftar {
+        jika simpul == kosong {
+            kembalikan []
+        }
+        tetapkan kiri = ini.postorder_rekursif(simpul["kiri"])
+        tetapkan kanan = ini.postorder_rekursif(simpul["kanan"])
+        tetapkan hasil = []
+        tetapkan i = 0
+        selama i < daftar.panjang(kiri) {
+            hasil = daftar.tambah(hasil, kiri[i])
+            i += 1
+        }
+        i = 0
+        selama i < daftar.panjang(kanan) {
+            hasil = daftar.tambah(hasil, kanan[i])
+            i += 1
+        }
+        hasil = daftar.tambah(hasil, simpul["nilai"])
+        kembalikan hasil
+    }
+
+    // Mengambil nilai minimum pada pohon
+    fungsi minimum(): Bilangan {
+        jika ini.akar == kosong {
+            kembalikan 0
+        }
+        tetapkan curr = ini.akar
+        selama curr["kiri"] != kosong {
+            curr = curr["kiri"]
+        }
+        kembalikan curr["nilai"]
+    }
+
+    // Mengambil nilai maksimum pada pohon
+    fungsi maksimum(): Bilangan {
+        jika ini.akar == kosong {
+            kembalikan 0
+        }
+        tetapkan curr = ini.akar
+        selama curr["kanan"] != kosong {
+            curr = curr["kanan"]
+        }
+        kembalikan curr["nilai"]
+    }
+}
+
+// ============================================================================
+// 2. GRAF (GRAPH ADJACENCY LIST)
+// ============================================================================
+
+kelas Graf {
+    tetapkan sisi = {}
+
+    bangun() {
+        ini.sisi = {}
+    }
+
+    // Menambahkan simpul (vertex) ke dalam graf
+    fungsi tambah_simpul(nama: Teks) {
+        jika !peta.apakah_ada(ini.sisi, nama) {
+            ini.sisi[nama] = []
+        }
+    }
+
+    // Menambahkan sisi (edge) antar dua simpul
+    fungsi tambah_sisi(asal: Teks, tujuan: Teks, dua_arah: Logika) {
+        ini.tambah_simpul(asal)
+        ini.tambah_simpul(tujuan)
+
+        tetapkan daftarAsal = ini.sisi[asal]
+        daftarAsal = daftar.tambah(daftarAsal, tujuan)
+        ini.sisi[asal] = daftarAsal
+
+        jika dua_arah {
+            tetapkan daftarTujuan = ini.sisi[tujuan]
+            daftarTujuan = daftar.tambah(daftarTujuan, asal)
+            ini.sisi[tujuan] = daftarTujuan
+        }
+    }
+
+    // Mendapatkan daftar tetangga dari suatu simpul
+    fungsi tetangga(simpul: Teks): Daftar {
+        jika peta.apakah_ada(ini.sisi, simpul) {
+            kembalikan ini.sisi[simpul]
+        }
+        kembalikan []
+    }
+
+    // Penelusuran Melebar (Breadth-First Search - BFS)
+    fungsi bfs(awal: Teks): Daftar {
+        jika !peta.apakah_ada(ini.sisi, awal) {
+            kembalikan []
+        }
+
+        tetapkan dikunjungi = {}
+        tetapkan antrean = [awal]
+        dikunjungi[awal] = benar
+        tetapkan urutan = []
+
+        selama daftar.panjang(antrean) > 0 {
+            tetapkan curr = antrean[0]
+            antrean = daftar.hapus(antrean, 0)
+            urutan = daftar.tambah(urutan, curr)
+
+            tetapkan tList = ini.tetangga(curr)
+            tetapkan n = daftar.panjang(tList)
+            tetapkan i = 0
+            selama i < n {
+                tetapkan tet = tList[i]
+                jika !peta.apakah_ada(dikunjungi, tet) {
+                    dikunjungi[tet] = benar
+                    antrean = daftar.tambah(antrean, tet)
+                }
+                i += 1
+            }
+        }
+
+        kembalikan urutan
+    }
+
+    // Penelusuran Mendalam (Depth-First Search - DFS)
+    fungsi dfs(awal: Teks): Daftar {
+        jika !peta.apakah_ada(ini.sisi, awal) {
+            kembalikan []
+        }
+
+        tetapkan dikunjungi = {}
+        kembalikan ini.dfs_rekursif(awal, dikunjungi)
+    }
+
+    fungsi dfs_rekursif(simpul: Teks, dikunjungi: Peta): Daftar {
+        dikunjungi[simpul] = benar
+        tetapkan hasil = [simpul]
+
+        tetapkan tList = ini.tetangga(simpul)
+        tetapkan n = daftar.panjang(tList)
+        tetapkan i = 0
+        selama i < n {
+            tetapkan tet = tList[i]
+            jika !peta.apakah_ada(dikunjungi, tet) {
+                tetapkan sub = ini.dfs_rekursif(tet, dikunjungi)
+                tetapkan j = 0
+                selama j < daftar.panjang(sub) {
+                    hasil = daftar.tambah(hasil, sub[j])
+                    j += 1
+                }
+            }
+            i += 1
+        }
+        kembalikan hasil
+    }
+
+    // Memeriksa apakah ada jalur yang menghubungkan simpul asal ke tujuan
+    fungsi apakah_terhubung(asal: Teks, tujuan: Teks): Logika {
+        tetapkan rute = ini.bfs(asal)
+        tetapkan n = daftar.panjang(rute)
+        tetapkan i = 0
+        selama i < n {
+            jika rute[i] == tujuan {
+                kembalikan benar
+            }
+            i += 1
+        }
+        kembalikan salah
+    }
+}

@@ -1,0 +1,40 @@
+// Pengujian Unit: Pemrograman Berorientasi Objek (OOP) Garudaku
+
+kelas RekeningBank {
+    tetapkan pemilik = ""
+    tetapkan saldo = 0
+
+    bangun(namaPemilik, saldoAwal) {
+        ini.pemilik = namaPemilik
+        ini.saldo = saldoAwal
+    }
+
+    fungsi setor(jumlah) {
+        ini.saldo += jumlah
+        kembalikan ini.saldo
+    }
+
+    fungsi tarik(jumlah) {
+        jika ini.saldo >= jumlah {
+            ini.saldo -= jumlah
+            kembalikan benar
+        }
+        kembalikan salah
+    }
+}
+
+tetapkan rek = RekeningBank("Budi", 500000)
+tegaskan(rek.pemilik == "Budi", "Pemilik rekening harus 'Budi'")
+tegaskan(rek.saldo == 500000, "Saldo awal harus 500000")
+
+rek.setor(250000)
+tegaskan(rek.saldo == 750000, "Saldo setelah setor 250000 harus 750000")
+
+tetapkan berhasil = rek.tarik(100000)
+tegaskan(berhasil == benar, "Penarikan harus berhasil")
+tegaskan(rek.saldo == 650000, "Saldo setelah tarik 100000 harus 650000")
+
+tetapkan gagal = rek.tarik(1000000)
+tegaskan(gagal == salah, "Penarikan melebihi saldo harus gagal")
+tegaskan(rek.saldo == 650000, "Saldo tidak boleh berubah saat penarikan gagal")
+

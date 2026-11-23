@@ -1,0 +1,226 @@
+// Pustaka Standar Murni Garudaku — Utilitas Manipulasi Teks Lanjutan
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan teks
+gunakan daftar
+gunakan peta
+
+// Memeriksa apakah suatu karakter adalah alfanumerik (a-z, A-Z, 0-9)
+fungsi apakah_alfanumerik(c: Teks): Logika {
+    kembalikan (c >= "a" && c <= "z") || (c >= "A" && c <= "Z") || (c >= "0" && c <= "9")
+}
+
+// Memeriksa apakah karakter merupakan huruf besar (A-Z)
+fungsi apakah_huruf_besar(c: Teks): Logika {
+    kembalikan c >= "A" && c <= "Z"
+}
+
+// Memeriksa apakah karakter merupakan huruf kecil (a-z)
+fungsi apakah_huruf_kecil(c: Teks): Logika {
+    kembalikan c >= "a" && c <= "z"
+}
+
+// Memeriksa apakah karakter merupakan angka (0-9)
+fungsi apakah_angka(c: Teks): Logika {
+    kembalikan c >= "0" && c <= "9"
+}
+
+// Mengulang suatu teks sebanyak n kali
+fungsi ulang(s: Teks, kali: Bilangan): Teks {
+    tetapkan hasil = ""
+    tetapkan i = 0
+    selama i < kali {
+        hasil = hasil + s
+        i += 1
+    }
+    kembalikan hasil
+}
+
+// Menambahkan bantalan karakter di sebelah kiri hingga mencapai panjang target
+fungsi bantalan_kiri(s: Teks, panjang: Bilangan, pengisi: Teks): Teks {
+    tetapkan p = teks.panjang(s)
+    jika p >= panjang {
+        kembalikan s
+    }
+    tetapkan selisih = panjang - p
+    tetapkan prefix = ulang(pengisi, selisih)
+    kembalikan teks.potong(prefix, 0, selisih) + s
+}
+
+// Menambahkan bantalan karakter di sebelah kanan hingga mencapai panjang target
+fungsi bantalan_kanan(s: Teks, panjang: Bilangan, pengisi: Teks): Teks {
+    tetapkan p = teks.panjang(s)
+    jika p >= panjang {
+        kembalikan s
+    }
+    tetapkan selisih = panjang - p
+    tetapkan suffix = ulang(pengisi, selisih)
+    kembalikan s + teks.potong(suffix, 0, selisih)
+}
+
+// Mengubah teks judul/nama menjadi format slug URL (contoh: "Halo Dunia 2026!" -> "halo-dunia-2026")
+fungsi slugify(s: Teks): Teks {
+    tetapkan n = teks.panjang(s)
+    tetapkan hasil = ""
+    tetapkan sebelumnya_tanda = salah
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan c = teks.potong(s, i, i + 1)
+        tetapkan kecil = teks.huruf_kecil(c)
+
+        jika apakah_alfanumerik(kecil) {
+            hasil = hasil + kecil
+            sebelumnya_tanda = salah
+        } atau_jika c == " " || c == "-" || c == "_" {
+            jika !sebelumnya_tanda && teks.panjang(hasil) > 0 {
+                hasil = hasil + "-"
+                sebelumnya_tanda = benar
+            }
+        }
+        i += 1
+    }
+
+    // Pangkas tanda minus di akhir jika ada
+    tetapkan lenHasil = teks.panjang(hasil)
+    jika lenHasil > 0 && teks.potong(hasil, lenHasil - 1, lenHasil) == "-" {
+        hasil = teks.potong(hasil, 0, lenHasil - 1)
+    }
+
+    kembalikan hasil
+}
+
+// Mengubah pemisah (spasi, garis bawah, minus) menjadi gaya CamelCase (contoh: "halo_dunia" -> "haloDunia")
+fungsi ke_camel_case(s: Teks): Teks {
+    tetapkan n = teks.panjang(s)
+    tetapkan hasil = ""
+    tetapkan kapital_berikutnya = salah
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan c = teks.potong(s, i, i + 1)
+        jika c == "_" || c == "-" || c == " " {
+            kapital_berikutnya = benar
+        } selain {
+            jika kapital_berikutnya {
+                hasil = hasil + teks.huruf_besar(c)
+                kapital_berikutnya = salah
+            } selain {
+                jika teks.panjang(hasil) == 0 {
+                    hasil = hasil + teks.huruf_kecil(c)
+                } selain {
+                    hasil = hasil + c
+                }
+            }
+        }
+        i += 1
+    }
+    kembalikan hasil
+}
+
+// Mengubah camelCase menjadi snake_case (contoh: "haloDunia" -> "halo_dunia")
+fungsi ke_snake_case(s: Teks): Teks {
+    tetapkan n = teks.panjang(s)
+    tetapkan hasil = ""
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan c = teks.potong(s, i, i + 1)
+        jika apakah_huruf_besar(c) {
+            jika teks.panjang(hasil) > 0 {
+                hasil = hasil + "_"
+            }
+            hasil = hasil + teks.huruf_kecil(c)
+        } atau_jika c == "-" || c == " " {
+            hasil = hasil + "_"
+        } selain {
+            hasil = hasil + c
+        }
+        i += 1
+    }
+    kembalikan hasil
+}
+
+// Mengubah teks menjadi kebab-case (contoh: "halo_dunia" -> "halo-dunia")
+fungsi ke_kebab_case(s: Teks): Teks {
+    tetapkan sc = ke_snake_case(s)
+    kembalikan teks.ganti(sc, "_", "-")
+}
+
+// Mengubah huruf awal setiap kata menjadi kapital (Title Case)
+fungsi ke_huruf_judul(s: Teks): Teks {
+    tetapkan n = teks.panjang(s)
+    tetapkan hasil = ""
+    tetapkan awal_kata = benar
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan c = teks.potong(s, i, i + 1)
+        jika c == " " || c == "\t" || c == "\n" {
+            hasil = hasil + c
+            awal_kata = benar
+        } selain {
+            jika awal_kata {
+                hasil = hasil + teks.huruf_besar(c)
+                awal_kata = salah
+            } selain {
+                hasil = hasil + teks.huruf_kecil(c)
+            }
+        }
+        i += 1
+    }
+    kembalikan hasil
+}
+
+// Melakukan interpolasi templat teks dengan data dari Peta (contoh: "Halo, {{nama}}!" dengan {"nama": "Budi"})
+fungsi format_templat(templat: Teks, data: Peta): Teks {
+    tetapkan kunci_kunci = peta.kunci(data)
+    tetapkan hasil = templat
+    tetapkan i = 0
+    tetapkan n = daftar.panjang(kunci_kunci)
+
+    selama i < n {
+        tetapkan k = kunci_kunci[i]
+        tetapkan pola = "{{" + k + "}}"
+        tetapkan nilai = "" + data[k]
+        hasil = teks.ganti(hasil, pola, nilai)
+        i += 1
+    }
+    kembalikan hasil
+}
+
+// Membungkus paragraf teks panjang menjadi daftar baris dengan batas lebar maksimum
+fungsi bungkus_kata(s: Teks, lebar_maks: Bilangan): Daftar {
+    tetapkan kata_list = teks.pisahkan(s, " ")
+    tetapkan baris_list = []
+    tetapkan baris_sekarang = ""
+    tetapkan i = 0
+    tetapkan n = daftar.panjang(kata_list)
+
+    selama i < n {
+        tetapkan k = kata_list[i]
+        jika teks.panjang(k) == 0 {
+            i += 1
+            lanjutkan
+        }
+
+        jika teks.panjang(baris_sekarang) == 0 {
+            baris_sekarang = k
+        } selain {
+            jika teks.panjang(baris_sekarang) + 1 + teks.panjang(k) <= lebar_maks {
+                baris_sekarang = baris_sekarang + " " + k
+            } selain {
+                baris_list = daftar.tambah(baris_list, baris_sekarang)
+                baris_sekarang = k
+            }
+        }
+        i += 1
+    }
+
+    jika teks.panjang(baris_sekarang) > 0 {
+        baris_list = daftar.tambah(baris_list, baris_sekarang)
+    }
+
+    kembalikan baris_list
+}
+

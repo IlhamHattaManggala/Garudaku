@@ -1,0 +1,207 @@
+// Generator Kode C99 (C Transpiler Backend) Garudaku — Generasi 1
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan teks
+gunakan daftar
+
+kelas PenghasilC {
+    tetapkan kode = ""
+
+    bangun() {
+        ini.kode = ""
+    }
+
+    fungsi cetak(s: Teks) {
+        ini.kode = ini.kode + s
+    }
+
+    fungsi cetak_baris(s: Teks) {
+        ini.kode = ini.kode + s + "\n"
+    }
+
+    fungsi hasilkan_ekspresi(simpul: Peta): Teks {
+        tetapkan tipe = simpul["tipe_simpul"]
+
+        jika tipe == "LITERAL_BILANGAN" {
+            kembalikan simpul["nilai"]
+        } atau_jika tipe == "LITERAL_TEKS" {
+            kembalikan "\"" + simpul["nilai"] + "\""
+        } atau_jika tipe == "LITERAL_LOGIKA" {
+            jika simpul["nilai"] == "benar" {
+                kembalikan "1"
+            } atau_jika simpul["nilai"] == "salah" {
+                kembalikan "0"
+            }
+            kembalikan "0"
+        } atau_jika tipe == "PENGENAL" {
+            kembalikan simpul["nama"]
+        } atau_jika tipe == "EKSPRESI_BINER" {
+            tetapkan k = ini.hasilkan_ekspresi(simpul["kiri"])
+            tetapkan kn = ini.hasilkan_ekspresi(simpul["kanan"])
+            tetapkan op = simpul["operator"]
+            kembalikan "(" + k + " " + op + " " + kn + ")"
+        } atau_jika tipe == "PANGGILAN_FUNGSI" {
+            tetapkan fn = simpul["fungsi"]
+            tetapkan namaFn = ""
+            jika fn["nama"] != kosong {
+                namaFn = fn["nama"]
+            } selain {
+                namaFn = ini.hasilkan_ekspresi(fn)
+            }
+            tetapkan argumen = simpul["argumen"]
+
+            jika namaFn == "tampilkan" {
+                jika daftar.panjang(argumen) > 0 {
+                    tetapkan arg0 = ini.hasilkan_ekspresi(argumen[0])
+                    kembalikan "printf(\"%s\\n\", (const char*)" + arg0 + ")"
+                }
+                kembalikan "printf(\"\\n\")"
+            }
+
+            jika namaFn == "tegaskan" {
+                jika daftar.panjang(argumen) >= 2 {
+                    tetapkan cond = ini.hasilkan_ekspresi(argumen[0])
+                    tetapkan pesan = ini.hasilkan_ekspresi(argumen[1])
+                    kembalikan "garudaku_tegaskan(" + cond + ", " + pesan + ")"
+                }
+            }
+
+            // Panggilan fungsi biasa
+            tetapkan teksArgs = ""
+            tetapkan i = 0
+            selama i < daftar.panjang(argumen) {
+                jika i > 0 {
+                    teksArgs = teksArgs + ", "
+                }
+                teksArgs = teksArgs + ini.hasilkan_ekspresi(argumen[i])
+                i += 1
+            }
+            kembalikan namaFn + "(" + teksArgs + ")"
+        }
+
+        kembalikan "0"
+    }
+
+    fungsi hasilkan_pernyataan(st: Peta) {
+        tetapkan tipe = st["tipe_simpul"]
+
+        jika tipe == "DEKLARASI_VARIABEL" {
+            tetapkan nama = st["nama"]
+            tetapkan nilai = ini.hasilkan_ekspresi(st["nilai"])
+            ini.cetak_baris("    const char* " + nama + " = " + nilai + ";")
+        } atau_jika tipe == "PERNYATAAN_GUNAKAN" {
+            ini.cetak_baris("    /* gunakan " + st["modul"] + " */")
+        } atau_jika tipe == "PERNYATAAN_KEMBALIKAN" {
+            tetapkan nilai = ini.hasilkan_ekspresi(st["nilai"])
+            ini.cetak_baris("    return " + nilai + ";")
+        } atau_jika tipe == "PERNYATAAN_JIKA" {
+            tetapkan cond = ini.hasilkan_ekspresi(st["kondisi"])
+            ini.cetak_baris("    if (" + cond + ") {")
+            tetapkan i = 0
+            selama i < daftar.panjang(st["badan"]) {
+                ini.hasilkan_pernyataan(st["badan"][i])
+                i += 1
+            }
+            ini.cetak_baris("    }")
+            jika daftar.panjang(st["selain"]) > 0 {
+                ini.cetak_baris("    else {")
+                tetapkan j = 0
+                selama j < daftar.panjang(st["selain"]) {
+                    ini.hasilkan_pernyataan(st["selain"][j])
+                    j += 1
+                }
+                ini.cetak_baris("    }")
+            }
+        } atau_jika tipe == "PERNYATAAN_SELAMA" {
+            tetapkan cond = ini.hasilkan_ekspresi(st["kondisi"])
+            ini.cetak_baris("    while (" + cond + ") {")
+            tetapkan i = 0
+            selama i < daftar.panjang(st["badan"]) {
+                ini.hasilkan_pernyataan(st["badan"][i])
+                i += 1
+            }
+            ini.cetak_baris("    }")
+        } selain {
+            tetapkan exp = ini.hasilkan_ekspresi(st)
+            ini.cetak_baris("    " + exp + ";")
+        }
+    }
+
+    fungsi hasilkan_fungsi(st: Peta) {
+        tetapkan nama = st["nama"]
+        tetapkan params = st["parameter"]
+        tetapkan paramStr = ""
+        tetapkan i = 0
+        selama i < daftar.panjang(params) {
+            jika i > 0 {
+                paramStr = paramStr + ", "
+            }
+            paramStr = paramStr + "const char* " + params[i]
+            i += 1
+        }
+        ini.cetak_baris("void* " + nama + "(" + paramStr + ") {")
+        i = 0
+        selama i < daftar.panjang(st["badan"]) {
+            ini.hasilkan_pernyataan(st["badan"][i])
+            i += 1
+        }
+        ini.cetak_baris("    return NULL;")
+        ini.cetak_baris("}\n")
+    }
+
+    fungsi hasilkan_program(ast: Peta): Teks {
+        ini.kode = ""
+        ini.cetak_baris("/* ========================================================== */")
+        ini.cetak_baris("/* Dihasilkan oleh GARUDAKU COMPILER GENERASI 1 (Self-Hosting)*/")
+        ini.cetak_baris("/* Bahasa Pemrograman Mandiri Indonesia                       */")
+        ini.cetak_baris("/* ========================================================== */\n")
+
+        ini.cetak_baris("#include <stdio.h>")
+        ini.cetak_baris("#include <stdlib.h>")
+        ini.cetak_baris("#include <string.h>")
+        ini.cetak_baris("#include <stdbool.h>\n")
+
+        ini.cetak_baris("/* Runtime Helper Bawaan Garudaku */")
+        ini.cetak_baris("void garudaku_tegaskan(int kondisi, const char* pesan) {")
+        ini.cetak_baris("    if (!kondisi) {")
+        ini.cetak_baris("        fprintf(stderr, \"Penegasan Gagal: %s\\n\", pesan);")
+        ini.cetak_baris("        exit(1);")
+        ini.cetak_baris("    }")
+        ini.cetak_baris("}\n")
+
+        tetapkan daftar_st = ast["pernyataan"]
+        tetapkan n = daftar.panjang(daftar_st)
+
+        // 1. Deklarasi fungsi-fungsi tingkat atas
+        tetapkan i = 0
+        selama i < n {
+            tetapkan st = daftar_st[i]
+            jika st["tipe_simpul"] == "DEKLARASI_FUNGSI" {
+                ini.hasilkan_fungsi(st)
+            }
+            i += 1
+        }
+
+        // 2. Fungsi utama (main)
+        ini.cetak_baris("int main(int argc, char** argv) {")
+        i = 0
+        selama i < n {
+            tetapkan st = daftar_st[i]
+            jika st["tipe_simpul"] != "DEKLARASI_FUNGSI" {
+                ini.hasilkan_pernyataan(st)
+            }
+            i += 1
+        }
+
+        ini.cetak_baris("    return 0;")
+        ini.cetak_baris("}")
+
+        kembalikan ini.kode
+    }
+}
+
+// Fungsi pembungkus utama
+fungsi hasilkan_c(astTree: Peta): Teks {
+    tetapkan gen = PenghasilC()
+    kembalikan gen.hasilkan_program(astTree)
+}

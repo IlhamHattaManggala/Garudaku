@@ -1,0 +1,4 @@
+// Berkas dengan kesalahan leksikal untuk pengujian
+tetapkan teks = "Ini string tanpa penutup
+tetapkan & simbol_ilegal = 10
+

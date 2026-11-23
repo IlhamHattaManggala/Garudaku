@@ -1,0 +1,165 @@
+// Pengujian Unit Pustaka Standar Murni Lanjutan Garudaku
+// Menguji: waktu_lanjut, teks_lanjut, matriks, kripto_ringan
+
+gunakan waktu_lanjut
+gunakan teks_lanjut
+gunakan matriks
+gunakan kripto_ringan
+gunakan daftar
+
+// ==========================================
+// 1. PENGUJIAN WAKTU & KALENDER LANJUTAN
+// ==========================================
+tegaskan(waktu_lanjut.nama_hari(0) == "Minggu", "Hari ke-0 harus Minggu")
+tegaskan(waktu_lanjut.nama_hari(1) == "Senin", "Hari ke-1 harus Senin")
+tegaskan(waktu_lanjut.nama_hari(5) == "Jumat", "Hari ke-5 harus Jumat")
+
+tegaskan(waktu_lanjut.nama_bulan(1) == "Januari", "Bulan ke-1 harus Januari")
+tegaskan(waktu_lanjut.nama_bulan(8) == "Agustus", "Bulan ke-8 harus Agustus")
+tegaskan(waktu_lanjut.nama_bulan(11) == "November", "Bulan ke-11 harus November")
+
+tegaskan(waktu_lanjut.apakah_kabisat(2024) == benar, "2024 adalah tahun kabisat")
+tegaskan(waktu_lanjut.apakah_kabisat(2026) == salah, "2026 bukan tahun kabisat")
+tegaskan(waktu_lanjut.apakah_kabisat(2000) == benar, "2000 adalah tahun kabisat")
+tegaskan(waktu_lanjut.apakah_kabisat(1900) == salah, "1900 bukan tahun kabisat")
+
+tegaskan(waktu_lanjut.jumlah_hari_bulan(2024, 2) == 29, "Februari 2024 harus 29 hari")
+tegaskan(waktu_lanjut.jumlah_hari_bulan(2026, 2) == 28, "Februari 2026 harus 28 hari")
+tegaskan(waktu_lanjut.jumlah_hari_bulan(2026, 4) == 30, "April harus 30 hari")
+tegaskan(waktu_lanjut.jumlah_hari_bulan(2026, 12) == 31, "Desember harus 31 hari")
+
+tegaskan(waktu_lanjut.format_tanggal_indonesia(2026, 11, 18) == "18 November 2026", "Format tanggal harus '18 November 2026'")
+tegaskan(waktu_lanjut.format_waktu_jam(9, 5, 4) == "09:05:04", "Format waktu harus dengan leading zero 09:05:04")
+
+// Pewaktu (Stopwatch)
+tetapkan sw = waktu_lanjut.Pewaktu()
+sw.mulai()
+tetapkan d_ms = sw.durasi_ms()
+tegaskan(d_ms >= 0, "Durasi pewaktu harus non-negatif")
+sw.henti()
+tegaskan(sw.berjalan == salah, "Pewaktu harus berhenti")
+
+// ==========================================
+// 2. PENGUJIAN TEKS LANJUTAN
+// ==========================================
+tegaskan(teks_lanjut.apakah_alfanumerik("a") == benar, "'a' adalah alfanumerik")
+tegaskan(teks_lanjut.apakah_alfanumerik("Z") == benar, "'Z' adalah alfanumerik")
+tegaskan(teks_lanjut.apakah_alfanumerik("7") == benar, "'7' adalah alfanumerik")
+tegaskan(teks_lanjut.apakah_alfanumerik("@") == salah, "'@' bukan alfanumerik")
+
+tegaskan(teks_lanjut.ulang("AGY", 3) == "AGYAGYAGY", "Pengulangan teks harus AGYAGYAGY")
+tegaskan(teks_lanjut.bantalan_kiri("42", 5, "0") == "00042", "Bantalan kiri harus '00042'")
+tegaskan(teks_lanjut.bantalan_kanan("42", 5, "x") == "42xxx", "Bantalan kanan harus '42xxx'")
+
+// Case Converters & Slug
+tegaskan(teks_lanjut.slugify("Halo Dunia Indonesia 2026!") == "halo-dunia-indonesia-2026", "Slugify harus bersih dari tanda baca")
+tegaskan(teks_lanjut.ke_camel_case("bahasa_indonesia_modern") == "bahasaIndonesiaModern", "CamelCase harus 'bahasaIndonesiaModern'")
+tegaskan(teks_lanjut.ke_snake_case("bahasaIndonesiaModern") == "bahasa_indonesia_modern", "SnakeCase harus 'bahasa_indonesia_modern'")
+tegaskan(teks_lanjut.ke_kebab_case("bahasaIndonesiaModern") == "bahasa-indonesia-modern", "KebabCase harus 'bahasa-indonesia-modern'")
+tegaskan(teks_lanjut.ke_huruf_judul("bahasa pemrograman nusantara") == "Bahasa Pemrograman Nusantara", "Title case harus kapital di awal kata")
+
+// Templat & Word Wrap
+tetapkan tplData = { "nama": "Garudaku", "status": "Hebat" }
+tetapkan tplHasil = teks_lanjut.format_templat("Aplikasi {{nama}} berstatus {{status}}!", tplData)
+tegaskan(tplHasil == "Aplikasi Garudaku berstatus Hebat!", "Interpolasi templat harus berhasil")
+
+tetapkan bungkus = teks_lanjut.bungkus_kata("Satu Dua Tiga Empat Lima Enam Tujuh", 12)
+tegaskan(daftar.panjang(bungkus) >= 3, "Word wrap harus membagi kalimat menjadi beberapa baris")
+
+// ==========================================
+// 3. PENGUJIAN MATRIKS & ALJABAR LINIER
+// ==========================================
+tetapkan I2 = matriks.identitas(2)
+tegaskan(I2[0][0] == 1 && I2[0][1] == 0, "Identitas baris 0 harus [1, 0]")
+tegaskan(I2[1][0] == 0 && I2[1][1] == 1, "Identitas baris 1 harus [0, 1]")
+
+tetapkan M1 = [
+    [1, 2],
+    [3, 4]
+]
+tetapkan M2 = [
+    [5, 6],
+    [7, 8]
+]
+
+// Penjumlahan Matriks
+tetapkan MTambah = matriks.tambah(M1, M2)
+tegaskan(MTambah[0][0] == 6 && MTambah[0][1] == 8, "M1 + M2 [0] harus [6, 8]")
+tegaskan(MTambah[1][0] == 10 && MTambah[1][1] == 12, "M1 + M2 [1] harus [10, 12]")
+
+// Pengurangan Matriks
+tetapkan MKurang = matriks.kurang(M2, M1)
+tegaskan(MKurang[0][0] == 4 && MKurang[0][1] == 4, "M2 - M1 [0] harus [4, 4]")
+tegaskan(MKurang[1][0] == 4 && MKurang[1][1] == 4, "M2 - M1 [1] harus [4, 4]")
+
+// Perkalian Skalar
+tetapkan MSkalar = matriks.kali_skalar(M1, 2)
+tegaskan(MSkalar[0][0] == 2 && MSkalar[0][1] == 4, "M1 * 2 [0] harus [2, 4]")
+tegaskan(MSkalar[1][0] == 6 && MSkalar[1][1] == 8, "M1 * 2 [1] harus [6, 8]")
+
+// Perkalian Matriks (M1 x M2)
+// [1*5 + 2*7, 1*6 + 2*8] = [19, 22]
+// [3*5 + 4*7, 3*6 + 4*8] = [43, 50]
+tetapkan MKali = matriks.kali(M1, M2)
+tegaskan(MKali[0][0] == 19 && MKali[0][1] == 22, "M1 x M2 [0] harus [19, 22]")
+tegaskan(MKali[1][0] == 43 && MKali[1][1] == 50, "M1 x M2 [1] harus [43, 50]")
+
+// Transposisi Matriks
+tetapkan MTrans = matriks.transpose(M1)
+tegaskan(MTrans[0][0] == 1 && MTrans[0][1] == 3, "M1^T baris 0 harus [1, 3]")
+tegaskan(MTrans[1][0] == 2 && MTrans[1][1] == 4, "M1^T baris 1 harus [2, 4]")
+
+// Determinan 2x2: 1*4 - 2*3 = 4 - 6 = -2
+tegaskan(matriks.determinan_2x2(M1) == -2, "Determinan M1 harus -2")
+
+// Determinan 3x3:
+tetapkan M3 = [
+    [1, 2, 3],
+    [0, 1, 4],
+    [5, 6, 0]
+]
+// det = 1*(0 - 24) - 2*(0 - 20) + 3*(0 - 5) = -24 + 40 - 15 = 1
+tegaskan(matriks.determinan_3x3(M3) == 1, "Determinan M3 harus 1")
+
+// Dot Product & Norma Vektor
+tetapkan v1 = [1, 2, 3]
+tetapkan v2 = [4, 5, 6]
+// 1*4 + 2*5 + 3*6 = 4 + 10 + 18 = 32
+tegaskan(matriks.dot_product(v1, v2) == 32, "Dot product v1 dan v2 harus 32")
+
+tetapkan v3 = [3, 4]
+tegaskan(matriks.panjang_vektor(v3) == 5, "Panjang vektor [3, 4] harus 5")
+
+// ==========================================
+// 4. PENGUJIAN KRIPTOGRAFI RINGAN
+// ==========================================
+// ROT13 simetris
+tetapkan rahasia = "Garudaku Bahasa Mandiri 2026"
+tetapkan tersandi = kripto_ringan.rot13(rahasia)
+tegaskan(tersandi != rahasia, "ROT13 harus mengubah teks")
+tetapkan pulih = kripto_ringan.rot13(tersandi)
+tegaskan(pulih == rahasia, "ROT13 dua kali harus mengembalikan teks asli")
+
+// Caesar cipher
+tetapkan sandiCaesar = kripto_ringan.caesar_enkripsi("Halo", 3)
+tegaskan(sandiCaesar == "Kdor", "Caesar shift 3 dari 'Halo' harus 'Kdor'")
+tetapkan pulihCaesar = kripto_ringan.caesar_dekripsi(sandiCaesar, 3)
+tegaskan(pulihCaesar == "Halo", "Dekripsi Caesar harus kembali ke 'Halo'")
+
+// Adler-32
+tetapkan adler = kripto_ringan.adler32("Garudaku")
+tegaskan(adler > 0, "Adler-32 harus menghasilkan nilai checksum positif")
+
+// DJB2
+tetapkan djb = kripto_ringan.djb2("Garudaku")
+tegaskan(djb > 0, "DJB2 harus menghasilkan nilai hash positif")
+
+// Heksadesimal
+tegaskan(kripto_ringan.ke_heksadesimal(255) == "ff", "255 ke heksa harus 'ff'")
+tegaskan(kripto_ringan.ke_heksadesimal(16) == "10", "16 ke heksa harus '10'")
+tegaskan(kripto_ringan.ke_heksadesimal(0) == "0", "0 ke heksa harus '0'")
+
+tegaskan(kripto_ringan.dari_heksadesimal("ff") == 255, "'ff' dari heksa harus 255")
+tegaskan(kripto_ringan.dari_heksadesimal("10") == 16, "'10' dari heksa harus 16")
+tegaskan(kripto_ringan.dari_heksadesimal("0") == 0, "'0' dari heksa harus 0")
+

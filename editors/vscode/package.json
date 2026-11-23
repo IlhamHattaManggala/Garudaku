@@ -1,0 +1,122 @@
+{
+  "name": "garudaku-vscode",
+  "displayName": "Garudaku Language Support",
+  "description": "Dukungan resmi sintaks, pewarnaan kode TextMate, cuplikan kode (snippets), dan integrasi perkakas compiler Garudaku (.gku)",
+  "version": "1.0.0",
+  "publisher": "garudaku",
+  "icon": "icon.png",
+  "main": "./client.js",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "activationEvents": [
+    "onLanguage:garudaku"
+  ],
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Linters",
+    "Formatters"
+  ],
+  "keywords": [
+    "garudaku",
+    "indonesia",
+    "programming-language",
+    "compiler",
+    "nusantara"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "garudaku",
+        "aliases": [
+          "Garudaku",
+          "garudaku",
+          "gku"
+        ],
+        "extensions": [
+          ".gku"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icon.png",
+          "dark": "./icon.png"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "garudaku",
+        "scopeName": "source.garudaku",
+        "path": "./syntaxes/garudaku.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "garudaku",
+        "path": "./snippets/garudaku.code-snippets"
+      }
+    ],
+    "commands": [
+      {
+        "command": "garudaku.run",
+        "title": "Garudaku: Jalankan Berkas (.gku)"
+      },
+      {
+        "command": "garudaku.check",
+        "title": "Garudaku: Periksa Sintaks & Tipe"
+      },
+      {
+        "command": "garudaku.format",
+        "title": "Garudaku: Format Berkas Kode"
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "Garudaku",
+      "properties": {
+        "garudaku.executablePath": {
+          "type": "string",
+          "default": "",
+          "description": "Jalur lokasi biner utama kompilator Garudaku (garudaku.exe). Jika kosong, menggunakan variabel PATH sistem."
+        },
+        "garudaku.format.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mengaktifkan pemformatan kode sumber Garudaku otomatis."
+        },
+        "garudaku.lint.enable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mengaktifkan pemeriksaan diagnostik dan analisis galat kode secara berkala."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "garudaku.run",
+        "key": "ctrl+f5",
+        "when": "editorTextFocus && editorLangId == garudaku"
+      },
+      {
+        "command": "garudaku.check",
+        "key": "shift+f5",
+        "when": "editorTextFocus && editorLangId == garudaku"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "garudaku.run",
+          "when": "editorLangId == garudaku",
+          "group": "run"
+        },
+        {
+          "command": "garudaku.check",
+          "when": "editorLangId == garudaku",
+          "group": "run"
+        }
+      ]
+    }
+  }
+}

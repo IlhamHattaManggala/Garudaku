@@ -1,0 +1,57 @@
+// ============================================================================
+// Model Entitas Data: Pengguna
+// Ditulis menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan sql
+gunakan peta
+gunakan waktu
+gunakan daftar
+
+kelas Pengguna {
+    tetapkan id = 0
+    tetapkan dibuat_pada = ""
+
+    bangun(data: Peta) {
+        jika peta.apakah_ada(data, "id") {
+            ini.id = data["id"]
+        }
+        jika peta.apakah_ada(data, "dibuat_pada") {
+            ini.dibuat_pada = data["dibuat_pada"]
+        } selain {
+            ini.dibuat_pada = waktu.tanggal()
+        }
+    }
+
+    fungsi ke_peta(): Peta {
+        kembalikan {
+            "id": ini.id,
+            "dibuat_pada": ini.dibuat_pada
+        }
+    }
+
+    // Operasi Basis Data Fluent (Active Record)
+    fungsi semua(db: Bilangan): Daftar {
+        kembalikan sql.kueri(db, "SELECT * FROM pengguna ORDER BY id DESC")
+    }
+
+    fungsi cari(db: Bilangan, idCari): Peta {
+        tetapkan hasil = sql.kueri(db, "SELECT * FROM pengguna WHERE id = " + idCari)
+        jika daftar.panjang(hasil) > 0 {
+            kembalikan hasil[0]
+        }
+        kembalikan {}
+    }
+
+    fungsi buat(db: Bilangan, data: Peta): Bilangan {
+        tetapkan tgl = waktu.tanggal()
+        jika peta.apakah_ada(data, "dibuat_pada") {
+            tgl = data["dibuat_pada"]
+        }
+        kembalikan sql.eksekusi(db, "INSERT INTO pengguna (dibuat_pada) VALUES ('" + tgl + "')")
+    }
+
+    fungsi hapus_data(db: Bilangan, idHapus): Bilangan {
+        kembalikan sql.eksekusi(db, "DELETE FROM pengguna WHERE id = " + idHapus)
+    }
+}

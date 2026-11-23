@@ -1,0 +1,288 @@
+// ============================================================================
+// PUSTAKA STANDAR MURNI GARUDAKU: MESIN TEMPLAT HTML TINGKAT LANJUT
+// Mendukung Interpolasi Variabel, Percabangan (jika-selain), & Perulangan (untuk)
+// Mendukung Sintaks Standar ({% jika %}, {{ jika }}, atau { jika })
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+gunakan peta
+
+// Memeriksa apakah nilai dianggap 'benar' (truthy)
+fungsi apakah_benar(nilai): Logika {
+    jika nilai == kosong || nilai == salah || nilai == 0 || nilai == "" {
+        kembalikan salah
+    }
+    kembalikan benar
+}
+
+kelas MesinTemplat {
+    bangun() {}
+
+    // Melakukan render string templat dengan konteks data Peta
+    fungsi render(templat: Teks, konteks: Peta): Teks {
+        tetapkan hasil = templat
+
+        // 1. Proses Blok Perulangan: {% untuk ... %} ... {% akhir_untuk %}
+        hasil = ini.proses_perulangan(hasil, konteks)
+
+        // 2. Proses Blok Percabangan: {% jika ... %} ... {% selain %} ... {% akhir_jika %}
+        hasil = ini.proses_percabangan(hasil, konteks)
+
+        // 3. Proses Interpolasi Variabel: {{ variabel }} atau { variabel }
+        hasil = ini.proses_variabel(hasil, konteks)
+
+        kembalikan hasil
+    }
+
+    // Memproses blok perulangan
+    fungsi proses_perulangan(tmpl: Teks, konteks: Peta): Teks {
+        selama benar {
+            // Deteksi tag pembuka untuk
+            tetapkan awalIdx = -1
+            tetapkan lenBuka = 0
+            tetapkan jenisTag = ""
+
+            jika teks.indeks(tmpl, "{% untuk ") >= 0 {
+                awalIdx = teks.indeks(tmpl, "{% untuk ")
+                lenBuka = 9
+                jenisTag = "%}"
+            } atau_jika teks.indeks(tmpl, "{{ untuk ") >= 0 {
+                awalIdx = teks.indeks(tmpl, "{{ untuk ")
+                lenBuka = 9
+                jenisTag = "}}"
+            } atau_jika teks.indeks(tmpl, "{ untuk ") >= 0 {
+                awalIdx = teks.indeks(tmpl, "{ untuk ")
+                lenBuka = 8
+                jenisTag = "}"
+            }
+
+            jika awalIdx < 0 {
+                berhenti
+            }
+
+            // Cari penutup tag pembuka (%}, }}, atau })
+            tetapkan sisaAwal = teks.potong(tmpl, awalIdx, teks.panjang(tmpl))
+            tetapkan endTagRel = teks.indeks(sisaAwal, jenisTag)
+            tetapkan tagLen = teks.panjang(jenisTag)
+
+            jika endTagRel < 0 {
+                berhenti
+            }
+
+            tetapkan akhirTagBuka = awalIdx + endTagRel + tagLen
+            tetapkan instruksi = teks.pangkas(teks.potong(tmpl, awalIdx + lenBuka, awalIdx + endTagRel))
+
+            // Deteksi tag penutup akhir_untuk
+            tetapkan tutupIdx = -1
+            tetapkan lenTutup = 0
+
+            jika jenisTag == "%}" {
+                tutupIdx = teks.indeks(tmpl, "{% akhir_untuk %}")
+                lenTutup = 17
+            } atau_jika jenisTag == "}}" {
+                tutupIdx = teks.indeks(tmpl, "{{ akhir_untuk }}")
+                lenTutup = 17
+            } selain {
+                tutupIdx = teks.indeks(tmpl, "{ akhir_untuk }")
+                lenTutup = 15
+            }
+
+            jika tutupIdx < akhirTagBuka {
+                berhenti
+            }
+
+            tetapkan badanBlok = teks.potong(tmpl, akhirTagBuka, tutupIdx)
+            tetapkan bagian = teks.pisahkan(instruksi, " di ")
+            tetapkan hasilRenderBlok = ""
+
+            jika daftar.panjang(bagian) == 2 {
+                tetapkan namaVarItem = teks.pangkas(bagian[0])
+                tetapkan namaKunciDaftar = teks.pangkas(bagian[1])
+
+                jika peta.apakah_ada(konteks, namaKunciDaftar) {
+                    tetapkan dataList = konteks[namaKunciDaftar]
+                    tetapkan n = daftar.panjang(dataList)
+                    tetapkan i = 0
+
+                    selama i < n {
+                        tetapkan elemen = dataList[i]
+                        tetapkan iterKonteks = {}
+
+                        // Salin konteks induk
+                        tetapkan kunciInduk = peta.kunci(konteks)
+                        tetapkan kIdx = 0
+                        selama kIdx < daftar.panjang(kunciInduk) {
+                            tetapkan ki = kunciInduk[kIdx]
+                            iterKonteks[ki] = konteks[ki]
+                            kIdx += 1
+                        }
+
+                        // Tetapkan variabel item
+                        iterKonteks[namaVarItem] = elemen
+
+                        // Render badan blok per elemen
+                        tetapkan segmen = ini.render(badanBlok, iterKonteks)
+                        hasilRenderBlok = hasilRenderBlok + segmen
+                        i += 1
+                    }
+                }
+            }
+
+            tetapkan sebelum = teks.potong(tmpl, 0, awalIdx)
+            tetapkan setelah = teks.potong(tmpl, tutupIdx + lenTutup, teks.panjang(tmpl))
+            tmpl = sebelum + hasilRenderBlok + setelah
+        }
+
+        kembalikan tmpl
+    }
+
+    // Memproses blok percabangan jika-selain
+    fungsi proses_percabangan(tmpl: Teks, konteks: Peta): Teks {
+        selama benar {
+            // Deteksi tag pembuka jika
+            tetapkan awalIdx = -1
+            tetapkan lenBuka = 0
+            tetapkan jenisTag = ""
+
+            jika teks.indeks(tmpl, "{% jika ") >= 0 {
+                awalIdx = teks.indeks(tmpl, "{% jika ")
+                lenBuka = 8
+                jenisTag = "%}"
+            } atau_jika teks.indeks(tmpl, "{{ jika ") >= 0 {
+                awalIdx = teks.indeks(tmpl, "{{ jika ")
+                lenBuka = 8
+                jenisTag = "}}"
+            } atau_jika teks.indeks(tmpl, "{ jika ") >= 0 {
+                awalIdx = teks.indeks(tmpl, "{ jika ")
+                lenBuka = 7
+                jenisTag = "}"
+            }
+
+            jika awalIdx < 0 {
+                berhenti
+            }
+
+            // Cari penutup tag pembuka (%}, }}, atau })
+            tetapkan sisaAwal = teks.potong(tmpl, awalIdx, teks.panjang(tmpl))
+            tetapkan endTagRel = teks.indeks(sisaAwal, jenisTag)
+            tetapkan tagLen = teks.panjang(jenisTag)
+
+            jika endTagRel < 0 {
+                berhenti
+            }
+
+            tetapkan akhirTagBuka = awalIdx + endTagRel + tagLen
+            tetapkan kondisiKunci = teks.pangkas(teks.potong(tmpl, awalIdx + lenBuka, awalIdx + endTagRel))
+
+            // Deteksi tag penutup akhir_jika
+            tetapkan tutupIdx = -1
+            tetapkan lenTutup = 0
+
+            jika jenisTag == "%}" {
+                tutupIdx = teks.indeks(tmpl, "{% akhir_jika %}")
+                lenTutup = 16
+            } atau_jika jenisTag == "}}" {
+                tutupIdx = teks.indeks(tmpl, "{{ akhir_jika }}")
+                lenTutup = 16
+            } selain {
+                tutupIdx = teks.indeks(tmpl, "{ akhir_jika }")
+                lenTutup = 14
+            }
+
+            jika tutupIdx < akhirTagBuka {
+                berhenti
+            }
+
+            tetapkan isiLengkap = teks.potong(tmpl, akhirTagBuka, tutupIdx)
+            tetapkan blokBenar = isiLengkap
+            tetapkan blokSalah = ""
+
+            // Periksa apakah terdapat blok selain
+            tetapkan selainIdx = -1
+            tetapkan lenSelain = 0
+
+            jika jenisTag == "%}" {
+                jika teks.indeks(isiLengkap, "{% selain %}") >= 0 {
+                    selainIdx = teks.indeks(isiLengkap, "{% selain %}")
+                    lenSelain = 12
+                }
+            } atau_jika jenisTag == "}}" {
+                jika teks.indeks(isiLengkap, "{{ selain }}") >= 0 {
+                    selainIdx = teks.indeks(isiLengkap, "{{ selain }}")
+                    lenSelain = 12
+                }
+            } selain {
+                jika teks.indeks(isiLengkap, "{ selain }") >= 0 {
+                    selainIdx = teks.indeks(isiLengkap, "{ selain }")
+                    lenSelain = 10
+                }
+            }
+
+            jika selainIdx >= 0 {
+                blokBenar = teks.potong(isiLengkap, 0, selainIdx)
+                blokSalah = teks.potong(isiLengkap, selainIdx + lenSelain, teks.panjang(isiLengkap))
+            }
+
+            tetapkan nilaiKondisi = salah
+            jika peta.apakah_ada(konteks, kondisiKunci) {
+                nilaiKondisi = apakah_benar(konteks[kondisiKunci])
+            }
+
+            tetapkan hasilPilihan = ""
+            jika nilaiKondisi {
+                hasilPilihan = ini.render(blokBenar, konteks)
+            } selain {
+                hasilPilihan = ini.render(blokSalah, konteks)
+            }
+
+            tetapkan sebelum = teks.potong(tmpl, 0, awalIdx)
+            tetapkan setelah = teks.potong(tmpl, tutupIdx + lenTutup, teks.panjang(tmpl))
+            tmpl = sebelum + hasilPilihan + setelah
+        }
+
+        kembalikan tmpl
+    }
+
+    // Memproses interpolasi variabel: {{ nama }} atau { nama }
+    fungsi proses_variabel(tmpl: Teks, konteks: Peta): Teks {
+        tetapkan kunciList = peta.kunci(konteks)
+        tetapkan n = daftar.panjang(kunciList)
+        tetapkan i = 0
+
+        selama i < n {
+            tetapkan k = kunciList[i]
+            tetapkan nilai = "" + konteks[k]
+
+            // Dukung {{ nama }}, { nama }, {{nama}}, {nama}
+            tmpl = teks.ganti(tmpl, "{{" + k + "}}", nilai)
+            tmpl = teks.ganti(tmpl, "{{ " + k + " }}", nilai)
+            tmpl = teks.ganti(tmpl, "{" + k + "}", nilai)
+            tmpl = teks.ganti(tmpl, "{ " + k + " }", nilai)
+            i += 1
+        }
+
+        kembalikan tmpl
+    }
+
+    // Melakukan render templat langsung dari berkas
+    fungsi render_berkas(jalur: Teks, konteks: Peta): Teks {
+        jika !berkas.apakah_ada(jalur) {
+            kembalikan ""
+        }
+        tetapkan konten = berkas.baca(jalur)
+        kembalikan ini.render(konten, konteks)
+    }
+}
+
+// Fungsi pembantu instan
+fungsi buat(): MesinTemplat {
+    kembalikan MesinTemplat()
+}
+
+fungsi render(templat: Teks, konteks: Peta): Teks {
+    tetapkan m = MesinTemplat()
+    kembalikan m.render(templat, konteks)
+}

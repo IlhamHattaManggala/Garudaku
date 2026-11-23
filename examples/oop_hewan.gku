@@ -1,0 +1,34 @@
+// Contoh Pemrograman Berorientasi Objek (OOP) Garudaku
+// Mendemonstrasikan kata kunci 'kelas', 'bangun', 'ini', dan pemanggilan metode
+
+kelas Hewan {
+    tetapkan nama = ""
+    tetapkan jenis = ""
+    tetapkan umur = 0
+
+    bangun(namaHewan, jenisHewan, umurHewan) {
+        ini.nama = namaHewan
+        ini.jenis = jenisHewan
+        ini.umur = umurHewan
+    }
+
+    fungsi bersuara() {
+        tampilkan(ini.nama + " (" + ini.jenis + ") mengeluarkan suara yang khas!")
+    }
+
+    fungsi ulangTahun() {
+        ini.umur += 1
+        tampilkan("Selamat ulang tahun ke-" + ini.umur + " untuk " + ini.nama + "!")
+    }
+}
+
+tampilkan("=== Demonstrasi OOP Garudaku ===")
+
+tetapkan kucing = Hewan("Milo", "Kucing Anggora", 2)
+kucing.bersuara()
+kucing.ulangTahun()
+
+tetapkan harimau = Hewan("Lodaya", "Harimau Sumatra", 5)
+harimau.bersuara()
+harimau.ulangTahun()
+

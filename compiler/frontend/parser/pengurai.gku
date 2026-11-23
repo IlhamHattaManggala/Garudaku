@@ -1,0 +1,650 @@
+// Pengurai Sintaksis (Pratt & Recursive Descent Parser) Garudaku — Generasi 1
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan daftar
+gunakan teks
+
+kelas Pengurai {
+    tetapkan tokens = []
+    tetapkan pos = 0
+    tetapkan total = 0
+
+    bangun(daftar_token: Daftar) {
+        ini.tokens = daftar_token
+        ini.pos = 0
+        ini.total = daftar.panjang(daftar_token)
+    }
+
+    fungsi cur(): Peta {
+        jika ini.pos >= ini.total {
+            kembalikan { "jenis": "EOF", "nilai": "", "baris": 0, "kolom": 0 }
+        }
+        kembalikan ini.tokens[ini.pos]
+    }
+
+    fungsi peek(): Peta {
+        jika ini.pos + 1 >= ini.total {
+            kembalikan { "jenis": "EOF", "nilai": "", "baris": 0, "kolom": 0 }
+        }
+        kembalikan ini.tokens[ini.pos + 1]
+    }
+
+    fungsi maju(): Peta {
+        tetapkan t = ini.cur()
+        jika ini.pos < ini.total {
+            ini.pos += 1
+        }
+        kembalikan t
+    }
+
+    fungsi cocok(nilai: Teks): Logika {
+        tetapkan t = ini.cur()
+        jika t["nilai"] == nilai {
+            ini.maju()
+            kembalikan benar
+        }
+        kembalikan salah
+    }
+
+    fungsi urai_primer(): Peta {
+        tetapkan t = ini.cur()
+
+        // 1. Literal Bilangan
+        jika t["jenis"] == "BILANGAN" {
+            ini.maju()
+            kembalikan {
+                "tipe_simpul": "LITERAL_BILANGAN",
+                "nilai": t["nilai"]
+            }
+        }
+
+        // 2. Literal Teks
+        jika t["jenis"] == "TEKS" {
+            ini.maju()
+            kembalikan {
+                "tipe_simpul": "LITERAL_TEKS",
+                "nilai": t["nilai"]
+            }
+        }
+
+        // 3. Literal Logika (benar / salah / kosong)
+        jika t["nilai"] == "benar" || t["nilai"] == "salah" || t["nilai"] == "kosong" {
+            ini.maju()
+            kembalikan {
+                "tipe_simpul": "LITERAL_LOGIKA",
+                "nilai": t["nilai"]
+            }
+        }
+
+        // 4. Literal Daftar: [a, b, c]
+        jika t["nilai"] == "[" {
+            ini.maju()
+            tetapkan elemen = []
+            selama ini.cur()["nilai"] != "]" && ini.cur()["jenis"] != "EOF" {
+                tetapkan el = ini.urai_ekspresi()
+                elemen = daftar.tambah(elemen, el)
+                jika ini.cur()["nilai"] == "," {
+                    ini.maju()
+                }
+            }
+            ini.cocok("]")
+            kembalikan {
+                "tipe_simpul": "LITERAL_DAFTAR",
+                "elemen": elemen
+            }
+        }
+
+        // 5. Literal Peta: { "kunci": nilai }
+        jika t["nilai"] == "{" {
+            ini.maju()
+            tetapkan entri = []
+            selama ini.cur()["nilai"] != "}" && ini.cur()["jenis"] != "EOF" {
+                tetapkan k = ini.urai_ekspresi()
+                ini.cocok(":")
+                tetapkan v = ini.urai_ekspresi()
+                entri = daftar.tambah(entri, { "kunci": k, "nilai": v })
+                jika ini.cur()["nilai"] == "," {
+                    ini.maju()
+                }
+            }
+            ini.cocok("}")
+            kembalikan {
+                "tipe_simpul": "LITERAL_PETA",
+                "entri": entri
+            }
+        }
+
+        // 6. Fungsi Anonim / Lambda Literal: fungsi(param...) { ... }
+        jika t["nilai"] == "fungsi" {
+            ini.maju()
+            ini.cocok("(")
+            tetapkan params = []
+            selama ini.cur()["nilai"] != ")" && ini.cur()["jenis"] != "EOF" {
+                tetapkan pNama = ini.cur()["nilai"]
+                params = daftar.tambah(params, pNama)
+                ini.maju()
+                jika ini.cur()["nilai"] == ":" {
+                    ini.maju()
+                    ini.maju()
+                }
+                jika ini.cur()["nilai"] == "," {
+                    ini.maju()
+                }
+            }
+            ini.cocok(")")
+            tetapkan badan = ini.urai_blok()
+            kembalikan {
+                "tipe_simpul": "FUNGSI_LITERAL",
+                "parameter": params,
+                "badan": badan
+            }
+        }
+
+        // 7. Pengenal / 'ini'
+        jika t["jenis"] == "PENGENAL" || t["nilai"] == "ini" || t["nilai"] == "tampilkan" || t["nilai"] == "tegaskan" {
+            tetapkan nama = t["nilai"]
+            ini.maju()
+            kembalikan {
+                "tipe_simpul": "PENGENAL",
+                "nama": nama
+            }
+        }
+
+        // 8. Ekspresi dalam kurung '(' expr ')'
+        jika t["nilai"] == "(" {
+            ini.maju()
+            tetapkan expr = ini.urai_ekspresi()
+            ini.cocok(")")
+            kembalikan expr
+        }
+
+        // 9. Unary (! atau -)
+        jika t["nilai"] == "!" || t["nilai"] == "-" {
+            tetapkan op = t["nilai"]
+            ini.maju()
+            tetapkan kanan = ini.urai_primer()
+            kembalikan {
+                "tipe_simpul": "EKSPRESI_UNER",
+                "operator": op,
+                "kanan": kanan
+            }
+        }
+
+        ini.maju()
+        kembalikan { "tipe_simpul": "KOSONG" }
+    }
+
+    // Menangani postfix: panggilan fn(), akses obj.prop, dan index arr[idx]
+    fungsi urai_postfix(): Peta {
+        tetapkan expr = ini.urai_primer()
+
+        selama benar {
+            // Pemanggilan Fungsi: expr(...)
+            jika ini.cur()["nilai"] == "(" {
+                ini.maju()
+                tetapkan argumen = []
+                selama ini.cur()["nilai"] != ")" && ini.cur()["jenis"] != "EOF" {
+                    tetapkan arg = ini.urai_ekspresi()
+                    argumen = daftar.tambah(argumen, arg)
+                    jika ini.cur()["nilai"] == "," {
+                        ini.maju()
+                    }
+                }
+                ini.cocok(")")
+                expr = {
+                    "tipe_simpul": "PANGGILAN_FUNGSI",
+                    "fungsi": expr,
+                    "argumen": argumen
+                }
+                lanjutkan
+            }
+
+            // Akses Anggota: expr.properti atau expr?.properti (Safe Navigation)
+            jika ini.cur()["nilai"] == "." || ini.cur()["nilai"] == "?." {
+                tetapkan aman = ini.cur()["nilai"] == "?."
+                ini.maju()
+                tetapkan prop = ini.cur()["nilai"]
+                ini.maju()
+                expr = {
+                    "tipe_simpul": "AKSES_ANGGOTA",
+                    "objek": expr,
+                    "properti": prop,
+                    "aman": aman
+                }
+                lanjutkan
+            }
+
+            // Akses Indeks: expr[idx]
+            jika ini.cur()["nilai"] == "[" {
+                ini.maju()
+                tetapkan idx = ini.urai_ekspresi()
+                ini.cocok("]")
+                expr = {
+                    "tipe_simpul": "AKSES_INDEKS",
+                    "kontainer": expr,
+                    "indeks": idx
+                }
+                lanjutkan
+            }
+
+            berhenti
+        }
+
+        kembalikan expr
+    }
+
+    fungsi urai_ekspresi(): Peta {
+        tetapkan kiri = ini.urai_postfix()
+
+        tetapkan t = ini.cur()
+        tetapkan op = t["nilai"]
+        jika op == "+" || op == "-" || op == "*" || op == "/" || op == "%" || op == "==" || op == "!=" || op == "<" || op == "<=" || op == ">" || op == ">=" || op == "&&" || op == "||" || op == "=" || op == "+=" || op == "-=" || op == ".." || op == "??" {
+            ini.maju()
+            tetapkan kanan = ini.urai_ekspresi()
+            kembalikan {
+                "tipe_simpul": "EKSPRESI_BINER",
+                "operator": op,
+                "kiri": kiri,
+                "kanan": kanan
+            }
+        }
+
+        kembalikan kiri
+    }
+
+    fungsi urai_blok(): Daftar {
+        tetapkan pernyataan = []
+        ini.cocok("{")
+        selama ini.cur()["nilai"] != "}" && ini.cur()["jenis"] != "EOF" {
+            tetapkan st = ini.urai_pernyataan()
+            jika st["tipe_simpul"] != "KOSONG" {
+                pernyataan = daftar.tambah(pernyataan, st)
+            }
+        }
+        ini.cocok("}")
+        kembalikan pernyataan
+    }
+
+    fungsi urai_pernyataan(): Peta {
+        tetapkan t = ini.cur()
+
+        // 1. Pernyataan Tetapkan / Konstan
+        jika t["nilai"] == "tetapkan" || t["nilai"] == "konstan" {
+            tetapkan kataKunci = t["nilai"]
+            ini.maju()
+
+            // Destrukturisasi larik: tetapkan [a, b] = ekspresi
+            jika ini.cur()["nilai"] == "[" {
+                ini.maju()
+                tetapkan namaList = []
+                selama ini.cur()["nilai"] != "]" && ini.cur()["jenis"] != "EOF" {
+                    jika ini.cur()["nilai"] != "," {
+                        namaList = daftar.tambah(namaList, ini.cur()["nilai"])
+                    }
+                    ini.maju()
+                }
+                ini.cocok("]")
+                ini.cocok("=")
+                tetapkan nilai = ini.urai_ekspresi()
+                kembalikan {
+                    "tipe_simpul": "DESTRUKTUR_LARIK",
+                    "nama_daftar": namaList,
+                    "nilai": nilai
+                }
+            }
+
+            // Destrukturisasi peta: tetapkan { a, b } = ekspresi
+            jika ini.cur()["nilai"] == "{" {
+                ini.maju()
+                tetapkan namaList = []
+                selama ini.cur()["nilai"] != "}" && ini.cur()["jenis"] != "EOF" {
+                    jika ini.cur()["nilai"] != "," {
+                        namaList = daftar.tambah(namaList, ini.cur()["nilai"])
+                    }
+                    ini.maju()
+                }
+                ini.cocok("}")
+                ini.cocok("=")
+                tetapkan nilai = ini.urai_ekspresi()
+                kembalikan {
+                    "tipe_simpul": "DESTRUKTUR_PETA",
+                    "nama_daftar": namaList,
+                    "nilai": nilai
+                }
+            }
+
+            tetapkan nama = ini.cur()["nilai"]
+            ini.maju()
+            // Tipe data opsional (: Tipe)
+            tetapkan tipeData = ""
+            jika ini.cur()["nilai"] == ":" {
+                ini.maju()
+                tipeData = ini.cur()["nilai"]
+                ini.maju()
+            }
+            tetapkan nilai = { "tipe_simpul": "KOSONG" }
+            jika ini.cur()["nilai"] == "=" {
+                ini.maju()
+                nilai = ini.urai_ekspresi()
+            }
+            kembalikan {
+                "tipe_simpul": "DEKLARASI_VARIABEL",
+                "kata_kunci": kataKunci,
+                "nama": nama,
+                "tipe_data": tipeData,
+                "nilai": nilai
+            }
+        }
+
+        // 1b. Pernyataan Tunda (defer)
+        jika t["nilai"] == "tunda" {
+            ini.maju()
+            tetapkan panggil = ini.urai_ekspresi()
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_TUNDA",
+                "panggilan": panggil
+            }
+        }
+
+        // 1c. Pernyataan Pilihan (enum)
+        jika t["nilai"] == "pilihan" {
+            ini.maju()
+            tetapkan namaEnum = ini.cur()["nilai"]
+            ini.maju()
+            ini.cocok("{")
+            tetapkan varianList = []
+            selama ini.cur()["nilai"] != "}" && ini.cur()["jenis"] != "EOF" {
+                jika ini.cur()["nilai"] != "," {
+                    varianList = daftar.tambah(varianList, ini.cur()["nilai"])
+                }
+                ini.maju()
+            }
+            ini.cocok("}")
+            kembalikan {
+                "tipe_simpul": "DEKLARASI_PILIHAN",
+                "nama": namaEnum,
+                "varian": varianList
+            }
+        }
+
+        // 1d. Pernyataan Cocokkan (pattern matching)
+        jika t["nilai"] == "cocokkan" {
+            ini.maju()
+            tetapkan target = ini.urai_ekspresi()
+            ini.cocok("{")
+            tetapkan kasusList = []
+            tetapkan defaultBody = { "tipe_simpul": "KOSONG" }
+            selama ini.cur()["nilai"] != "}" && ini.cur()["jenis"] != "EOF" {
+                jika ini.cur()["nilai"] == "dengan" {
+                    ini.maju()
+                    tetapkan pola = ini.urai_ekspresi()
+                    ini.cocok("=>")
+                    tetapkan tubuh = ini.urai_pernyataan()
+                    kasusList = daftar.tambah(kasusList, {
+                        "pola": pola,
+                        "badan": tubuh
+                    })
+                    jika ini.cur()["nilai"] == "," {
+                        ini.maju()
+                    }
+                } atau_jika ini.cur()["nilai"] == "selain" {
+                    ini.maju()
+                    ini.cocok("=>")
+                    defaultBody = ini.urai_pernyataan()
+                    jika ini.cur()["nilai"] == "," {
+                        ini.maju()
+                    }
+                } selain {
+                    ini.maju()
+                }
+            }
+            ini.cocok("}")
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_COCOKKAN",
+                "target": target,
+                "kasus": kasusList,
+                "bawaan": defaultBody
+            }
+        }
+
+        // 2. Pernyataan Gunakan: gunakan modul
+        jika t["nilai"] == "gunakan" {
+            ini.maju()
+            tetapkan modul = ini.cur()["nilai"]
+            ini.maju()
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_GUNAKAN",
+                "modul": modul
+            }
+        }
+
+        // 3. Pernyataan Kembalikan: kembalikan ekspresi
+        jika t["nilai"] == "kembalikan" {
+            ini.maju()
+            tetapkan nilai = { "tipe_simpul": "KOSONG" }
+            jika ini.cur()["nilai"] != ";" && ini.cur()["nilai"] != "}" {
+                nilai = ini.urai_ekspresi()
+            }
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_KEMBALIKAN",
+                "nilai": nilai
+            }
+        }
+
+        // 4. Pernyataan Berhenti & Lanjutkan
+        jika t["nilai"] == "berhenti" {
+            ini.maju()
+            kembalikan { "tipe_simpul": "PERNYATAAN_BERHENTI" }
+        }
+        jika t["nilai"] == "lanjutkan" {
+            ini.maju()
+            kembalikan { "tipe_simpul": "PERNYATAAN_LANJUTKAN" }
+        }
+
+        // 5. Pernyataan Lempar: lempar pesan
+        jika t["nilai"] == "lempar" {
+            ini.maju()
+            tetapkan nilai = ini.urai_ekspresi()
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_LEMPAR",
+                "nilai": nilai
+            }
+        }
+
+        // 6. Pernyataan Jika: jika cond { } atau_jika cond { } selain { }
+        jika t["nilai"] == "jika" {
+            ini.maju()
+            tetapkan kondisi = ini.urai_ekspresi()
+            tetapkan badan = ini.urai_blok()
+            tetapkan cabangSelain = []
+            selama ini.cur()["nilai"] == "atau_jika" {
+                ini.maju()
+                tetapkan condAlt = ini.urai_ekspresi()
+                tetapkan badanAlt = ini.urai_blok()
+                cabangSelain = daftar.tambah(cabangSelain, {
+                    "tipe_simpul": "PERNYATAAN_JIKA",
+                    "kondisi": condAlt,
+                    "badan": badanAlt,
+                    "selain": []
+                })
+            }
+            jika ini.cur()["nilai"] == "selain" {
+                ini.maju()
+                tetapkan badanSelain = ini.urai_blok()
+                cabangSelain = daftar.tambah(cabangSelain, {
+                    "tipe_simpul": "BLOK_SELAIN",
+                    "badan": badanSelain
+                })
+            }
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_JIKA",
+                "kondisi": kondisi,
+                "badan": badan,
+                "selain": cabangSelain
+            }
+        }
+
+        // 7. Pernyataan Selama: selama cond { }
+        jika t["nilai"] == "selama" {
+            ini.maju()
+            tetapkan kondisi = ini.urai_ekspresi()
+            tetapkan badan = ini.urai_blok()
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_SELAMA",
+                "kondisi": kondisi,
+                "badan": badan
+            }
+        }
+
+        // 8. Pernyataan Untuk: untuk i di 1..10 { }
+        jika t["nilai"] == "untuk" {
+            ini.maju()
+            tetapkan varLoop = ini.cur()["nilai"]
+            ini.maju()
+            ini.cocok("di")
+            tetapkan iterable = ini.urai_ekspresi()
+            tetapkan badan = ini.urai_blok()
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_UNTUK",
+                "variabel": varLoop,
+                "iterable": iterable,
+                "badan": badan
+            }
+        }
+
+        // 9. Pernyataan Coba-Tangkap-Akhirnya
+        jika t["nilai"] == "coba" {
+            ini.maju()
+            tetapkan blokCoba = ini.urai_blok()
+            tetapkan varErr = "err"
+            tetapkan blokTangkap = []
+            jika ini.cur()["nilai"] == "tangkap" {
+                ini.maju()
+                jika ini.cur()["nilai"] == "(" {
+                    ini.maju()
+                    varErr = ini.cur()["nilai"]
+                    ini.maju()
+                    ini.cocok(")")
+                }
+                blokTangkap = ini.urai_blok()
+            }
+            tetapkan blokAkhirnya = []
+            jika ini.cur()["nilai"] == "akhirnya" {
+                ini.maju()
+                blokAkhirnya = ini.urai_blok()
+            }
+            kembalikan {
+                "tipe_simpul": "PERNYATAAN_COBA_TANGKAP",
+                "coba": blokCoba,
+                "var_err": varErr,
+                "tangkap": blokTangkap,
+                "akhirnya": blokAkhirnya
+            }
+        }
+
+        // 10. Pernyataan Kelas: kelas Nama { ... }
+        jika t["nilai"] == "kelas" {
+            ini.maju()
+            tetapkan namaKelas = ini.cur()["nilai"]
+            ini.maju()
+            ini.cocok("{")
+            tetapkan anggota = []
+            selama ini.cur()["nilai"] != "}" && ini.cur()["jenis"] != "EOF" {
+                tetapkan ag = ini.urai_pernyataan()
+                anggota = daftar.tambah(anggota, ag)
+            }
+            ini.cocok("}")
+            kembalikan {
+                "tipe_simpul": "DEKLARASI_KELAS",
+                "nama": namaKelas,
+                "anggota": anggota
+            }
+        }
+
+        // 11. Konstruktor: bangun(params...) { ... }
+        jika t["nilai"] == "bangun" {
+            ini.maju()
+            ini.cocok("(")
+            tetapkan params = []
+            selama ini.cur()["nilai"] != ")" && ini.cur()["jenis"] != "EOF" {
+                tetapkan pNama = ini.cur()["nilai"]
+                params = daftar.tambah(params, pNama)
+                ini.maju()
+                jika ini.cur()["nilai"] == ":" {
+                    ini.maju()
+                    ini.maju()
+                }
+                jika ini.cur()["nilai"] == "," {
+                    ini.maju()
+                }
+            }
+            ini.cocok(")")
+            tetapkan badan = ini.urai_blok()
+            kembalikan {
+                "tipe_simpul": "DEKLARASI_KONSTRUKTOR",
+                "parameter": params,
+                "badan": badan
+            }
+        }
+
+        // 12. Pernyataan Fungsi: fungsi nama(param...) { ... }
+        jika t["nilai"] == "fungsi" {
+            ini.maju()
+            tetapkan nama = ini.cur()["nilai"]
+            ini.maju()
+            ini.cocok("(")
+            tetapkan parameter = []
+            selama ini.cur()["nilai"] != ")" && ini.cur()["jenis"] != "EOF" {
+                tetapkan pNama = ini.cur()["nilai"]
+                parameter = daftar.tambah(parameter, pNama)
+                ini.maju()
+                jika ini.cur()["nilai"] == ":" {
+                    ini.maju()
+                    ini.maju()
+                }
+                jika ini.cur()["nilai"] == "," {
+                    ini.maju()
+                }
+            }
+            ini.cocok(")")
+            tetapkan tipeKembalian = ""
+            jika ini.cur()["nilai"] == ":" {
+                ini.maju()
+                tipeKembalian = ini.cur()["nilai"]
+                ini.maju()
+            }
+            tetapkan badan = ini.urai_blok()
+            kembalikan {
+                "tipe_simpul": "DEKLARASI_FUNGSI",
+                "nama": nama,
+                "parameter": parameter,
+                "tipe_kembalian": tipeKembalian,
+                "badan": badan
+            }
+        }
+
+        // 13. Ekspresi biasa
+        tetapkan exp = ini.urai_ekspresi()
+        kembalikan exp
+    }
+
+    fungsi urai_program(): Peta {
+        tetapkan daftar_pernyataan = []
+        selama ini.cur()["jenis"] != "EOF" {
+            tetapkan st = ini.urai_pernyataan()
+            jika st["tipe_simpul"] != "KOSONG" {
+                daftar_pernyataan = daftar.tambah(daftar_pernyataan, st)
+            }
+        }
+        kembalikan {
+            "tipe_simpul": "PROGRAM",
+            "pernyataan": daftar_pernyataan
+        }
+    }
+}
+
+// Fungsi pembantu eksternal
+fungsi urai(daftar_token: Daftar): Peta {
+    tetapkan p = Pengurai(daftar_token)
+    kembalikan p.urai_program()
+}

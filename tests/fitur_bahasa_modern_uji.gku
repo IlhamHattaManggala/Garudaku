@@ -1,0 +1,159 @@
+// ============================================================
+// Pengujian Fitur Bahasa Modern Garudaku
+// (Null Safety, Resource Cleanup, Multiline Strings,
+//  Typed Enums, Pattern Matching, Destructuring Assignment)
+// ============================================================
+
+gunakan teks
+gunakan daftar
+gunakan peta
+
+// ==========================================
+// 1. Operator Null Coalescing (??)
+// ==========================================
+tetapkan nilai_kosong = kosong
+tetapkan hasil_coalesce_1 = nilai_kosong ?? "nilai_bawaan"
+tegaskan(hasil_coalesce_1 == "nilai_bawaan", "Operator ?? harus mengembalikan nilai kanan jika kiri bernilai kosong")
+
+tetapkan nilai_ada = "sudah_terisi"
+tetapkan hasil_coalesce_2 = nilai_ada ?? "nilai_bawaan"
+tegaskan(hasil_coalesce_2 == "sudah_terisi", "Operator ?? harus mempertahankan nilai kiri jika tidak kosong")
+
+// Nilai nol dan salah tidak dianggap kosong
+tetapkan angka_nol = 0
+tetapkan hasil_coalesce_3 = angka_nol ?? 100
+tegaskan(hasil_coalesce_3 == 0, "Angka 0 bukan kosong dan tidak boleh digantikan oleh operand kanan ??")
+
+tetapkan logika_salah = salah
+tetapkan hasil_coalesce_4 = logika_salah ?? benar
+tegaskan(hasil_coalesce_4 == salah, "Nilai salah bukan kosong dan tidak boleh digantikan oleh operand kanan ??")
+
+// ==========================================
+// 2. Operator Safe Navigation (?.)
+// ==========================================
+tetapkan data_profil = {
+    "nama": "Garudaku",
+    "versi": "0.5.0",
+    "tim": {
+        "ketua": "Ilham"
+    }
+}
+
+tegaskan(data_profil?.nama == "Garudaku", "Operator ?. harus mengakses properti jika objek ada")
+tegaskan(data_profil?.tim?.ketua == "Ilham", "Operator ?. berantai harus berhasil mengevaluasi properti tersarang")
+
+tetapkan objek_kosong = kosong
+tegaskan(objek_kosong?.nama == kosong, "Operator ?. harus mengembalikan kosong jika target bernilai kosong tanpa galat fatal")
+tegaskan(objek_kosong?.tim?.ketua == kosong, "Operator ?. berantai pada objek kosong harus menghasilkan kosong dengan aman")
+
+// ==========================================
+// 3. Literal Teks Multi-baris ("""...""")
+// ==========================================
+tetapkan dokumen_multibaris = """Nama: Garudaku
+Framework: Nusantara
+Lisensi: Mandiri"""
+
+tegaskan(teks.apakah_mengandung(dokumen_multibaris, "Framework: Nusantara"), "Literal teks multi-baris harus mempertahankan isi baris")
+tegaskan(teks.apakah_mengandung(dokumen_multibaris, "Lisensi: Mandiri"), "Literal teks multi-baris harus mendukung beberapa baris teks")
+
+// ==========================================
+// 4. Resource Cleanup / Defer (tunda)
+// ==========================================
+tetapkan jejak_tunda = []
+
+fungsi uji_eksekusi_tunda() {
+    tunda jejak_tunda = daftar.tambah(jejak_tunda, "ketiga")
+    tunda jejak_tunda = daftar.tambah(jejak_tunda, "kedua")
+    tunda jejak_tunda = daftar.tambah(jejak_tunda, "pertama")
+
+    jejak_tunda = daftar.tambah(jejak_tunda, "eksekusi_awal")
+}
+
+uji_eksekusi_tunda()
+
+tegaskan(daftar.panjang(jejak_tunda) == 4, "Semua pernyataan tunda harus dieksekusi saat fungsi selesai")
+tegaskan(jejak_tunda[0] == "eksekusi_awal", "Badan fungsi utama harus dieksekusi sebelum pernyataan tunda")
+tegaskan(jejak_tunda[1] == "pertama", "Pernyataan tunda harus dieksekusi dengan urutan LIFO (Last-In-First-Out)")
+tegaskan(jejak_tunda[2] == "kedua", "Pernyataan tunda kedua dari belakang harus dieksekusi sesuai urutan LIFO")
+tegaskan(jejak_tunda[3] == "ketiga", "Pernyataan tunda pertama yang didaftarkan harus dieksekusi paling akhir")
+
+// ==========================================
+// 5. Deklarasi Enum Terpilih (pilihan)
+// ==========================================
+pilihan StatusPesanan {
+    Menunggu,
+    Diproses,
+    Dikirim,
+    Selesai
+}
+
+tegaskan(StatusPesanan.Menunggu == "Menunggu", "Varian enum harus dapat diakses melalui NamaEnum.Varian")
+tegaskan(StatusPesanan.Diproses == "Diproses", "Varian enum harus menyimpan pengenal varian dengan tepat")
+tegaskan(StatusPesanan.Selesai == "Selesai", "Varian enum terakhir harus terdefinisi")
+tegaskan(Dikirim == "Dikirim", "Varian enum harus otomatis terdaftar dalam cakupan simbol")
+
+// ==========================================
+// 6. Pattern Matching (cocokkan)
+// ==========================================
+fungsi klasifikasi_status(st: Teks): Teks {
+    cocokkan st {
+        dengan StatusPesanan.Menunggu => kembalikan "Perlu Pembayaran",
+        dengan StatusPesanan.Diproses => kembalikan "Sedang Dimasak",
+        dengan StatusPesanan.Dikirim => kembalikan "Kurir Bergerak",
+        dengan StatusPesanan.Selesai => kembalikan "Pesanan Tuntas",
+        selain => kembalikan "Status Tidak Dikenal"
+    }
+}
+
+tegaskan(klasifikasi_status(StatusPesanan.Menunggu) == "Perlu Pembayaran", "Pencocokan pola harus mengeksekusi cabang kasus yang sesuai")
+tegaskan(klasifikasi_status(StatusPesanan.Selesai) == "Pesanan Tuntas", "Pencocokan pola harus menangani varian enum")
+tegaskan(klasifikasi_status("Batal") == "Status Tidak Dikenal", "Cabang selain harus dieksekusi jika tidak ada pola yang cocok")
+
+// Pengujian Blok Tubuh pada cocokkan
+tetapkan hasil_evaluasi_pola = ""
+tetapkan kode_angka = 200
+
+cocokkan kode_angka {
+    dengan 404 => {
+        hasil_evaluasi_pola = "Tidak Ditemukan"
+    },
+    dengan 200 => {
+        hasil_evaluasi_pola = "Permintaan Berhasil"
+    },
+    selain => {
+        hasil_evaluasi_pola = "Galat Server"
+    }
+}
+
+tegaskan(hasil_evaluasi_pola == "Permintaan Berhasil", "Pencocokan pola dengan blok pernyataan harus berfungsi dengan presisi")
+
+// ==========================================
+// 7. Destrukturisasi Larik (Array Destructuring)
+// ==========================================
+tetapkan daftar_koordinat = [100, 250, 500]
+tetapkan [x, y, z] = daftar_koordinat
+
+tegaskan(x == 100, "Elemen pertama destrukturisasi larik harus cocok")
+tegaskan(y == 250, "Elemen kedua destrukturisasi larik harus cocok")
+tegaskan(z == 500, "Elemen ketiga destrukturisasi larik harus cocok")
+
+// Destrukturisasi dengan elemen kurang (harus kosong secara aman)
+tetapkan [satu_saja, sisa_kosong] = [999]
+tegaskan(satu_saja == 999, "Elemen yang tersedia harus ditetapkan dengan benar")
+tegaskan(sisa_kosong == kosong, "Elemen yang melampaui panjang larik harus bernilai kosong")
+
+// ==========================================
+// 8. Destrukturisasi Peta (Map Destructuring)
+// ==========================================
+tetapkan konfigurasi_server = {
+    "port": 8080,
+    "inang": "127.0.0.1",
+    "zona": "ID-WIB"
+}
+
+tetapkan { port, inang, zona } = konfigurasi_server
+
+tegaskan(port == 8080, "Nilai kunci port harus berhasil diekstrak melalui destrukturisasi peta")
+tegaskan(inang == "127.0.0.1", "Nilai kunci inang harus berhasil diekstrak melalui destrukturisasi peta")
+tegaskan(zona == "ID-WIB", "Nilai kunci zona harus berhasil diekstrak melalui destrukturisasi peta")
+

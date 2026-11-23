@@ -1,0 +1,59 @@
+// ============================================================================
+// Kendali: Pengguna (Framework Nusantara)
+// Ditulis menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan nusantara
+gunakan json
+
+kelas KendaliPengguna {
+    bangun() {}
+
+    // GET /pengguna
+    fungsi indeks(req, res) {
+        res.kirim_json({
+            "status": "sukses",
+            "pesan": "Daftar data pengguna"
+        }, 200)
+    }
+
+    // GET /pengguna/:id
+    fungsi lihat(req, res) {
+        tetapkan id = req.parameter("id")
+        res.kirim_json({
+            "status": "sukses",
+            "pesan": "Detail data pengguna",
+            "id": id
+        }, 200)
+    }
+
+    // POST /pengguna
+    fungsi simpan(req, res) {
+        tetapkan data = req.badan_json()
+        res.kirim_json({
+            "status": "berhasil_dibuat",
+            "pesan": "Data pengguna berhasil disimpan",
+            "data": data
+        }, 201)
+    }
+
+    // PUT /pengguna/:id
+    fungsi perbarui(req, res) {
+        tetapkan id = req.parameter("id")
+        tetapkan data = req.badan_json()
+        res.kirim_json({
+            "status": "berhasil_diperbarui",
+            "id": id,
+            "data": data
+        }, 200)
+    }
+
+    // DELETE /pengguna/:id
+    fungsi hapus(req, res) {
+        tetapkan id = req.parameter("id")
+        res.kirim_json({
+            "status": "berhasil_dihapus",
+            "id": id
+        }, 200)
+    }
+}

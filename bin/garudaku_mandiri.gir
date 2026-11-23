@@ -1,0 +1,375 @@
+  t1     = "1.0.0"
+  VERSI_KOMPILER = t1
+  t2     = "Rilis Resmi 1.0.0 (Mandiri)"
+  TAHAP  = t2
+fn_cetak_banner:
+  t3     = "================================================================"
+  cetak t3
+  t4     = "  GARUDAKU (MANDIRI)"
+  cetak t4
+  t5     = "  Garudaku version "
+  t6     = t5 + VERSI_KOMPILER
+  cetak t6
+  t7     = "  Bahasa Pemrograman Mandiri Indonesia"
+  cetak t7
+  t8     = "  100% Bebas Dependensi Eksternal"
+  cetak t8
+  t9     = "================================================================"
+  cetak t9
+  kembalikan
+fn_cetak_bantuan:
+  t10    = panggil cetak_banner, 0
+  t11    = "\nPenggunaan:"
+  cetak t11
+  t12    = "  garudaku <perintah> [argumen...]"
+  cetak t12
+  t13    = "\nPerintah Inti & Kompilasi:"
+  cetak t13
+  t14    = "  build  <berkas.gku> [-o ...]  Kompilasi program ke C99, Windows PE, Linux ELF, atau Wasm"
+  cetak t14
+  t15    = "  wasm   <berkas.gku> [-o ...]  Kompilasi langsung ke WebAssembly (.wasm) & HTML runner"
+  cetak t15
+  t16    = "  check  <berkas.gku>           Validasi sintaks, leksikal, dan semantik"
+  cetak t16
+  t17    = "  repl                          Terminal interaktif Garudaku REPL mandiri"
+  cetak t17
+  t18    = "  tokens <berkas.gku>           Memindai dan menampilkan seluruh token"
+  cetak t18
+  t19    = "  ast    <berkas.gku>           Menampilkan pohon sintaksis abstrak (AST)"
+  cetak t19
+  t20    = "  ir     <berkas.gku>           Menampilkan intermediate representation (TAC)"
+  cetak t20
+  t21    = "\nPerkakas Developer:"
+  cetak t21
+  t22    = "  fmt    <berkas.gku> [-w]      Memformat kode sesuai standar kanonikal"
+  cetak t22
+  t23    = "  lint   <berkas.gku>           Menelaah kualitas dan kebersihan kode"
+  cetak t23
+  t24    = "  audit  [berkas/folder]        Audit keamanan statis (SAST) & dependensi"
+  cetak t24
+  t25    = "  dok    <berkas.gku> [-o ...]  Menghasilkan situs dokumentasi HTML"
+  cetak t25
+  t26    = "\nInformasi & Diagnostik:"
+  cetak t26
+  t27    = "  info                          Menampilkan informasi detail lingkungan"
+  cetak t27
+  t28    = "  versi, -v, --version          Menampilkan informasi versi kompilator"
+  cetak t28
+  t29    = "  bantuan, -h, --help           Menampilkan panduan ini"
+  cetak t29
+  kembalikan
+fn_jalankan_info:
+  t30    = "================================================================"
+  cetak t30
+  t31    = "INFORMASI LINGKUNGAN KOMPILER MANDIRI GARUDAKU"
+  cetak t31
+  t32    = "================================================================"
+  cetak t32
+  t33    = "Versi Kompiler    : "
+  t34    = t33 + VERSI_KOMPILER
+  cetak t34
+  t35    = "Arsitektur Host   : "
+  t36    = panggil fn, 0
+  t37    = t35 + t36
+  t38    = " ("
+  t39    = t37 + t38
+  t40    = panggil fn, 0
+  t41    = t39 + t40
+  t42    = ")"
+  t43    = t41 + t42
+  cetak t43
+  t44    = "Status Mandiri    : Aktif (100% Kode Sumber Berbahasa Garudaku)"
+  cetak t44
+  t45    = "Waktu Sistem      : "
+  t46    = panggil fn, 0
+  t47    = t45 + t46
+  cetak t47
+  t48    = "\nTarget Kompilasi Didukung:"
+  cetak t48
+  t49    = "  * C99 ANSI Portabel (.c)"
+  cetak t49
+  t50    = "  * Windows x86-64 PE32+ Native (.exe)"
+  cetak t50
+  t51    = "  * Linux x86-64 ELF64 Native"
+  cetak t51
+  t52    = "  * Linux ARM64 AArch64 ELF64 Native"
+  cetak t52
+  t53    = "  * WebAssembly MVP (.wasm + .html runner)"
+  cetak t53
+  t54    = "================================================================"
+  cetak t54
+  kembalikan
+fn_cari_titik_masuk:
+  jalurMasukan = arg_jalurMasukan
+  t55    = ""
+  t56    = jalurMasukan != t55
+  t57    = "."
+  t58    = jalurMasukan != t57
+  jika_salah t59 lompat L1
+  param jalurMasukan
+  t60    = panggil fn, 1
+  jika_salah t60 lompat L3
+  kembalikan jalurMasukan
+  lompat L4
+L3:
+L4:
+  lompat L2
+L1:
+L2:
+  t61    = "sumber/utama.gku"
+  param t61
+  t62    = panggil fn, 1
+  jika_salah t62 lompat L5
+  t63    = "sumber/utama.gku"
+  kembalikan t63
+  lompat L6
+L5:
+L6:
+  t64    = "utama.gku"
+  param t64
+  t65    = panggil fn, 1
+  jika_salah t65 lompat L7
+  t66    = "utama.gku"
+  kembalikan t66
+  lompat L8
+L7:
+L8:
+  t67    = "examples/halo.gku"
+  param t67
+  t68    = panggil fn, 1
+  jika_salah t68 lompat L9
+  t69    = "examples/halo.gku"
+  kembalikan t69
+  lompat L10
+L9:
+L10:
+  kembalikan jalurMasukan
+  kembalikan
+fn_jalankan_tokens:
+  jalur  = arg_jalur
+  param jalur
+  t70    = panggil fn, 1
+  t71    = !t70
+  jika_salah t71 lompat L11
+  t72    = "Kesalahan: Berkas '"
+  t73    = t72 + jalur
+  t74    = "' tidak ditemukan."
+  t75    = t73 + t74
+  cetak t75
+  kembalikan
+  lompat L12
+L11:
+L12:
+  param jalur
+  t76    = panggil fn, 1
+  kode   = t76
+  param kode
+  t77    = panggil fn, 1
+  tList  = t77
+  t78    = "Daftar Token untuk: "
+  t79    = t78 + jalur
+  t80    = " ("
+  t81    = t79 + t80
+  param tList
+  t82    = panggil fn, 1
+  t83    = t81 + t82
+  t84    = " token):"
+  t85    = t83 + t84
+  cetak t85
+  t86    = 0
+  i      = t86
+L13:
+  param tList
+  t87    = panggil fn, 1
+  t88    = i < t87
+  jika_salah t88 lompat L14
+  t      = 
+  t89    = "  ["
+  t90    = t89 + 
+  t91    = ":"
+  t92    = t90 + t91
+  t93    = t92 + 
+  t94    = "] "
+  t95    = t93 + t94
+  t96    = t95 + 
+  t97    = "\t'"
+  t98    = t96 + t97
+  t99    = t98 + 
+  t100   = "'"
+  t101   = t99 + t100
+  cetak t101
+  t102   = 1
+  i      = t102
+  lompat L13
+L14:
+  kembalikan
+fn_jalankan_check:
+  jalur  = arg_jalur
+  param jalur
+  t103   = panggil fn, 1
+  t104   = !t103
+  jika_salah t104 lompat L15
+  t105   = "Kesalahan: Berkas '"
+  t106   = t105 + jalur
+  t107   = "' tidak ditemukan."
+  t108   = t106 + t107
+  cetak t108
+  t109   = salah
+  kembalikan t109
+  lompat L16
+L15:
+L16:
+  param jalur
+  t110   = panggil fn, 1
+  kode   = t110
+  param kode
+  t111   = panggil fn, 1
+  tList  = t111
+  param tList
+  t112   = panggil fn, 1
+  astTree = t112
+  param astTree
+  t113   = panggil fn, 1
+  galat  = t113
+  param galat
+  t114   = panggil fn, 1
+  t115   = 0
+  t116   = t114 > t115
+  jika_salah t116 lompat L17
+  t117   = "Ditemukan "
+  param galat
+  t118   = panggil fn, 1
+  t119   = t117 + t118
+  t120   = " isu semantik pada: "
+  t121   = t119 + t120
+  t122   = t121 + jalur
+  cetak t122
+  t123   = 0
+  i      = t123
+L19:
+  param galat
+  t124   = panggil fn, 1
+  t125   = i < t124
+  jika_salah t125 lompat L20
+  t126   = "  "
+  t127   = t126 + 
+  cetak t127
+  t128   = 1
+  i      = t128
+  lompat L19
+L20:
+  t129   = salah
+  kembalikan t129
+  lompat L18
+L17:
+  t130   = "Pemeriksaan kompilasi berhasil: '"
+  t131   = t130 + jalur
+  t132   = "' valid, aman, dan siap dikompilasi."
+  t133   = t131 + t132
+  cetak t133
+  t134   = benar
+  kembalikan t134
+L18:
+  kembalikan
+fn_jalankan_build:
+  jalur_sumber = arg_jalur_sumber
+  jalur_keluaran = arg_jalur_keluaran
+  target = arg_target
+  param jalur_sumber
+  t135   = panggil fn, 1
+  t136   = !t135
+  jika_salah t136 lompat L21
+  t137   = "Kesalahan: Berkas sumber '"
+  t138   = t137 + jalur_sumber
+  t139   = "' tidak ditemukan."
+  t140   = t138 + t139
+  cetak t140
+  t141   = salah
+  kembalikan t141
+  lompat L22
+L21:
+L22:
+  t142   = "Memulai proses kompilasi mandiri:"
+  cetak t142
+  t143   = "  Sumber : "
+  t144   = t143 + jalur_sumber
+  cetak t144
+  t145   = "  Target : "
+  t146   = t145 + target
+  cetak t146
+  param jalur_sumber
+  t147   = panggil fn, 1
+  kode   = t147
+  param kode
+  t148   = panggil fn, 1
+  tList  = t148
+  param tList
+  t149   = panggil fn, 1
+  astTree = t149
+  t150   = "arm64"
+  t151   = target == t150
+  t152   = "linux-arm64"
+  t153   = target == t152
+  jika_salah t154 lompat L23
+  param jalur_keluaran
+  t155   = panggil fn, 1
+  kembalikan t155
+  lompat L24
+L23:
+  param astTree
+  t156   = panggil fn, 1
+  kodeC  = t156
+  param jalur_keluaran
+  param kodeC
+  t157   = panggil fn, 2
+  sukses = t157
+  jika_salah sukses lompat L25
+  t158   = "Kompilasi Berhasil! Berkas keluaran: "
+  t159   = t158 + jalur_keluaran
+  cetak t159
+  t160   = benar
+  kembalikan t160
+  lompat L26
+L25:
+  t161   = "Gagal menulis berkas keluaran ke: "
+  t162   = t161 + jalur_keluaran
+  cetak t162
+  t163   = salah
+  kembalikan t163
+L26:
+L24:
+  kembalikan
+  t164   = panggil fn, 0
+  args   = t164
+  param args
+  t165   = panggil fn, 1
+  totalArgs = t165
+  t166   = 0
+  t167   = totalArgs == t166
+  jika_salah t167 lompat L27
+  t168   = panggil cetak_banner, 0
+  t169   = "\nKetik 'garudaku bantuan' untuk melihat panduan penggunaan."
+  cetak t169
+  t170   = "Contoh: garudaku build examples/halo.gku -o dist/halo.c\n"
+  cetak t170
+  lompat L28
+L27:
+  perintah = 
+  t171   = "versi"
+  t172   = perintah == t171
+  t173   = "version"
+  t174   = perintah == t173
+  t176   = "-v"
+  t177   = perintah == t176
+  t179   = "--version"
+  t180   = perintah == t179
+  jika_salah t181 lompat L29
+  t182   = "Garudaku version "
+  t183   = t182 + VERSI_KOMPILER
+  cetak t183
+  lompat L30
+L29:
+  param perintah
+  t184   = panggil jalankan_check, 1
+L30:
+L28:

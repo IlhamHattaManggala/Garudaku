@@ -1,0 +1,233 @@
+// ============================================================================
+// AUDITOR KEAMANAN STATIS (SAST & DETEKTOR CELAH) GARUDAKU — GENERASI 1
+// Mendeteksi SQL Injection, Kunci Rahasia Bocor, Kripto Lemah, Path Traversal
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+gunakan peta
+
+// Memindai kode sumber teks dan mengembalikan daftar temuan terstruktur
+fungsi audit_kode(kode: Teks): Daftar {
+    tetapkan temuan = []
+    tetapkan baris_list = teks.pisahkan(kode, "\n")
+    tetapkan n = daftar.panjang(baris_list)
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan noBaris = i + 1
+        tetapkan b = baris_list[i]
+        tetapkan bTrim = teks.pangkas(b)
+
+        // Lewati baris komentar
+        jika teks.awalan(bTrim, "//") || teks.awalan(bTrim, "/*") || teks.awalan(bTrim, "*") {
+            i += 1
+            lanjutkan
+        }
+
+        // 1. Deteksi Kebocoran Token Rahasia & Kredensial Tertanam (KRITIS)
+        jika teks.apakah_mengandung(b, "ghp_") || teks.apakah_mengandung(b, "gho_") || teks.apakah_mengandung(b, "AKIA") ||
+           teks.apakah_mengandung(b, "BEGIN RSA PRIVATE KEY") || teks.apakah_mengandung(b, "BEGIN PRIVATE KEY") ||
+           teks.apakah_mengandung(b, "BEGIN OPENSSH PRIVATE KEY") || teks.apakah_mengandung(b, "eyJhbGciOi") {
+            tetapkan item1 = {
+                "tingkat": "KRITIS",
+                "baris": noBaris,
+                "kode": bTrim,
+                "pesan": "Terdeteksi kunci rahasia / API Key / Token akses sensitif tertanam langsung dalam kode sumber.",
+                "rekomendasi": "Pindahkan token ke berkas .env dan baca melalui 'pustaka/env.gku' atau variabel lingkungan sistem."
+            }
+            temuan = daftar.tambah(temuan, item1)
+        }
+
+        // 2. Deteksi Hardcoded Password / Kunci Rahasia dalam Penugasan (KRITIS)
+        jika (teks.apakah_mengandung(b, "password = \"") || teks.apakah_mengandung(b, "kata_sandi = \"") ||
+              teks.apakah_mengandung(b, "kunci_rahasia = \"") || teks.apakah_mengandung(b, "api_key = \"") ||
+              teks.apakah_mengandung(b, "secret = \"")) &&
+             !teks.apakah_mengandung(b, "sistem.baca_lingkungan") && !teks.apakah_mengandung(b, "env.ambil") {
+            tetapkan item2 = {
+                "tingkat": "KRITIS",
+                "baris": noBaris,
+                "kode": bTrim,
+                "pesan": "Terdeteksi penetapan kata sandi atau kunci rahasia secara statis (Hardcoded Credentials).",
+                "rekomendasi": "Gunakan 'pustaka/env.gku' untuk memuat konfigurasi sensitif dari berkas lingkungan."
+            }
+            temuan = daftar.tambah(temuan, item2)
+        }
+
+        // 3. Deteksi Potensi Celah SQL Injection (TINGGI)
+        jika (teks.apakah_mengandung(b, "SELECT ") || teks.apakah_mengandung(b, "INSERT INTO ") ||
+              teks.apakah_mengandung(b, "UPDATE ") || teks.apakah_mengandung(b, "DELETE FROM ") ||
+              teks.apakah_mengandung(b, "sql.eksekusi(")) && teks.apakah_mengandung(b, " + ") {
+            tetapkan item3 = {
+                "tingkat": "TINGGI",
+                "baris": noBaris,
+                "kode": bTrim,
+                "pesan": "Terdeteksi penggabungan string langsung (+) pada kueri basis data SQL (Potensi SQL Injection).",
+                "rekomendasi": "Gunakan prepared statement bertanda tanya '?' atau gunakan builder 'pustaka/kueri.gku'."
+            }
+            temuan = daftar.tambah(temuan, item3)
+        }
+
+        // 4. Deteksi Pemanggilan Perintah Sistem Dinamis (TINGGI)
+        jika (teks.apakah_mengandung(b, "sistem.eksekusi(") || teks.apakah_mengandung(b, "ffi.panggil(")) &&
+             teks.apakah_mengandung(b, " + ") {
+            tetapkan item4 = {
+                "tingkat": "TINGGI",
+                "baris": noBaris,
+                "kode": bTrim,
+                "pesan": "Pemanggilan perintah sistem dinamis dengan penggabungan parameter berpotensi memicu Command Injection.",
+                "rekomendasi": "Validasi dan bersihkan seluruh argumen masukan sebelum diteruskan ke eksekusi sistem."
+            }
+            temuan = daftar.tambah(temuan, item4)
+        }
+
+        // 5. Deteksi Algoritma Kriptografi Usang / Lemah (SEDANG)
+        jika teks.apakah_mengandung(b, "kripto.md5") {
+            tetapkan item5 = {
+                "tingkat": "SEDANG",
+                "baris": noBaris,
+                "kode": bTrim,
+                "pesan": "Algoritma MD5 sudah usang dan rentan terhadap serangan benturan hash (Collision Attack).",
+                "rekomendasi": "Beralih ke algoritma yang lebih aman seperti 'kripto.sha256' atau 'kripto.sha512'."
+            }
+            temuan = daftar.tambah(temuan, item5)
+        }
+
+        // 6. Deteksi Celah Penelusuran Direktori / Path Traversal (SEDANG)
+        jika (teks.apakah_mengandung(b, "../") || teks.apakah_mengandung(b, "..\\")) &&
+             (teks.apakah_mengandung(b, "berkas.") || teks.apakah_mengandung(b, "jalur")) {
+            tetapkan item6 = {
+                "tingkat": "SEDANG",
+                "baris": noBaris,
+                "kode": bTrim,
+                "pesan": "Terdeteksi karakter penelusuran direktori ('../' atau '..\\') pada akses berkas.",
+                "rekomendasi": "Gunakan pembersihan jalur kanonikal dan cegah penelusuran di luar direktori aman."
+            }
+            temuan = daftar.tambah(temuan, item6)
+        }
+
+        // 7. Deteksi Penggunaan Protokol Tak Terenkripsi HTTP (SEDANG)
+        jika teks.apakah_mengandung(b, "\"http://") || teks.apakah_mengandung(b, "'http://") {
+            tetapkan item7 = {
+                "tingkat": "SEDANG",
+                "baris": noBaris,
+                "kode": bTrim,
+                "pesan": "Penggunaan protokol HTTP tidak terenkripsi ('http://') rentan terhadap penyadapan (Man-in-the-Middle).",
+                "rekomendasi": "Gunakan protokol aman terenkripsi HTTPS ('https://')."
+            }
+            temuan = daftar.tambah(temuan, item7)
+        }
+
+        // 8. Deteksi Blok Tangkap Galat Kosong (INFO)
+        jika teks.apakah_mengandung(b, "tangkap (") && teks.apakah_mengandung(b, "{}") {
+            tetapkan item8 = {
+                "tingkat": "INFO",
+                "baris": noBaris,
+                "kode": bTrim,
+                "pesan": "Blok penanganan kesalahan ('tangkap') kosong tanpa pencatatan log atau pemulihan galat.",
+                "rekomendasi": "Catat informasi eksepsi kesalahan menggunakan 'tampilkan' atau mekanisme pencatat log."
+            }
+            temuan = daftar.tambah(temuan, item8)
+        }
+
+        i += 1
+    }
+
+    kembalikan temuan
+}
+
+// Memindai berkas sumber dari jalur berkas disk
+fungsi audit_berkas(jalur: Teks): Daftar {
+    jika !berkas.apakah_ada(jalur) {
+        tetapkan galat = {
+            "tingkat": "KRITIS",
+            "baris": 0,
+            "kode": jalur,
+            "pesan": "Berkas tidak ditemukan: " + jalur,
+            "rekomendasi": "Pastikan jalur berkas tepat."
+        }
+        kembalikan [ galat ]
+    }
+    tetapkan konten = berkas.baca(jalur)
+    kembalikan audit_kode(konten)
+}
+
+// Menghitung skor kesehatan keamanan kode sumber (0 - 100)
+fungsi hitung_skor_keamanan(temuan_list: Daftar): Bilangan {
+    tetapkan skor = 100
+    tetapkan n = daftar.panjang(temuan_list)
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan item = temuan_list[i]
+        tetapkan tingkat = item["tingkat"]
+
+        jika tingkat == "KRITIS" {
+            skor -= 25
+        } atau_jika tingkat == "TINGGI" {
+            skor -= 15
+        } atau_jika tingkat == "SEDANG" {
+            skor -= 10
+        } atau_jika tingkat == "INFO" {
+            skor -= 2
+        }
+        i += 1
+    }
+
+    jika skor < 0 {
+        skor = 0
+    }
+    kembalikan skor
+}
+
+// Memformat laporan temuan menjadi teks yang terstruktur dan rapi
+fungsi format_laporan(temuan_list: Daftar): Teks {
+    tetapkan hasil = "================================================================\n"
+    hasil = hasil + "  LAPORAN AUDIT KEAMANAN STATIS GARUDAKU (SAST)\n"
+    hasil = hasil + "================================================================\n"
+
+    tetapkan total = daftar.panjang(temuan_list)
+    tetapkan skor = hitung_skor_keamanan(temuan_list)
+
+    hasil = hasil + "Skor Keamanan : " + skor + "/100\n"
+    hasil = hasil + "Total Temuan  : " + total + " temuan\n"
+    hasil = hasil + "----------------------------------------------------------------\n"
+
+    jika total == 0 {
+        hasil = hasil + "Luar Biasa: Tidak ditemukan masalah keamanan kode sumber (0 Temuan).\n"
+        hasil = hasil + "================================================================\n"
+        kembalikan hasil
+    }
+
+    tetapkan i = 0
+    selama i < total {
+        tetapkan t = temuan_list[i]
+        hasil = hasil + "[" + t["tingkat"] + "] Baris " + t["baris"] + ": " + t["pesan"] + "\n"
+        hasil = hasil + "  Kode        : " + t["kode"] + "\n"
+        hasil = hasil + "  Rekomendasi : " + t["rekomendasi"] + "\n"
+        hasil = hasil + "\n"
+        i += 1
+    }
+
+    hasil = hasil + "================================================================\n"
+    kembalikan hasil
+}
+
+// Fungsi kompatibilitas ke belakang (mengembalikan daftar teks sederhana)
+fungsi audit_keamanan(jalur: Teks): Daftar {
+    tetapkan temuan = audit_berkas(jalur)
+    tetapkan hasil_teks = []
+    tetapkan n = daftar.panjang(temuan)
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan t = temuan[i]
+        tetapkan barisPesan = "[" + t["tingkat"] + "] Baris " + t["baris"] + ": " + t["pesan"]
+        hasil_teks = daftar.tambah(hasil_teks, barisPesan)
+        i += 1
+    }
+
+    kembalikan hasil_teks
+}

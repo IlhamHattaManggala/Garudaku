@@ -1,0 +1,115 @@
+// Contoh Aplikasi Web & REST API Lengkap di Garudaku
+// Menggunakan Web Server, Templat HTML, dan Basis Data Dokumen Tertanam
+
+gunakan jaringan
+gunakan templat
+gunakan basisdata
+gunakan json
+gunakan teks
+
+// Inisialisasi basis data lokal
+basisdata.buka("data_web.db")
+jika basisdata.apakah_ada("kunjungan") == salah {
+    basisdata.simpan("kunjungan", 1)
+}
+
+// Templat HTML Halaman Utama
+konstan TEMPLAT_BERANDA = "<!DOCTYPE html>
+<html lang='id'>
+<head>
+    <meta charset='utf-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>{{ judul }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #0f172a; color: #f8fafc; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+        .wadah { background: #1e293b; border: 1px solid #334155; border-radius: 12px; max-width: 600px; width: 100%; padding: 32px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); }
+        .lencana { display: inline-block; background: #0369a1; color: #e0f2fe; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px; margin-bottom: 16px; text-transform: uppercase; }
+        h1 { font-size: 24px; color: #38bdf8; margin-bottom: 8px; }
+        p { color: #94a3b8; line-height: 1.6; margin-bottom: 20px; font-size: 15px; }
+        .statistik { display: flex; gap: 16px; margin-bottom: 24px; }
+        .kotak-stat { flex: 1; background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 16px; text-align: center; }
+        .nilai-stat { font-size: 20px; font-weight: 700; color: #38bdf8; }
+        .label-stat { font-size: 12px; color: #64748b; margin-top: 4px; }
+        .tautan { display: flex; gap: 12px; }
+        a { color: #38bdf8; text-decoration: none; font-size: 14px; font-weight: 500; padding: 8px 16px; border: 1px solid #0284c7; border-radius: 6px; transition: all 0.2s; }
+        a:hover { background: #0284c7; color: white; }
+    </style>
+</head>
+<body>
+    <div class='wadah'>
+        <span class='lencana'>Bahasa Mandiri Indonesia</span>
+        <h1>{{ judul }}</h1>
+        <p>{{ deskripsi }}</p>
+        <div class='statistik'>
+            <div class='kotak-stat'>
+                <div class='nilai-stat'>{{ versi }}</div>
+                <div class='label-stat'>Versi Bahasa</div>
+            </div>
+            <div class='kotak-stat'>
+                <div class='nilai-stat'>{{ total_kunjungan }}</div>
+                <div class='label-stat'>Total Kunjungan</div>
+            </div>
+        </div>
+        <div class='tautan'>
+            <a href='/api/status'>REST API JSON</a>
+            <a href='/api/kunjungan'>Tambah Kunjungan</a>
+        </div>
+    </div>
+</body>
+</html>"
+
+fungsi tangani_permintaan(rute: Teks, req): Peta {
+    jika rute == "/" {
+        tetapkan kunjungan = basisdata.ambil("kunjungan")
+        tetapkan data_halaman = {
+            "judul": "Portal Web Resmi Garudaku",
+            "deskripsi": "Aplikasi web mandiri berperforma tinggi yang berjalan langsung di atas kernel native tanpa ketergantungan runtime bahasa lain.",
+            "versi": "v1.0-mandiri",
+            "total_kunjungan": kunjungan
+        }
+        tetapkan html = templat.render(TEMPLAT_BERANDA, data_halaman)
+        kembalikan {
+            "status": 200,
+            "tipe_konten": "text/html; charset=utf-8",
+            "badan": html
+        }
+    } atau_jika rute == "/api/status" {
+        tetapkan info = {
+            "status": "aktif",
+            "bahasa": "Garudaku",
+            "arsitektur": "native x86-64",
+            "ketergantungan_eksternal": 0
+        }
+        kembalikan {
+            "status": 200,
+            "tipe_konten": "application/json; charset=utf-8",
+            "badan": json.susun(info)
+        }
+    } atau_jika rute == "/api/kunjungan" {
+        tetapkan total_lama = basisdata.ambil("kunjungan")
+        tetapkan total_baru = total_lama + 1
+        basisdata.simpan("kunjungan", total_baru)
+        kembalikan {
+            "status": 200,
+            "tipe_konten": "application/json; charset=utf-8",
+            "badan": "{\"pesan\": \"Kunjungan berhasil ditambahkan\", \"total\": " + total_baru + "}"
+        }
+    }
+
+    kembalikan {
+        "status": 404,
+        "tipe_konten": "text/html; charset=utf-8",
+        "badan": "<h1>404 - Halaman Tidak Ditemukan</h1><p>Rute: " + rute + "</p><a href='/'>Kembali ke Beranda</a>"
+    }
+}
+
+tampilkan("==================================================")
+tampilkan("[SERVER WEB GARUDAKU]")
+tampilkan("Status : Berjalan")
+tampilkan("Akses  : http://localhost:8080")
+tampilkan("Tekan Ctrl+C untuk berhenti")
+tampilkan("==================================================")
+
+jaringan.layani(8080, tangani_permintaan)
+

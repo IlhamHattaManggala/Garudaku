@@ -1,0 +1,18 @@
+// Pengujian deklarasi dan pemanggilan fungsi di Garudaku
+
+fungsi hitung_luas_persegi(sisi: Bilangan): Bilangan {
+    kembalikan sisi * sisi
+}
+
+fungsi periksa_kelulusan(nilai: Bilangan): Logika {
+    jika nilai >= 75 {
+        kembalikan benar
+    } selain {
+        kembalikan salah
+    }
+}
+
+tetapkan panjang = 5
+tetapkan luas = hitung_luas_persegi(panjang)
+tampilkan("Luas persegi: " + luas)
+

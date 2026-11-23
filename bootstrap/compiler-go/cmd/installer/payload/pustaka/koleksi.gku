@@ -1,0 +1,126 @@
+// Pustaka Standar Murni Garudaku — Koleksi Struktur Data
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan daftar
+gunakan peta
+
+// 1. Struktur Data Tumpukan (Stack - LIFO: Last In First Out)
+kelas Tumpukan {
+    tetapkan elemen = []
+
+    bangun() {
+        ini.elemen = []
+    }
+
+    fungsi dorong(item: Bebas) {
+        ini.elemen = daftar.tambah(ini.elemen, item)
+    }
+
+    fungsi tarik(): Bebas {
+        tetapkan p = daftar.panjang(ini.elemen)
+        jika p == 0 {
+            kembalikan kosong
+        }
+        tetapkan indeks_terakhir = p - 1
+        tetapkan nilai = ini.elemen[indeks_terakhir]
+        ini.elemen = daftar.hapus(ini.elemen, indeks_terakhir)
+        kembalikan nilai
+    }
+
+    fungsi puncak(): Bebas {
+        tetapkan p = daftar.panjang(ini.elemen)
+        jika p == 0 {
+            kembalikan kosong
+        }
+        kembalikan ini.elemen[p - 1]
+    }
+
+    fungsi ukuran(): Bilangan {
+        kembalikan daftar.panjang(ini.elemen)
+    }
+
+    fungsi apakah_kosong(): Logika {
+        kembalikan daftar.panjang(ini.elemen) == 0
+    }
+}
+
+// 2. Struktur Data Antrean (Queue - FIFO: First In First Out)
+kelas Antrean {
+    tetapkan elemen = []
+
+    bangun() {
+        ini.elemen = []
+    }
+
+    fungsi antre(item: Bebas) {
+        ini.elemen = daftar.tambah(ini.elemen, item)
+    }
+
+    fungsi keluar(): Bebas {
+        tetapkan p = daftar.panjang(ini.elemen)
+        jika p == 0 {
+            kembalikan kosong
+        }
+        tetapkan nilai = ini.elemen[0]
+        ini.elemen = daftar.hapus(ini.elemen, 0)
+        kembalikan nilai
+    }
+
+    fungsi depan(): Bebas {
+        tetapkan p = daftar.panjang(ini.elemen)
+        jika p == 0 {
+            kembalikan kosong
+        }
+        kembalikan ini.elemen[0]
+    }
+
+    fungsi ukuran(): Bilangan {
+        kembalikan daftar.panjang(ini.elemen)
+    }
+
+    fungsi apakah_kosong(): Logika {
+        kembalikan daftar.panjang(ini.elemen) == 0
+    }
+}
+
+// 3. Struktur Data Himpunan Unik (Set)
+kelas Himpunan {
+    tetapkan wadah = {}
+
+    bangun() {
+        ini.wadah = {}
+    }
+
+    fungsi tambah(kunci: Teks) {
+        ini.wadah = peta.pasang(ini.wadah, kunci, benar)
+    }
+
+    fungsi apakah_ada(kunci: Teks): Logika {
+        kembalikan peta.apakah_ada(ini.wadah, kunci)
+    }
+
+    fungsi hapus(kunci: Teks) {
+        ini.wadah = peta.hapus(ini.wadah, kunci)
+    }
+
+    fungsi ukuran(): Bilangan {
+        kembalikan peta.ukuran(ini.wadah)
+    }
+
+    fungsi semua(): Daftar {
+        kembalikan peta.kunci(ini.wadah)
+    }
+}
+
+// Fungsi Pembangkit Instansiasi
+fungsi buat_tumpukan(): Tumpukan {
+    kembalikan Tumpukan()
+}
+
+fungsi buat_antrean(): Antrean {
+    kembalikan Antrean()
+}
+
+fungsi buat_himpunan(): Himpunan {
+    kembalikan Himpunan()
+}

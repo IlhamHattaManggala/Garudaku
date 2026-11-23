@@ -1,0 +1,28 @@
+// Demonstrasi Pustaka Standar (Stdlib) Garudaku
+
+gunakan matematika
+gunakan teks
+gunakan sistem
+gunakan waktu
+
+tampilkan("=== Uji Modul Matematika ===")
+tetapkan angka = 64
+tetapkan hasil_akar = matematika.akar(angka)
+tampilkan("Akar dari " + angka + " adalah " + hasil_akar)
+
+tetapkan pangkat_dua = matematika.pangkat(2, 8)
+tampilkan("2 pangkat 8 adalah " + pangkat_dua)
+tampilkan("Konstanta PI: " + matematika.PI)
+
+tampilkan("")
+tampilkan("=== Uji Modul Teks ===")
+tetapkan kalimat = "bahasa garudaku indonesia"
+tampilkan("Asli: " + kalimat)
+tampilkan("Huruf besar: " + teks.huruf_besar(kalimat))
+tampilkan("Panjang teks: " + teks.panjang(kalimat))
+
+tampilkan("")
+tampilkan("=== Uji Modul Sistem & Waktu ===")
+tampilkan("Sistem Operasi: " + sistem.nama_os())
+tampilkan("Waktu Tanggal: " + waktu.tanggal())
+

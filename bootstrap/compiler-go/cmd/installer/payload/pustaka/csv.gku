@@ -1,0 +1,107 @@
+// Pustaka Standar Murni Garudaku — Pengurai & Penyusun CSV / TSV
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan teks
+gunakan daftar
+gunakan berkas
+
+// Memisahkan teks CSV menjadi baris dan kolom
+fungsi urai(konten: Teks, pemisah: Teks): Daftar {
+    tetapkan hasil = []
+    tetapkan n = teks.panjang(konten)
+    tetapkan i = 0
+
+    tetapkan baris_saat_ini = []
+    tetapkan sel_saat_ini = ""
+    tetapkan dalam_kutip = salah
+
+    selama i < n {
+        tetapkan c = teks.potong(konten, i, i + 1)
+
+        jika c == "\"" {
+            dalam_kutip = !dalam_kutip
+            i += 1
+            lanjutkan
+        }
+
+        jika !dalam_kutip && c == pemisah {
+            baris_saat_ini = daftar.tambah(baris_saat_ini, sel_saat_ini)
+            sel_saat_ini = ""
+            i += 1
+            lanjutkan
+        }
+
+        jika !dalam_kutip && (c == "\n" || c == "\r") {
+            jika c == "\r" && i + 1 < n && teks.potong(konten, i + 1, i + 2) == "\n" {
+                i += 1
+            }
+            baris_saat_ini = daftar.tambah(baris_saat_ini, sel_saat_ini)
+            hasil = daftar.tambah(hasil, baris_saat_ini)
+            baris_saat_ini = []
+            sel_saat_ini = ""
+            i += 1
+            lanjutkan
+        }
+
+        sel_saat_ini = sel_saat_ini + c
+        i += 1
+    }
+
+    // Tangani sel dan baris terakhir jika ada
+    jika teks.panjang(sel_saat_ini) > 0 || daftar.panjang(baris_saat_ini) > 0 {
+        baris_saat_ini = daftar.tambah(baris_saat_ini, sel_saat_ini)
+        hasil = daftar.tambah(hasil, baris_saat_ini)
+    }
+
+    kembalikan hasil
+}
+
+// Menyusun baris-baris data menjadi string CSV
+fungsi susun(matriks: Daftar, pemisah: Teks): Teks {
+    tetapkan hasil = ""
+    tetapkan total_baris = daftar.panjang(matriks)
+    tetapkan b = 0
+
+    selama b < total_baris {
+        tetapkan baris = matriks[b]
+        tetapkan total_kolom = daftar.panjang(baris)
+        tetapkan k = 0
+        tetapkan barisTeks = ""
+
+        selama k < total_kolom {
+            tetapkan sel = "" + baris[k]
+            // Jika sel mengandung pemisah, kutip ganda, atau baris baru, bungkus dengan kutip
+            jika teks.apakah_mengandung(sel, pemisah) || teks.apakah_mengandung(sel, "\"") || teks.apakah_mengandung(sel, "\n") {
+                sel = teks.ganti(sel, "\"", "\"\"")
+                sel = "\"" + sel + "\""
+            }
+
+            jika k > 0 {
+                barisTeks = barisTeks + pemisah
+            }
+            barisTeks = barisTeks + sel
+            k += 1
+        }
+
+        hasil = hasil + barisTeks + "\n"
+        b += 1
+    }
+
+    kembalikan hasil
+}
+
+// Membaca dan mengurai berkas CSV
+fungsi baca(jalur: Teks, pemisah: Teks): Daftar {
+    jika !berkas.apakah_ada(jalur) {
+        kembalikan []
+    }
+    tetapkan isi = berkas.baca(jalur)
+    kembalikan urai(isi, pemisah)
+}
+
+// Menyimpan data matriks ke berkas CSV
+fungsi simpan(jalur: Teks, matriks: Daftar, pemisah: Teks): Logika {
+    tetapkan teksCsv = susun(matriks, pemisah)
+    kembalikan berkas.tulis(jalur, teksCsv)
+}
+

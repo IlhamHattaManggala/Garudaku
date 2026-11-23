@@ -1,0 +1,175 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Garudaku",
+  "scopeName": "source.garudaku",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#constants" },
+    { "include": "#builtin_functions" },
+    { "include": "#builtin_modules" },
+    { "include": "#function_declaration" },
+    { "include": "#class_declaration" },
+    { "include": "#function_calls" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.garudaku",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.garudaku",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.garudaku",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.garudaku",
+              "match": "\\\\([nrtbf\\\\\"'{}]|u[0-9a-fA-F]{4})"
+            },
+            {
+              "name": "variable.interpolation.garudaku",
+              "match": "{[^{}]+}"
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.float.garudaku",
+          "match": "\\b[0-9]+\\.[0-9]+\\b"
+        },
+        {
+          "name": "constant.numeric.integer.garudaku",
+          "match": "\\b[0-9]+\\b"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.garudaku",
+          "match": "\\b(jika|atau_jika|selain|untuk|selama|kembalikan|berhenti|lanjutkan|coba|tangkap|akhirnya|lempar|jalankan)\\b"
+        },
+        {
+          "name": "keyword.declaration.garudaku",
+          "match": "\\b(tetapkan|konstan|fungsi|kelas|bangun|gunakan)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.garudaku",
+          "match": "\\b(benar|salah)\\b"
+        },
+        {
+          "name": "constant.language.null.garudaku",
+          "match": "\\b(kosong)\\b"
+        },
+        {
+          "name": "variable.language.this.garudaku",
+          "match": "\\b(ini)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "entity.name.type.garudaku",
+          "match": "\\b(Bilangan|Desimal|Teks|Karakter|Logika|Daftar|Peta|Kosong|Bebas)\\b"
+        }
+      ]
+    },
+    "builtin_functions": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.garudaku",
+          "match": "\\b(tampilkan|tegaskan)\\b"
+        }
+      ]
+    },
+    "builtin_modules": {
+      "patterns": [
+        {
+          "name": "support.class.garudaku",
+          "match": "\\b(matematika|teks|berkas|waktu|sistem|json|jaringan|daftar|peta|kripto|templat|basisdata|terminal|arsip|ffi|sql|antarmuka)\\b"
+        }
+      ]
+    },
+    "function_declaration": {
+      "match": "\\b(fungsi)\\s+([a-zA-Z_][a-zA-Z0-9_]*)\\s*(?=\\()",
+      "captures": {
+        "1": { "name": "keyword.declaration.garudaku" },
+        "2": { "name": "entity.name.function.garudaku" }
+      }
+    },
+    "class_declaration": {
+      "match": "\\b(kelas)\\s+([a-zA-Z_][a-zA-Z0-9_]*)",
+      "captures": {
+        "1": { "name": "keyword.declaration.garudaku" },
+        "2": { "name": "entity.name.type.class.garudaku" }
+      }
+    },
+    "function_calls": {
+      "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\s*(?=\\()",
+      "captures": {
+        "1": { "name": "variable.function.garudaku" }
+      }
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.comparison.garudaku",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.logical.garudaku",
+          "match": "&&|\\|\\||!"
+        },
+        {
+          "name": "keyword.operator.assignment.garudaku",
+          "match": "="
+        },
+        {
+          "name": "keyword.operator.arithmetic.garudaku",
+          "match": "\\+|-|\\*|/|%|\\.\\."
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.separator.garudaku",
+          "match": "[,;:]"
+        },
+        {
+          "name": "punctuation.bracket.garudaku",
+          "match": "[\\[\\]\\{\\}\\(\\)]"
+        },
+        {
+          "name": "punctuation.accessor.garudaku",
+          "match": "\\."
+        }
+      ]
+    }
+  }
+}
+

@@ -1,0 +1,195 @@
+// Pustaka Standar Murni Garudaku — Aljabar Linier & Operasi Matriks
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan daftar
+gunakan matematika
+
+// Membuat matriks berukuran (baris x kolom) dengan nilai awal tertentu
+fungsi buat(jumlah_baris: Bilangan, jumlah_kolom: Bilangan, nilai_awal): Daftar {
+    tetapkan m = []
+    tetapkan r = 0
+    selama r < jumlah_baris {
+        tetapkan baris = []
+        tetapkan c = 0
+        selama c < jumlah_kolom {
+            baris = daftar.tambah(baris, nilai_awal)
+            c += 1
+        }
+        m = daftar.tambah(m, baris)
+        r += 1
+    }
+    kembalikan m
+}
+
+// Membuat matriks identitas bujursangkar n x n
+fungsi identitas(n: Bilangan): Daftar {
+    tetapkan m = []
+    tetapkan r = 0
+    selama r < n {
+        tetapkan baris = []
+        tetapkan c = 0
+        selama c < n {
+            jika r == c {
+                baris = daftar.tambah(baris, 1)
+            } selain {
+                baris = daftar.tambah(baris, 0)
+            }
+            c += 1
+        }
+        m = daftar.tambah(m, baris)
+        r += 1
+    }
+    kembalikan m
+}
+
+// Menghitung jumlah baris dalam matriks
+fungsi jumlah_baris(m: Daftar): Bilangan {
+    kembalikan daftar.panjang(m)
+}
+
+// Menghitung jumlah kolom dalam matriks
+fungsi jumlah_kolom(m: Daftar): Bilangan {
+    jika daftar.panjang(m) == 0 {
+        kembalikan 0
+    }
+    kembalikan daftar.panjang(m[0])
+}
+
+// Menjumlahkan dua matriks (A + B)
+fungsi tambah(a: Daftar, b: Daftar): Daftar {
+    tetapkan rA = jumlah_baris(a)
+    tetapkan cA = jumlah_kolom(a)
+    tetapkan hasil = buat(rA, cA, 0)
+
+    tetapkan r = 0
+    selama r < rA {
+        tetapkan c = 0
+        selama c < cA {
+            hasil[r][c] = a[r][c] + b[r][c]
+            c += 1
+        }
+        r += 1
+    }
+    kembalikan hasil
+}
+
+// Mengurangkan dua matriks (A - B)
+fungsi kurang(a: Daftar, b: Daftar): Daftar {
+    tetapkan rA = jumlah_baris(a)
+    tetapkan cA = jumlah_kolom(a)
+    tetapkan hasil = buat(rA, cA, 0)
+
+    tetapkan r = 0
+    selama r < rA {
+        tetapkan c = 0
+        selama c < cA {
+            hasil[r][c] = a[r][c] - b[r][c]
+            c += 1
+        }
+        r += 1
+    }
+    kembalikan hasil
+}
+
+// Mengalikan matriks dengan skalar k
+fungsi kali_skalar(a: Daftar, k): Daftar {
+    tetapkan rA = jumlah_baris(a)
+    tetapkan cA = jumlah_kolom(a)
+    tetapkan hasil = buat(rA, cA, 0)
+
+    tetapkan r = 0
+    selama r < rA {
+        tetapkan c = 0
+        selama c < cA {
+            hasil[r][c] = a[r][c] * k
+            c += 1
+        }
+        r += 1
+    }
+    kembalikan hasil
+}
+
+// Mengalikan dua matriks (A x B)
+fungsi kali(a: Daftar, b: Daftar): Daftar {
+    tetapkan rA = jumlah_baris(a)
+    tetapkan cA = jumlah_kolom(a)
+    tetapkan rB = jumlah_baris(b)
+    tetapkan cB = jumlah_kolom(b)
+
+    // Jumlah kolom matriks A harus sama dengan jumlah baris matriks B
+    jika cA != rB {
+        kembalikan []
+    }
+
+    tetapkan hasil = buat(rA, cB, 0)
+    tetapkan i = 0
+    selama i < rA {
+        tetapkan j = 0
+        selama j < cB {
+            tetapkan total = 0
+            tetapkan k = 0
+            selama k < cA {
+                total = total + (a[i][k] * b[k][j])
+                k += 1
+            }
+            hasil[i][j] = total
+            j += 1
+        }
+        i += 1
+    }
+    kembalikan hasil
+}
+
+// Melakukan transposisi matriks (A^T)
+fungsi transpose(a: Daftar): Daftar {
+    tetapkan rA = jumlah_baris(a)
+    tetapkan cA = jumlah_kolom(a)
+    tetapkan hasil = buat(cA, rA, 0)
+
+    tetapkan r = 0
+    selama r < rA {
+        tetapkan c = 0
+        selama c < cA {
+            hasil[c][r] = a[r][c]
+            c += 1
+        }
+        r += 1
+    }
+    kembalikan hasil
+}
+
+// Menghitung determinan matriks 2x2
+fungsi determinan_2x2(a: Daftar): Bilangan {
+    kembalikan (a[0][0] * a[1][1]) - (a[0][1] * a[1][0])
+}
+
+// Menghitung determinan matriks 3x3 dengan ekspansi baris pertama
+fungsi determinan_3x3(a: Daftar): Bilangan {
+    tetapkan d1 = a[0][0] * ((a[1][1] * a[2][2]) - (a[1][2] * a[2][1]))
+    tetapkan d2 = a[0][1] * ((a[1][0] * a[2][2]) - (a[1][2] * a[2][0]))
+    tetapkan d3 = a[0][2] * ((a[1][0] * a[2][1]) - (a[1][1] * a[2][0]))
+    kembalikan d1 - d2 + d3
+}
+
+// Menghitung dot product dua vektor satu dimensi
+fungsi dot_product(v1: Daftar, v2: Daftar): Bilangan {
+    tetapkan n1 = daftar.panjang(v1)
+    tetapkan n2 = daftar.panjang(v2)
+    jika n1 != n2 {
+        kembalikan 0
+    }
+    tetapkan total = 0
+    tetapkan i = 0
+    selama i < n1 {
+        total = total + (v1[i] * v2[i])
+        i += 1
+    }
+    kembalikan total
+}
+
+// Menghitung panjang/norma Euclidean vektor (akar dari jumlah kuadrat elemen)
+fungsi panjang_vektor(v: Daftar): Desimal {
+    tetapkan dp = dot_product(v, v)
+    kembalikan matematika.akar(dp)
+}
+

@@ -1,0 +1,44 @@
+// Pengujian Unit: Modul Daftar, Peta, dan Argumen Sistem di Garudaku
+
+gunakan daftar
+gunakan peta
+gunakan sistem
+
+// 1. Pengujian Modul Daftar
+tetapkan buah = ["Apel", "Mangga", "Pisang"]
+tegaskan(daftar.panjang(buah) == 3, "Panjang daftar buah harus 3")
+tegaskan(daftar.ambil(buah, 1) == "Mangga", "Elemen indeks 1 harus 'Mangga'")
+tegaskan(daftar.apakah_mengandung(buah, "Pisang") == benar, "Daftar harus mengandung 'Pisang'")
+tegaskan(daftar.apakah_mengandung(buah, "Durian") == salah, "Daftar tidak boleh mengandung 'Durian'")
+
+tetapkan buah_baru = daftar.tambah(buah, "Jeruk")
+tegaskan(daftar.panjang(buah_baru) == 4, "Panjang setelah ditambah harus 4")
+
+tetapkan teks_gabung = daftar.gabung(buah, " - ")
+tegaskan(teks_gabung == "Apel - Mangga - Pisang", "Gabung teks harus sesuai pemisah")
+
+tetapkan angka = [5, 1, 9, 3]
+tetapkan terurut = daftar.urutkan(angka)
+tegaskan(terurut[0] == 1, "Elemen pertama setelah urut harus 1")
+tegaskan(terurut[3] == 9, "Elemen terakhir setelah urut harus 9")
+
+tetapkan terbalik = daftar.balik(terurut)
+tegaskan(terbalik[0] == 9, "Elemen pertama setelah dibalik harus 9")
+
+// 2. Pengujian Modul Peta
+tetapkan ibukota = {"Indonesia": "Nusantara", "Jepang": "Tokyo"}
+tegaskan(peta.ukuran(ibukota) == 2, "Ukuran peta harus 2")
+tegaskan(peta.apakah_ada(ibukota, "Indonesia") == benar, "Kunci 'Indonesia' harus ada")
+tegaskan(peta.apakah_ada(ibukota, "Prancis") == salah, "Kunci 'Prancis' tidak boleh ada")
+tegaskan(peta.ambil(ibukota, "Jepang") == "Tokyo", "Ibukota Jepang harus Tokyo")
+
+tetapkan ibukota_update = peta.pasang(ibukota, "Malaysia", "Kuala Lumpur")
+tegaskan(peta.ukuran(ibukota_update) == 3, "Ukuran peta setelah pasang harus 3")
+
+tetapkan ibukota_hapus = peta.hapus(ibukota_update, "Jepang")
+tegaskan(peta.apakah_ada(ibukota_hapus, "Jepang") == salah, "Kunci 'Jepang' harus terhapus")
+
+// 3. Pengujian Sistem Argumen
+tetapkan args = sistem.argumen()
+tegaskan(daftar.panjang(args) >= 0, "Daftar argumen sistem harus valid")
+

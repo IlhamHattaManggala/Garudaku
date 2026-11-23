@@ -1,0 +1,26 @@
+// Definisi Node Pohon Sintaksis Abstrak (AST) — Generasi 1
+gunakan teks
+
+fungsi jenis_pernyataan(baris: Teks): Teks {
+    jika teks.apakah_diawali(baris, "tetapkan") {
+        kembalikan "DEKLARASI_VARIABEL"
+    } atau_jika teks.apakah_diawali(baris, "konstan") {
+        kembalikan "DEKLARASI_KONSTANTA"
+    } atau_jika teks.apakah_diawali(baris, "fungsi") {
+        kembalikan "DEKLARASI_FUNGSI"
+    } atau_jika teks.apakah_diawali(baris, "jika") {
+        kembalikan "KONTROL_PERCABANGAN"
+    } atau_jika teks.apakah_diawali(baris, "selama") || teks.apakah_diawali(baris, "untuk") {
+        kembalikan "KONTROL_PERULANGAN"
+    } atau_jika teks.apakah_diawali(baris, "tampilkan") {
+        kembalikan "PERINTAH_TAMPILKAN"
+    } atau_jika teks.apakah_diawali(baris, "gunakan") {
+        kembalikan "PERNYATAAN_IMPOR"
+    }
+    kembalikan "EKSPRESI_MANDIRI"
+}
+
+fungsi format_simpul_ast(jenis: Teks, detail: Teks): Teks {
+    kembalikan "[" + jenis + "] " + detail
+}
+

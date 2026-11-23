@@ -1,0 +1,169 @@
+// ============================================================================
+// PUSTAKA STANDAR MURNI GARUDAKU: MANAJER PAKET & PENGUNCI DETERMINISTIK
+// Menjamin Kompilasi yang Konsisten (Reproducible Builds) dengan Berkas paket.kunci
+// Menggunakan Validasi Integritas Hash Kriptografi SHA-256
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+gunakan peta
+gunakan json
+gunakan kripto
+gunakan waktu
+
+// Membaca berkas manifes paket.json suatu proyek
+fungsi baca_manifes(jalur_proyek: Teks): Peta {
+    tetapkan jalurBerkas = jalur_proyek + "/paket.json"
+    jika !berkas.apakah_ada(jalurBerkas) {
+        kembalikan {}
+    }
+    tetapkan konten = berkas.baca(jalurBerkas)
+    coba {
+        kembalikan json.urai(konten)
+    } tangkap (e) {
+        kembalikan {}
+    }
+}
+
+// Menghitung checksum SHA-256 dari suatu berkas
+fungsi hitung_hash_berkas(jalur_berkas: Teks): Teks {
+    jika !berkas.apakah_ada(jalur_berkas) {
+        kembalikan ""
+    }
+    tetapkan konten = berkas.baca(jalur_berkas)
+    kembalikan kripto.sha256(konten)
+}
+
+// Menghasilkan struktur data pengunci paket.kunci (Lockfile)
+fungsi buat_struktur_kunci(manifes: Peta, daftar_berkas_dep: Peta): Peta {
+    tetapkan namaProyek = "proyek-garudaku"
+    jika peta.apakah_ada(manifes, "nama") {
+        namaProyek = manifes["nama"]
+    }
+
+    tetapkan versiProyek = "0.1.0"
+    jika peta.apakah_ada(manifes, "versi") {
+        versiProyek = manifes["versi"]
+    }
+
+    tetapkan depTerkunci = {}
+    tetapkan kunciList = peta.kunci(daftar_berkas_dep)
+    tetapkan n = daftar.panjang(kunciList)
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan namaDep = kunciList[i]
+        tetapkan jalurBerkas = daftar_berkas_dep[namaDep]
+        tetapkan hash = hitung_hash_berkas(jalurBerkas)
+
+        depTerkunci[namaDep] = {
+            "nama": namaDep,
+            "jalur": jalurBerkas,
+            "integritas_sha256": hash
+        }
+        i += 1
+    }
+
+    kembalikan {
+        "format_versi": "1.0",
+        "waktu_kunci": waktu.sekarang(),
+        "proyek": {
+            "nama": namaProyek,
+            "versi": versiProyek
+        },
+        "dependensi": depTerkunci
+    }
+}
+
+// Menyimpan berkas paket.kunci ke direktori proyek
+fungsi simpan_kunci(jalur_proyek: Teks, data_kunci: Peta): Logika {
+    tetapkan jalurTarget = jalur_proyek + "/paket.kunci"
+    tetapkan konten = json.cantik(data_kunci)
+    kembalikan berkas.tulis(jalurTarget, konten)
+}
+
+// Membaca berkas paket.kunci dari direktori proyek
+fungsi muat_kunci(jalur_proyek: Teks): Peta {
+    tetapkan jalurTarget = jalur_proyek + "/paket.kunci"
+    jika !berkas.apakah_ada(jalurTarget) {
+        kembalikan {}
+    }
+    tetapkan konten = berkas.baca(jalurTarget)
+    coba {
+        kembalikan json.urai(konten)
+    } tangkap (e) {
+        kembalikan {}
+    }
+}
+
+// Memverifikasi integritas berkas dependensi terhadap paket.kunci
+fungsi verifikasi_integritas(jalur_proyek: Teks): Peta {
+    tetapkan dataKunci = muat_kunci(jalur_proyek)
+    jika !peta.apakah_ada(dataKunci, "dependensi") {
+        kembalikan {
+            "valid": salah,
+            "galat": [ "Berkas 'paket.kunci' tidak ditemukan atau tidak valid." ]
+        }
+    }
+
+    tetapkan depMap = dataKunci["dependensi"]
+    tetapkan depKeys = peta.kunci(depMap)
+    tetapkan total = daftar.panjang(depKeys)
+    tetapkan daftarGalat = []
+    tetapkan i = 0
+
+    selama i < total {
+        tetapkan depNama = depKeys[i]
+        tetapkan infoDep = depMap[depNama]
+        tetapkan jalur = infoDep["jalur"]
+        tetapkan hashDiharapkan = infoDep["integritas_sha256"]
+
+        jika !berkas.apakah_ada(jalur) {
+            daftarGalat = daftar.tambah(daftarGalat, "Dependensi '" + depNama + "' hilang dari: " + jalur)
+        } selain {
+            tetapkan hashAktual = hitung_hash_berkas(jalur)
+            jika hashAktual != hashDiharapkan {
+                daftarGalat = daftar.tambah(daftarGalat, "Integritas dependensi '" + depNama + "' rusak! Hash tidak cocok.")
+            }
+        }
+        i += 1
+    }
+
+    tetapkan isValid = daftar.panjang(daftarGalat) == 0
+    kembalikan {
+        "valid": isValid,
+        "total_diverifikasi": total,
+        "galat": daftarGalat
+    }
+}
+
+// Mengunci seluruh dependensi proyek yang terdaftar di manifes
+fungsi kunci_proyek(jalur_proyek: Teks): Peta {
+    tetapkan manifes = baca_manifes(jalur_proyek)
+    tetapkan daftarDepBerkas = {}
+
+    jika peta.apakah_ada(manifes, "dependensi") {
+        tetapkan depMap = manifes["dependensi"]
+        tetapkan kunciList = peta.kunci(depMap)
+        tetapkan n = daftar.panjang(kunciList)
+        tetapkan i = 0
+
+        selama i < n {
+            tetapkan dNama = kunciList[i]
+            // Coba temukan lokasi pustaka
+            tetapkan jalurDep = "pustaka/" + dNama + ".gku"
+            jika !berkas.apakah_ada(jalurDep) {
+                jalurDep = jalur_proyek + "/" + dNama + ".gku"
+            }
+            daftarDepBerkas[dNama] = jalurDep
+            i += 1
+        }
+    }
+
+    tetapkan struktur = buat_struktur_kunci(manifes, daftarDepBerkas)
+    simpan_kunci(jalur_proyek, struktur)
+    kembalikan struktur
+}
+

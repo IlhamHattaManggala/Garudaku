@@ -1,0 +1,614 @@
+// ============================================================================
+// PUSTAKA STANDAR MURNI GARUDAKU: NUSANTARA WEB FRAMEWORK
+// Framework Web & REST API Resmi Bahasa Pemrograman Garudaku
+// Dilengkapi Sistem Routing Dinamis, Parameter URL, Query String,
+// Serta Middleware Bawaan Siap Pakai (CORS, Logger, Recovery, Rate Limiter)
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan teks
+gunakan daftar
+gunakan peta
+gunakan json
+gunakan jaringan
+gunakan waktu
+gunakan berkas
+gunakan templat_lanjut
+
+// Kelas Objek Permintaan HTTP (Request)
+kelas Permintaan {
+    tetapkan jalur = "/"
+    tetapkan metode = "GET"
+    tetapkan badan = ""
+    tetapkan parameter_peta = {}
+    tetapkan kueri_peta = {}
+    tetapkan header_peta = {}
+    tetapkan alamat_klien = "127.0.0.1"
+
+    bangun(j: Teks, m: Teks, b: Teks, p: Peta, q: Peta) {
+        ini.jalur = j
+        ini.metode = m
+        ini.badan = b
+        ini.parameter_peta = p
+        ini.kueri_peta = q
+        ini.header_peta = {}
+        ini.alamat_klien = "127.0.0.1"
+    }
+
+    fungsi parameter(kunci: Teks): Teks {
+        jika peta.apakah_ada(ini.parameter_peta, kunci) {
+            kembalikan ini.parameter_peta[kunci]
+        }
+        kembalikan ""
+    }
+
+    fungsi kueri(kunci: Teks): Teks {
+        jika peta.apakah_ada(ini.kueri_peta, kunci) {
+            kembalikan ini.kueri_peta[kunci]
+        }
+        kembalikan ""
+    }
+
+    fungsi header(kunci: Teks): Teks {
+        tetapkan kKecil = teks.huruf_kecil(kunci)
+        jika peta.apakah_ada(ini.header_peta, kKecil) {
+            kembalikan ini.header_peta[kKecil]
+        }
+        kembalikan ""
+    }
+
+    fungsi badan_json(): Peta {
+        jika teks.panjang(ini.badan) == 0 {
+            kembalikan {}
+        }
+        coba {
+            kembalikan json.urai(ini.badan)
+        } tangkap (g) {
+            kembalikan {}
+        }
+    }
+}
+
+// Kelas Objek Tanggapan HTTP (Response)
+kelas Tanggapan {
+    tetapkan kode_status = 200
+    tetapkan tipe_konten = "text/plain; charset=utf-8"
+    tetapkan header_peta = {}
+    tetapkan isi = ""
+    tetapkan selesai = salah
+
+    bangun() {
+        ini.kode_status = 200
+        ini.tipe_konten = "text/plain; charset=utf-8"
+        ini.header_peta = {}
+        ini.isi = ""
+        ini.selesai = salah
+    }
+
+    fungsi status(kode: Bilangan) {
+        ini.kode_status = kode
+    }
+
+    fungsi atur_header(kunci: Teks, nilai: Teks) {
+        ini.header_peta[kunci] = nilai
+    }
+
+    fungsi ambil_header(kunci: Teks): Teks {
+        jika peta.apakah_ada(ini.header_peta, kunci) {
+            kembalikan ini.header_peta[kunci]
+        }
+        kembalikan ""
+    }
+
+    fungsi kirim_teks(pesan: Teks, kode: Bilangan) {
+        ini.kode_status = kode
+        ini.tipe_konten = "text/plain; charset=utf-8"
+        ini.isi = pesan
+        ini.selesai = benar
+    }
+
+    fungsi kirim_json(data, kode: Bilangan) {
+        ini.kode_status = kode
+        ini.tipe_konten = "application/json; charset=utf-8"
+        ini.isi = json.susun(data)
+        ini.selesai = benar
+    }
+
+    fungsi kirim_html(html: Teks, kode: Bilangan) {
+        ini.kode_status = kode
+        ini.tipe_konten = "text/html; charset=utf-8"
+        ini.isi = html
+        ini.selesai = benar
+    }
+
+    fungsi alihkan(tujuan: Teks, kode: Bilangan) {
+        tetapkan kd = 302
+        jika kode != 0 {
+            kd = kode
+        }
+        ini.kode_status = kd
+        ini.atur_header("Location", tujuan)
+        ini.tipe_konten = "text/html; charset=utf-8"
+        ini.isi = "<!DOCTYPE html><html><head><meta http-equiv=\"refresh\" content=\"0;url=" + tujuan + "\"></head><body>Mengalihkan ke <a href=\"" + tujuan + "\">" + tujuan + "</a>...</body></html>"
+        ini.selesai = benar
+    }
+
+    // Merender berkas tampilan HTML menggunakan MesinTemplat
+    fungsi sajikan(nama_tampilan: Teks, data: Peta) {
+        tetapkan jalurCek = [
+            "sumber/tampilan/" + nama_tampilan + ".html",
+            "sumber/tampilan/" + nama_tampilan + ".gku.html",
+            "tampilan/" + nama_tampilan + ".html",
+            "tampilan/" + nama_tampilan + ".gku.html",
+            nama_tampilan + ".html",
+            nama_tampilan
+        ]
+        tetapkan jalurDitemukan = ""
+        tetapkan i = 0
+        selama i < daftar.panjang(jalurCek) {
+            jika berkas.apakah_ada(jalurCek[i]) {
+                jalurDitemukan = jalurCek[i]
+                berhenti
+            }
+            i += 1
+        }
+
+        jika teks.panjang(jalurDitemukan) == 0 {
+            ini.kirim_teks("Galat Tampilan: Berkas template untuk '" + nama_tampilan + "' tidak ditemukan.", 500)
+            kembalikan
+        }
+
+        tetapkan mentah = berkas.baca(jalurDitemukan)
+        tetapkan mesin = templat_lanjut.MesinTemplat()
+        tetapkan hasil = mesin.render(mentah, data)
+        ini.kirim_html(hasil, 200)
+    }
+
+    fungsi render(nama_tampilan: Teks, data: Peta) {
+        ini.sajikan(nama_tampilan, data)
+    }
+}
+
+// Kelas Inti Aplikasi Web Nusantara
+kelas Aplikasi {
+    tetapkan rute_daftar = []
+    tetapkan middleware_daftar = []
+    tetapkan statis_daftar = []
+
+    bangun() {
+        ini.rute_daftar = []
+        ini.middleware_daftar = []
+        ini.statis_daftar = []
+        jika berkas.apakah_ada("publik") {
+            ini.layani_statis("/publik", "publik")
+        }
+    }
+
+    // Melayani direktori aset statis (CSS, JS, gambar)
+    fungsi layani_statis(awalan: Teks, folder: Teks) {
+        tetapkan s = {
+            "awalan": awalan,
+            "folder": folder
+        }
+        ini.statis_daftar = daftar.tambah(ini.statis_daftar, s)
+    }
+
+    // Mendaftarkan middleware
+    fungsi pakai(fn) {
+        ini.middleware_daftar = daftar.tambah(ini.middleware_daftar, fn)
+    }
+
+    fungsi gunakan_middleware(fn) {
+        ini.pakai(fn)
+    }
+
+    fungsi daftarkan_rute(metode: Teks, pola_jalur: Teks, penangan) {
+        tetapkan rute = {
+            "metode": teks.huruf_besar(metode),
+            "pola": pola_jalur,
+            "penangan": penangan
+        }
+        ini.rute_daftar = daftar.tambah(ini.rute_daftar, rute)
+    }
+
+    fungsi dapatkan(pola_jalur: Teks, penangan) {
+        ini.daftarkan_rute("GET", pola_jalur, penangan)
+    }
+
+    fungsi kirim(pola_jalur: Teks, penangan) {
+        ini.daftarkan_rute("POST", pola_jalur, penangan)
+    }
+
+    fungsi pos(pola_jalur: Teks, penangan) {
+        ini.daftarkan_rute("POST", pola_jalur, penangan)
+    }
+
+    fungsi ubah(pola_jalur: Teks, penangan) {
+        ini.daftarkan_rute("PUT", pola_jalur, penangan)
+    }
+
+    fungsi taruh(pola_jalur: Teks, penangan) {
+        ini.daftarkan_rute("PUT", pola_jalur, penangan)
+    }
+
+    fungsi hapus(pola_jalur: Teks, penangan) {
+        ini.daftarkan_rute("DELETE", pola_jalur, penangan)
+    }
+
+    // Mendaftarkan rute CRUD terpadu (Resource)
+    fungsi sumber(pola_jalur: Teks, kendali) {
+        // GET /pola -> indeks
+        ini.dapatkan(pola_jalur, fungsi(req, res) {
+            kendali.indeks(req, res)
+        })
+        // GET /pola/tambah -> tambah
+        ini.dapatkan(pola_jalur + "/tambah", fungsi(req, res) {
+            kendali.tambah(req, res)
+        })
+        // POST /pola -> simpan
+        ini.kirim(pola_jalur, fungsi(req, res) {
+            kendali.simpan(req, res)
+        })
+        // GET /pola/:id -> lihat
+        ini.dapatkan(pola_jalur + "/:id", fungsi(req, res) {
+            kendali.lihat(req, res)
+        })
+        // GET /pola/:id/ubah -> ubah
+        ini.dapatkan(pola_jalur + "/:id/ubah", fungsi(req, res) {
+            kendali.ubah(req, res)
+        })
+        // POST & PUT /pola/:id/ubah -> perbarui
+        ini.kirim(pola_jalur + "/:id/ubah", fungsi(req, res) {
+            kendali.perbarui(req, res)
+        })
+        ini.ubah(pola_jalur + "/:id", fungsi(req, res) {
+            kendali.perbarui(req, res)
+        })
+        // POST & DELETE /pola/:id/hapus -> hapus
+        ini.kirim(pola_jalur + "/:id/hapus", fungsi(req, res) {
+            kendali.hapus(req, res)
+        })
+        ini.hapus(pola_jalur + "/:id", fungsi(req, res) {
+            kendali.hapus(req, res)
+        })
+    }
+
+    // Membedah query string (?kunci=nilai&a=b)
+    fungsi bedah_kueri(jalur_lengkap: Teks): Peta {
+        tetapkan hasil = {}
+        tetapkan tandaTanya = teks.indeks(jalur_lengkap, "?")
+        jika tandaTanya < 0 {
+            kembalikan hasil
+        }
+
+        tetapkan kueriStr = teks.potong(jalur_lengkap, tandaTanya + 1, teks.panjang(jalur_lengkap))
+        tetapkan pasangan = teks.pisahkan(kueriStr, "&")
+        tetapkan n = daftar.panjang(pasangan)
+        tetapkan i = 0
+
+        selama i < n {
+            tetapkan p = pasangan[i]
+            tetapkan samaDengan = teks.indeks(p, "=")
+            jika samaDengan > 0 {
+                tetapkan k = teks.potong(p, 0, samaDengan)
+                tetapkan v = teks.potong(p, samaDengan + 1, teks.panjang(p))
+                hasil[k] = v
+            } selain {
+                jika teks.panjang(p) > 0 {
+                    hasil[p] = "benar"
+                }
+            }
+            i += 1
+        }
+        kembalikan hasil
+    }
+
+    // Mengambil jalur murni tanpa kueri
+    fungsi ambil_jalur_murni(jalur_lengkap: Teks): Teks {
+        tetapkan tandaTanya = teks.indeks(jalur_lengkap, "?")
+        jika tandaTanya >= 0 {
+            kembalikan teks.potong(jalur_lengkap, 0, tandaTanya)
+        }
+        kembalikan jalur_lengkap
+    }
+
+    // Mencocokkan rute dan mengekstrak parameter /:id
+    fungsi cocokkan_rute(pola: Teks, jalur_aktual: Teks): Peta {
+        tetapkan pola_bagian = teks.pisahkan(pola, "/")
+        tetapkan aktual_bagian = teks.pisahkan(jalur_aktual, "/")
+
+        jika daftar.panjang(pola_bagian) != daftar.panjang(aktual_bagian) {
+            kembalikan { "cocok": salah }
+        }
+
+        tetapkan n = daftar.panjang(pola_bagian)
+        tetapkan param_peta = {}
+        tetapkan i = 0
+
+        selama i < n {
+            tetapkan pSeg = pola_bagian[i]
+            tetapkan aSeg = aktual_bagian[i]
+
+            jika teks.awalan(pSeg, ":") {
+                tetapkan namaParam = teks.potong(pSeg, 1, teks.panjang(pSeg))
+                param_peta[namaParam] = aSeg
+            } atau_jika pSeg != aSeg {
+                kembalikan { "cocok": salah }
+            }
+            i += 1
+        }
+
+        kembalikan {
+            "cocok": benar,
+            "parameter": param_peta
+        }
+    }
+
+    // Menangani satu permintaan HTTP masuk
+    fungsi tangani_permintaan(jalur_lengkap: Teks, metode: Teks, badan_teks: Teks): Peta {
+        tetapkan jalur_murni = ini.ambil_jalur_murni(jalur_lengkap)
+        tetapkan kueri = ini.bedah_kueri(jalur_lengkap)
+        tetapkan res = Tanggapan()
+
+        // 1. Eksekusi Middleware Pipeline
+        tetapkan numMw = daftar.panjang(ini.middleware_daftar)
+        tetapkan mIdx = 0
+        selama mIdx < numMw {
+            tetapkan mwFn = ini.middleware_daftar[mIdx]
+            tetapkan reqDummy = Permintaan(jalur_murni, metode, badan_teks, {}, kueri)
+            mwFn(reqDummy, res)
+            jika res.selesai {
+                kembalikan {
+                    "status": res.kode_status,
+                    "tipe": res.tipe_konten,
+                    "tipe_konten": res.tipe_konten,
+                    "isi": res.isi,
+                    "badan": res.isi,
+                    "header": res.header_peta
+                }
+            }
+            mIdx += 1
+        }
+
+        // 1.5. Penanganan Berkas Statis
+        tetapkan numStatis = daftar.panjang(ini.statis_daftar)
+        tetapkan sIdx = 0
+        selama sIdx < numStatis {
+            tetapkan st = ini.statis_daftar[sIdx]
+            tetapkan pfx = st["awalan"]
+            jika teks.awalan(jalur_murni, pfx) {
+                tetapkan sisaJalur = teks.potong(jalur_murni, teks.panjang(pfx), teks.panjang(jalur_murni))
+                tetapkan berkasJalur = st["folder"] + sisaJalur
+                jika berkas.apakah_ada(berkasJalur) {
+                    tetapkan kontenBerkas = berkas.baca(berkasJalur)
+                    tetapkan mime = "text/plain; charset=utf-8"
+                    jika teks.akhiran(berkasJalur, ".css") {
+                        mime = "text/css; charset=utf-8"
+                    } atau_jika teks.akhiran(berkasJalur, ".js") {
+                        mime = "application/javascript; charset=utf-8"
+                    } atau_jika teks.akhiran(berkasJalur, ".html") || teks.akhiran(berkasJalur, ".htm") {
+                        mime = "text/html; charset=utf-8"
+                    } atau_jika teks.akhiran(berkasJalur, ".json") {
+                        mime = "application/json; charset=utf-8"
+                    } atau_jika teks.akhiran(berkasJalur, ".svg") {
+                        mime = "image/svg+xml"
+                    } atau_jika teks.akhiran(berkasJalur, ".png") {
+                        mime = "image/png"
+                    } atau_jika teks.akhiran(berkasJalur, ".ico") {
+                        mime = "image/x-icon"
+                    }
+
+                    res.atur_header("Content-Type", mime)
+                    res.kode_status = 200
+                    res.tipe_konten = mime
+                    res.isi = kontenBerkas
+                    res.selesai = benar
+
+                    kembalikan {
+                        "status": 200,
+                        "tipe": mime,
+                        "tipe_konten": mime,
+                        "isi": kontenBerkas,
+                        "badan": kontenBerkas,
+                        "header": res.header_peta
+                    }
+                }
+            }
+            sIdx += 1
+        }
+
+        // 2. Pencocokan Rute dan Eksekusi Handler
+        tetapkan numRute = daftar.panjang(ini.rute_daftar)
+        tetapkan rIdx = 0
+        selama rIdx < numRute {
+            tetapkan rute = ini.rute_daftar[rIdx]
+            jika rute["metode"] == teks.huruf_besar(metode) {
+                tetapkan hasilCocok = ini.cocokkan_rute(rute["pola"], jalur_murni)
+                jika hasilCocok["cocok"] == benar {
+                    tetapkan req = Permintaan(jalur_murni, metode, badan_teks, hasilCocok["parameter"], kueri)
+                    tetapkan penanganFn = rute["penangan"]
+
+                    coba {
+                        penanganFn(req, res)
+                    } tangkap (err) {
+                        res.kirim_json({
+                            "galat": "Kesalahan Internal Server",
+                            "pesan": "" + err
+                        }, 500)
+                    }
+
+                    jika !res.selesai {
+                        res.kirim_teks(res.isi, res.kode_status)
+                    }
+
+                    kembalikan {
+                        "status": res.kode_status,
+                        "tipe": res.tipe_konten,
+                        "tipe_konten": res.tipe_konten,
+                        "isi": res.isi,
+                        "badan": res.isi,
+                        "header": res.header_peta
+                    }
+                }
+            }
+            rIdx += 1
+        }
+
+        // 3. Fallback 404 Tidak Ditemukan
+        tetapkan pesan404 = json.susun({
+            "galat": "Rute tidak ditemukan",
+            "jalur": jalur_murni,
+            "metode": metode
+        })
+        kembalikan {
+            "status": 404,
+            "tipe": "application/json; charset=utf-8",
+            "tipe_konten": "application/json; charset=utf-8",
+            "header": res.header_peta,
+            "isi": pesan404,
+            "badan": pesan404
+        }
+    }
+
+    // Menjalankan server HTTP Nusantara
+    fungsi dengarkan(port: Bilangan) {
+        tetapkan emas = "\x1b[38;2;251;191;36m"
+        tetapkan putih = "\x1b[38;2;255;255;255m"
+        tetapkan merah = "\x1b[38;2;220;38;38m"
+        tetapkan hijau = "\x1b[38;2;16;185;129m"
+        tetapkan biru = "\x1b[38;2;56;189;248m"
+        tetapkan abu = "\x1b[38;2;148;163;184m"
+        tetapkan tebal = "\x1b[1m"
+        tetapkan rst = "\x1b[0m"
+
+        tetapkan bMerah = "  " + merah + "████████████████████████████████████" + rst
+        tetapkan bPutih = "  " + putih + "████████████████████████████████████" + rst
+
+        tampilkan(bMerah + "   " + tebal + emas + "GARUDAKU" + rst + " — " + putih + "Framework Nusantara" + rst)
+        tampilkan(bMerah + "   " + abu + "Peladen web lokal berhasil dijalankan" + rst)
+        tampilkan(bMerah)
+        tampilkan(bMerah + "   " + tebal + "Status" + rst + "      : " + hijau + "Melayani Permintaan (HTTP 200)" + rst)
+        tampilkan(bMerah + "   " + tebal + "Alamat Web" + rst + "  : " + biru + "http://localhost:" + port + rst)
+        tampilkan(bMerah + "   " + tebal + "Titik Masuk" + rst + " : " + putih + "sumber/utama.gku" + rst)
+        tampilkan(bPutih + "   " + tebal + "Lingkungan" + rst + "  : " + abu + "pengembangan" + rst)
+        tampilkan(bPutih + "   " + tebal + "Basis Data" + rst + "  : " + abu + "aplikasi.db (SQLite)" + rst)
+        tampilkan(bPutih)
+        tampilkan(bPutih + "   " + abu + "Tekan " + tebal + "CTRL+C" + rst + abu + " untuk menghentikan peladen." + rst)
+        tampilkan(bPutih + "   " + abu + "--------------------------------------" + rst)
+        tampilkan(bPutih + "   " + abu + "Dokumentasi : https://garudaku.dev/dok" + rst)
+        tampilkan("")
+
+        tetapkan self = ini
+        jaringan.layani(port, fungsi(jalur, req) {
+            tetapkan metode = "GET"
+            tetapkan badan = ""
+            tetapkan jalur_lengkap = jalur
+
+            jika peta.apakah_ada(req, "metode") {
+                metode = req["metode"]
+            }
+            jika peta.apakah_ada(req, "badan") {
+                badan = req["badan"]
+            }
+            jika peta.apakah_ada(req, "jalur_lengkap") {
+                jalur_lengkap = req["jalur_lengkap"]
+            }
+
+            tetapkan respon = self.tangani_permintaan(jalur_lengkap, metode, badan)
+            kembalikan respon
+        })
+    }
+}
+
+// ============================================================================
+// PAKET MIDDLEWARE BAWAAN RESMI NUSANTARA
+// ============================================================================
+
+// 1. Middleware CORS (Cross-Origin Resource Sharing)
+fungsi cors(opsi: Peta) {
+    tetapkan asal = "*"
+    jika peta.apakah_ada(opsi, "asal") {
+        asal = opsi["asal"]
+    }
+
+    tetapkan metode = "GET, POST, PUT, DELETE, OPTIONS"
+    jika peta.apakah_ada(opsi, "metode") {
+        metode = opsi["metode"]
+    }
+
+    tetapkan header = "Content-Type, Authorization, X-Requested-With"
+    jika peta.apakah_ada(opsi, "header") {
+        header = opsi["header"]
+    }
+
+    kembalikan fungsi(req, res) {
+        res.atur_header("Access-Control-Allow-Origin", asal)
+        res.atur_header("Access-Control-Allow-Methods", metode)
+        res.atur_header("Access-Control-Allow-Headers", header)
+
+        jika req.metode == "OPTIONS" {
+            res.status(204)
+            res.kirim_teks("", 204)
+        }
+    }
+}
+
+// 2. Middleware Pencatat (Logger)
+fungsi pencatat() {
+    kembalikan fungsi(req, res) {
+        tampilkan("[NUSANTARA LOG] " + req.metode + " " + req.jalur)
+    }
+}
+
+// 3. Middleware Pemulihan (Panic / Crash Recovery)
+fungsi pemulihan() {
+    kembalikan fungsi(req, res) {
+        // Penanganan perlindungan tingkat middleware
+        jika res.kode_status >= 500 {
+            tampilkan("[NUSANTARA ERROR] Terjadi kegagalan penanganan pada: " + req.jalur)
+        }
+    }
+}
+
+// 4. Middleware Pembatas Laju (In-Memory Rate Limiter)
+kelas PembatasLajuMemori {
+    tetapkan catatan = {}
+    tetapkan batas = 60
+
+    bangun(b: Bilangan) {
+        ini.catatan = {}
+        ini.batas = b
+    }
+
+    fungsi periksa(klien: Teks): Logika {
+        tetapkan hitung = 0
+        jika peta.apakah_ada(ini.catatan, klien) {
+            hitung = ini.catatan[klien]
+        }
+        hitung += 1
+        ini.catatan[klien] = hitung
+
+        jika hitung > ini.batas {
+            kembalikan salah
+        }
+        kembalikan benar
+    }
+}
+
+fungsi pembatas_laju(maks_permintaan: Bilangan) {
+    tetapkan limiter = PembatasLajuMemori(maks_permintaan)
+    kembalikan fungsi(req, res) {
+        tetapkan lolos = limiter.periksa(req.alamat_klien)
+        jika !lolos {
+            res.kirim_json({
+                "galat": "Batas laju permintaan terlampaui",
+                "pesan": "Terlalu banyak permintaan. Silakan tunggu beberapa saat."
+            }, 429)
+        }
+    }
+}
+
+// Fungsi pembangun utama
+fungsi buat() {
+    kembalikan Aplikasi()
+}

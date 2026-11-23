@@ -1,0 +1,577 @@
+// ============================================================================
+// PENGANALISIS SEMANTIK & SISTEM TIPE DATA STATIS GARUDAKU — GENERASI 1
+// Mendukung Cakupan Bertingkat (Nested Scope), Pemeriksaan Tipe Ketat (Strict Type Checking),
+// Proteksi Nilai Konstanta, Validasi Alur Kontrol, & Deteksi Variabel Tak Terpakai
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan daftar
+gunakan peta
+gunakan teks
+
+kelas PenganalisisSemantik {
+    tetapkan cakupan_tumpukan = []
+    tetapkan galat = []
+    tetapkan peringatan = []
+    tetapkan kedalaman_loop = 0
+    tetapkan kedalaman_fungsi = 0
+    tetapkan fungsi_tipe_kembalian = ""
+
+    bangun() {
+        ini.cakupan_tumpukan = []
+        ini.galat = []
+        ini.peringatan = []
+        ini.kedalaman_loop = 0
+        ini.kedalaman_fungsi = 0
+        ini.fungsi_tipe_kembalian = ""
+
+        // Inisialisasi Cakupan Global dengan simbol bawaan resmi
+        ini.dorong_cakupan()
+        ini.daftarkan_bawaan()
+    }
+
+    fungsi daftarkan_bawaan() {
+        // Fungsi bawaan inti
+        ini.definisikan_bawaan("tampilkan", "fungsi", "Kosong")
+        ini.definisikan_bawaan("tegaskan", "fungsi", "Kosong")
+
+        // Literal logika bawaan
+        ini.definisikan_bawaan("benar", "logika", "Logika")
+        ini.definisikan_bawaan("salah", "logika", "Logika")
+        ini.definisikan_bawaan("kosong", "kosong", "Kosong")
+
+        // Modul bawaan resmi
+        ini.definisikan_bawaan("matematika", "modul", "Modul")
+        ini.definisikan_bawaan("teks", "modul", "Modul")
+        ini.definisikan_bawaan("berkas", "modul", "Modul")
+        ini.definisikan_bawaan("waktu", "modul", "Modul")
+        ini.definisikan_bawaan("sistem", "modul", "Modul")
+        ini.definisikan_bawaan("json", "modul", "Modul")
+        ini.definisikan_bawaan("jaringan", "modul", "Modul")
+        ini.definisikan_bawaan("daftar", "modul", "Modul")
+        ini.definisikan_bawaan("peta", "modul", "Modul")
+        ini.definisikan_bawaan("kripto", "modul", "Modul")
+        ini.definisikan_bawaan("templat", "modul", "Modul")
+        ini.definisikan_bawaan("basisdata", "modul", "Modul")
+        ini.definisikan_bawaan("sql", "modul", "Modul")
+        ini.definisikan_bawaan("terminal", "modul", "Modul")
+        ini.definisikan_bawaan("arsip", "modul", "Modul")
+        ini.definisikan_bawaan("ffi", "modul", "Modul")
+        ini.definisikan_bawaan("antarmuka", "modul", "Modul")
+    }
+
+    fungsi catat_galat(pesan: Teks) {
+        ini.galat = daftar.tambah(ini.galat, pesan)
+    }
+
+    fungsi catat_peringatan(pesan: Teks) {
+        ini.peringatan = daftar.tambah(ini.peringatan, pesan)
+    }
+
+    // Manajemen Hirarki Cakupan (Scope Stack)
+    fungsi dorong_cakupan() {
+        ini.cakupan_tumpukan = daftar.tambah(ini.cakupan_tumpukan, {})
+    }
+
+    fungsi keluarkan_cakupan() {
+        tetapkan n = daftar.panjang(ini.cakupan_tumpukan)
+        jika n <= 0 {
+            kembalikan
+        }
+
+        tetapkan cakupanAtas = ini.cakupan_tumpukan[n - 1]
+        tetapkan kunciList = peta.kunci(cakupanAtas)
+        tetapkan kLen = daftar.panjang(kunciList)
+        tetapkan i = 0
+
+        // Periksa variabel yang tidak pernah digunakan dalam cakupan ini
+        selama i < kLen {
+            tetapkan k = kunciList[i]
+            tetapkan sim = cakupanAtas[k]
+            jika sim["jenis"] == "variabel" && !sim["digunakan"] && k != "_" {
+                ini.catat_peringatan("Peringatan Semantik: Variabel lokal '" + k + "' dideklarasikan tetapi tidak pernah digunakan.")
+            }
+            i += 1
+        }
+
+        // Pop cakupan teratas
+        tetapkan tumpukanBaru = []
+        tetapkan j = 0
+        selama j < n - 1 {
+            tumpukanBaru = daftar.tambah(tumpukanBaru, ini.cakupan_tumpukan[j])
+            j += 1
+        }
+        ini.cakupan_tumpukan = tumpukanBaru
+    }
+
+    fungsi definisikan(nama: Teks, jenis: Teks, tipe_data: Teks): Logika {
+        tetapkan n = daftar.panjang(ini.cakupan_tumpukan)
+        jika n <= 0 {
+            kembalikan salah
+        }
+
+        tetapkan cakupanAktif = ini.cakupan_tumpukan[n - 1]
+        jika peta.apakah_ada(cakupanAktif, nama) {
+            ini.catat_galat("Kesalahan Semantik: Pengenal '" + nama + "' telah dideklarasikan sebelumnya dalam cakupan ini.")
+            kembalikan salah
+        }
+
+        cakupanAktif[nama] = {
+            "jenis": jenis,
+            "tipe_data": tipe_data,
+            "digunakan": salah
+        }
+        ini.cakupan_tumpukan[n - 1] = cakupanAktif
+        kembalikan benar
+    }
+
+    fungsi definisikan_bawaan(nama: Teks, jenis: Teks, tipe_data: Teks) {
+        tetapkan cakupanGlobal = ini.cakupan_tumpukan[0]
+        cakupanGlobal[nama] = {
+            "jenis": jenis,
+            "tipe_data": tipe_data,
+            "digunakan": benar
+        }
+        ini.cakupan_tumpukan[0] = cakupanGlobal
+    }
+
+    fungsi cari(nama: Teks): Peta {
+        tetapkan n = daftar.panjang(ini.cakupan_tumpukan)
+        tetapkan i = n - 1
+
+        selama i >= 0 {
+            tetapkan c = ini.cakupan_tumpukan[i]
+            jika peta.apakah_ada(c, nama) {
+                // Tandai simbol telah digunakan
+                tetapkan sim = c[nama]
+                sim["digunakan"] = benar
+                c[nama] = sim
+                ini.cakupan_tumpukan[i] = c
+                kembalikan sim
+            }
+            i -= 1
+        }
+
+        kembalikan {}
+    }
+
+    fungsi apakah_ada(nama: Teks): Logika {
+        tetapkan sim = ini.cari(nama)
+        kembalikan peta.apakah_ada(sim, "jenis")
+    }
+
+    // Inferensi tipe data ekspresi
+    fungsi inferensi_tipe(expr: Peta): Teks {
+        jika !peta.apakah_ada(expr, "tipe_simpul") {
+            kembalikan ""
+        }
+        tetapkan tipe = expr["tipe_simpul"]
+
+        jika tipe == "LITERAL_BILANGAN" {
+            jika teks.apakah_mengandung(expr["nilai"], ".") {
+                kembalikan "Desimal"
+            }
+            kembalikan "Bilangan"
+        } atau_jika tipe == "LITERAL_DESIMAL" {
+            kembalikan "Desimal"
+        } atau_jika tipe == "LITERAL_TEKS" {
+            kembalikan "Teks"
+        } atau_jika tipe == "LITERAL_LOGIKA" {
+            kembalikan "Logika"
+        } atau_jika tipe == "LITERAL_DAFTAR" {
+            kembalikan "Daftar"
+        } atau_jika tipe == "LITERAL_PETA" {
+            kembalikan "Peta"
+        } atau_jika tipe == "PENGENAL" {
+            tetapkan sim = ini.cari(expr["nama"])
+            jika peta.apakah_ada(sim, "tipe_data") {
+                kembalikan sim["tipe_data"]
+            }
+        } atau_jika tipe == "EKSPRESI_BINER" {
+            tetapkan op = expr["operator"]
+            jika op == "==" || op == "!=" || op == "<" || op == "<=" || op == ">" || op == ">=" || op == "&&" || op == "||" {
+                kembalikan "Logika"
+            }
+            tetapkan kType = ini.inferensi_tipe(expr["kiri"])
+            tetapkan rType = ini.inferensi_tipe(expr["kanan"])
+            jika op == "+" && (kType == "Teks" || rType == "Teks") {
+                kembalikan "Teks"
+            }
+            jika kType == "Desimal" || rType == "Desimal" {
+                kembalikan "Desimal"
+            }
+            jika kType == "Bilangan" || rType == "Bilangan" {
+                kembalikan "Bilangan"
+            }
+        }
+        kembalikan ""
+    }
+
+    // Periksa ekspresi secara mendalam
+    fungsi periksa_ekspresi(expr: Peta): Teks {
+        jika !peta.apakah_ada(expr, "tipe_simpul") {
+            kembalikan ""
+        }
+        tetapkan tipe = expr["tipe_simpul"]
+
+        jika tipe == "PENGENAL" {
+            tetapkan nama = expr["nama"]
+            jika nama != "ini" && !ini.apakah_ada(nama) {
+                ini.catat_galat("Kesalahan Semantik: Pengenal '" + nama + "' belum dideklarasikan.")
+            }
+            kembalikan ini.inferensi_tipe(expr)
+        } atau_jika tipe == "EKSPRESI_BINER" {
+            tetapkan op = expr["operator"]
+
+            // Penugasan nilai (=, +=, -=)
+            jika op == "=" || op == "+=" || op == "-=" {
+                tetapkan kiriNode = expr["kiri"]
+                jika kiriNode["tipe_simpul"] == "PENGENAL" {
+                    tetapkan targetNama = kiriNode["nama"]
+                    tetapkan targetSim = ini.cari(targetNama)
+                    jika peta.apakah_ada(targetSim, "jenis") {
+                        // Proteksi konstanta
+                        jika targetSim["jenis"] == "konstan" {
+                            ini.catat_galat("Kesalahan Semantik: Tidak dapat menugaskan kembali nilai pada konstanta '" + targetNama + "'.")
+                        }
+
+                        // Validasi ketidakcocokan tipe saat penugasan kembali
+                        tetapkan targetTipe = targetSim["tipe_data"]
+                        tetapkan nilaiTipe = ini.periksa_ekspresi(expr["kanan"])
+                        jika targetTipe != "" && nilaiTipe != "" && targetTipe != nilaiTipe && targetTipe != "Any" {
+                            ini.catat_galat("Kesalahan Semantik: Ketidakcocokan tipe pada penugasan kembali variabel '" + targetNama + "'. Diharapkan '" + targetTipe + "', tetapi mendapat '" + nilaiTipe + "'.")
+                        }
+                    } selain {
+                        ini.catat_galat("Kesalahan Semantik: Pengenal '" + targetNama + "' belum dideklarasikan.")
+                    }
+                } selain {
+                    ini.periksa_ekspresi(expr["kiri"])
+                    ini.periksa_ekspresi(expr["kanan"])
+                }
+                kembalikan ini.inferensi_tipe(expr)
+            }
+
+            ini.periksa_ekspresi(expr["kiri"])
+            ini.periksa_ekspresi(expr["kanan"])
+            kembalikan ini.inferensi_tipe(expr)
+        } atau_jika tipe == "EKSPRESI_UNER" {
+            ini.periksa_ekspresi(expr["kanan"])
+            kembalikan ini.inferensi_tipe(expr)
+        } atau_jika tipe == "PANGGILAN_FUNGSI" {
+            ini.periksa_ekspresi(expr["fungsi"])
+            tetapkan args = expr["argumen"]
+            tetapkan i = 0
+            selama i < daftar.panjang(args) {
+                ini.periksa_ekspresi(args[i])
+                i += 1
+            }
+            kembalikan ""
+        } atau_jika tipe == "AKSES_ANGGOTA" {
+            ini.periksa_ekspresi(expr["objek"])
+            kembalikan ""
+        } atau_jika tipe == "AKSES_INDEKS" {
+            ini.periksa_ekspresi(expr["kontainer"])
+            ini.periksa_ekspresi(expr["indeks"])
+            kembalikan ""
+        }
+
+        kembalikan ini.inferensi_tipe(expr)
+    }
+
+    // Periksa pernyataan secara mendalam
+    fungsi periksa_pernyataan(st: Peta) {
+        jika !peta.apakah_ada(st, "tipe_simpul") {
+            kembalikan
+        }
+        tetapkan tipe = st["tipe_simpul"]
+
+        jika tipe == "DEKLARASI_VARIABEL" {
+            tetapkan nama = st["nama"]
+            tetapkan kataKunci = st["kata_kunci"]
+            tetapkan tipeDataEksplisit = ""
+            jika peta.apakah_ada(st, "tipe_data") {
+                tipeDataEksplisit = st["tipe_data"]
+            }
+
+            tetapkan jenisSimbol = "variabel"
+            jika kataKunci == "konstan" {
+                jenisSimbol = "konstan"
+            }
+
+            tetapkan nilaiTipe = ""
+            jika st["nilai"]["tipe_simpul"] != "KOSONG" {
+                nilaiTipe = ini.periksa_ekspresi(st["nilai"])
+            }
+
+            // Jika tipe eksplisit tidak ada, inferensi otomatis dari nilai awal
+            tetapkan finalTipe = tipeDataEksplisit
+            jika finalTipe == "" {
+                finalTipe = nilaiTipe
+            }
+
+            // Validasi ketidakcocokan tipe saat deklarasi awal
+            jika tipeDataEksplisit != "" && nilaiTipe != "" && tipeDataEksplisit != nilaiTipe && tipeDataEksplisit != "Any" {
+                ini.catat_galat("Kesalahan Semantik: Ketidakcocokan tipe data. Variabel '" + nama + "' bertipe '" + tipeDataEksplisit + "', tetapi diberi nilai awal bertipe '" + nilaiTipe + "'.")
+            }
+
+            ini.definisikan(nama, jenisSimbol, finalTipe)
+
+        } atau_jika tipe == "DESTRUKTUR_LARIK" || tipe == "DESTRUKTUR_PETA" {
+            ini.periksa_ekspresi(st["nilai"])
+            tetapkan daftarNama = st["nama_daftar"]
+            tetapkan i = 0
+            selama i < daftar.panjang(daftarNama) {
+                ini.definisikan(daftarNama[i], "variabel", "Any")
+                i += 1
+            }
+
+        } atau_jika tipe == "PERNYATAAN_TUNDA" {
+            ini.periksa_ekspresi(st["panggilan"])
+
+        } atau_jika tipe == "DEKLARASI_PILIHAN" {
+            tetapkan namaEnum = st["nama"]
+            ini.definisikan(namaEnum, "pilihan", "Peta")
+            tetapkan varianList = st["varian"]
+            tetapkan i = 0
+            selama i < daftar.panjang(varianList) {
+                ini.definisikan(varianList[i], "konstan", "Teks")
+                i += 1
+            }
+
+        } atau_jika tipe == "PERNYATAAN_COCOKKAN" {
+            ini.periksa_ekspresi(st["target"])
+            tetapkan kasusList = st["kasus"]
+            tetapkan i = 0
+            selama i < daftar.panjang(kasusList) {
+                tetapkan k = kasusList[i]
+                ini.periksa_ekspresi(k["pola"])
+                ini.periksa_pernyataan(k["badan"])
+                i += 1
+            }
+            jika st["bawaan"]["tipe_simpul"] != "KOSONG" {
+                ini.periksa_pernyataan(st["bawaan"])
+            }
+
+        } atau_jika tipe == "DEKLARASI_FUNGSI" {
+            tetapkan nama = st["nama"]
+            tetapkan retType = ""
+            jika peta.apakah_ada(st, "tipe_kembalian") {
+                retType = st["tipe_kembalian"]
+            }
+
+            ini.definisikan(nama, "fungsi", retType)
+
+            // Masuk ke cakupan fungsi baru
+            ini.dorong_cakupan()
+            ini.kedalaman_fungsi += 1
+            tetapkan prevRet = ini.fungsi_tipe_kembalian
+            ini.fungsi_tipe_kembalian = retType
+
+            // Daftarkan parameter dalam cakupan lokal fungsi
+            tetapkan params = st["parameter"]
+            tetapkan i = 0
+            selama i < daftar.panjang(params) {
+                ini.definisikan(params[i], "parameter", "Any")
+                i += 1
+            }
+
+            // Periksa badan fungsi
+            tetapkan badan = st["badan"]
+            tetapkan j = 0
+            selama j < daftar.panjang(badan) {
+                ini.periksa_pernyataan(badan[j])
+                j += 1
+            }
+
+            ini.kedalaman_fungsi -= 1
+            ini.fungsi_tipe_kembalian = prevRet
+            ini.keluarkan_cakupan()
+
+        } atau_jika tipe == "PERNYATAAN_GUNAKAN" {
+            tetapkan modul = st["modul"]
+            ini.definisikan(modul, "modul", "Modul")
+
+        } atau_jika tipe == "PERNYATAAN_JIKA" {
+            ini.periksa_ekspresi(st["kondisi"])
+
+            ini.dorong_cakupan()
+            tetapkan badan = st["badan"]
+            tetapkan i = 0
+            selama i < daftar.panjang(badan) {
+                ini.periksa_pernyataan(badan[i])
+                i += 1
+            }
+            ini.keluarkan_cakupan()
+
+            tetapkan cabang = st["selain"]
+            tetapkan j = 0
+            selama j < daftar.panjang(cabang) {
+                tetapkan cb = cabang[j]
+                jika cb["tipe_simpul"] == "PERNYATAAN_JIKA" {
+                    ini.periksa_pernyataan(cb)
+                } atau_jika cb["tipe_simpul"] == "BLOK_SELAIN" {
+                    ini.dorong_cakupan()
+                    tetapkan bd = cb["badan"]
+                    tetapkan k = 0
+                    selama k < daftar.panjang(bd) {
+                        ini.periksa_pernyataan(bd[k])
+                        k += 1
+                    }
+                    ini.keluarkan_cakupan()
+                }
+                j += 1
+            }
+
+        } atau_jika tipe == "PERNYATAAN_SELAMA" {
+            ini.periksa_ekspresi(st["kondisi"])
+            ini.kedalaman_loop += 1
+            ini.dorong_cakupan()
+
+            tetapkan badan = st["badan"]
+            tetapkan i = 0
+            selama i < daftar.panjang(badan) {
+                ini.periksa_pernyataan(badan[i])
+                i += 1
+            }
+
+            ini.keluarkan_cakupan()
+            ini.kedalaman_loop -= 1
+
+        } atau_jika tipe == "PERNYATAAN_UNTUK" {
+            ini.periksa_ekspresi(st["iterable"])
+            ini.kedalaman_loop += 1
+            ini.dorong_cakupan()
+
+            ini.definisikan(st["variabel"], "variabel", "Bilangan")
+
+            tetapkan badan = st["badan"]
+            tetapkan i = 0
+            selama i < daftar.panjang(badan) {
+                ini.periksa_pernyataan(badan[i])
+                i += 1
+            }
+
+            ini.keluarkan_cakupan()
+            ini.kedalaman_loop -= 1
+
+        } atau_jika tipe == "PERNYATAAN_BERHENTI" || tipe == "PERNYATAAN_LANJUTKAN" {
+            jika ini.kedalaman_loop <= 0 {
+                ini.catat_galat("Kesalahan Semantik: '" + st["tipe_simpul"] + "' hanya boleh digunakan di dalam blok perulangan ('untuk' atau 'selama').")
+            }
+
+        } atau_jika tipe == "PERNYATAAN_KEMBALIKAN" {
+            jika ini.kedalaman_fungsi <= 0 {
+                ini.catat_galat("Kesalahan Semantik: Pernyataan 'kembalikan' tidak dapat digunakan di luar deklarasi fungsi.")
+            }
+            jika st["nilai"]["tipe_simpul"] != "KOSONG" {
+                tetapkan retValType = ini.periksa_ekspresi(st["nilai"])
+                jika ini.fungsi_tipe_kembalian != "" && retValType != "" && this_function_ret_type_mismatch(ini.fungsi_tipe_kembalian, retValType) {
+                    ini.catat_galat("Kesalahan Semantik: Tipe nilai kembalian '" + retValType + "' tidak cocok dengan tipe fungsi '" + ini.fungsi_tipe_kembalian + "'.")
+                }
+            }
+
+        } atau_jika tipe == "DEKLARASI_KELAS" {
+            tetapkan namaK = st["nama"]
+            ini.definisikan(namaK, "kelas", namaK)
+
+            ini.dorong_cakupan()
+            tetapkan anggota = st["anggota"]
+            tetapkan i = 0
+            selama i < daftar.panjang(anggota) {
+                ini.periksa_pernyataan(anggota[i])
+                i += 1
+            }
+            ini.keluarkan_cakupan()
+
+        } atau_jika tipe == "DEKLARASI_KONSTRUKTOR" {
+            ini.dorong_cakupan()
+            tetapkan params = st["parameter"]
+            tetapkan i = 0
+            selama i < daftar.panjang(params) {
+                ini.definisikan(params[i], "parameter", "Any")
+                i += 1
+            }
+            tetapkan badan = st["badan"]
+            tetapkan j = 0
+            selama j < daftar.panjang(badan) {
+                ini.periksa_pernyataan(badan[j])
+                j += 1
+            }
+            ini.keluarkan_cakupan()
+
+        } atau_jika tipe == "PERNYATAAN_COBA_TANGKAP" {
+            ini.dorong_cakupan()
+            tetapkan cobaBody = st["coba"]
+            tetapkan i = 0
+            selama i < daftar.panjang(cobaBody) {
+                ini.periksa_pernyataan(cobaBody[i])
+                i += 1
+            }
+            ini.keluarkan_cakupan()
+
+            ini.dorong_cakupan()
+            ini.definisikan(st["var_err"], "variabel", "Teks")
+            tetapkan tangkapBody = st["tangkap"]
+            tetapkan j = 0
+            selama j < daftar.panjang(tangkapBody) {
+                ini.periksa_pernyataan(tangkapBody[j])
+                j += 1
+            }
+            ini.keluarkan_cakupan()
+
+            jika daftar.panjang(st["akhirnya"]) > 0 {
+                ini.dorong_cakupan()
+                tetapkan akhirBody = st["akhirnya"]
+                tetapkan k = 0
+                selama k < daftar.panjang(akhirBody) {
+                    ini.periksa_pernyataan(akhirBody[k])
+                    k += 1
+                }
+                ini.keluarkan_cakupan()
+            }
+
+        } selain {
+            ini.periksa_ekspresi(st)
+        }
+    }
+
+    // Titik Masuk Utama Analisis AST
+    fungsi analisis(ast: Peta): Daftar {
+        tetapkan daftar_st = ast["pernyataan"]
+        tetapkan i = 0
+        selama i < daftar.panjang(daftar_st) {
+            ini.periksa_pernyataan(daftar_st[i])
+            i += 1
+        }
+        ini.keluarkan_cakupan()
+        kembalikan ini.galat
+    }
+
+    fungsi ambil_peringatan(): Daftar {
+        kembalikan ini.peringatan
+    }
+}
+
+// Fungsi pembantu pengecekan tipe kembalian
+fungsi this_function_ret_type_mismatch(diharapkan: Teks, aktual: Teks): Logika {
+    jika diharapkan == "" || aktual == "" || diharapkan == "Any" {
+        kembalikan salah
+    }
+    kembalikan diharapkan != aktual
+}
+
+// Fungsi utama API publik
+fungsi teliti(ast: Peta): Daftar {
+    tetapkan p = PenganalisisSemantik()
+    kembalikan p.analisis(ast)
+}
+
+fungsi teliti_dengan_peringatan(ast: Peta): Peta {
+    tetapkan p = PenganalisisSemantik()
+    tetapkan g = p.analisis(ast)
+    tetapkan w = p.ambil_peringatan()
+    kembalikan {
+        "galat": g,
+        "peringatan": w
+    }
+}

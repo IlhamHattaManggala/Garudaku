@@ -1,0 +1,30 @@
+# Basis data lokal & runtime artifacts
+*.db
+*.sqlite
+*.sqlite3
+
+# Catatan & log sistem
+*.log
+*.tmp
+*.bak
+*_err.txt
+*_out.txt
+
+# File lingkungan lokal (kecuali contoh)
+.env
+!.env.contoh
+!.env.example
+
+# Sistem Operasi
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Editor lokal
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates

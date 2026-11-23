@@ -1,0 +1,234 @@
+// Pemindai Leksikal (Lexer / Tokenizer) Garudaku — Generasi 1
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan teks
+gunakan daftar
+
+fungsi apakah_spasi(k: Teks): Logika {
+    kembalikan k == " " || k == "\t" || k == "\r" || k == "\n"
+}
+
+fungsi apakah_huruf(k: Teks): Logika {
+    tetapkan valid = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+    kembalikan teks.apakah_mengandung(valid, k)
+}
+
+fungsi apakah_digit(k: Teks): Logika {
+    tetapkan valid = "0123456789"
+    kembalikan teks.apakah_mengandung(valid, k)
+}
+
+fungsi apakah_kata_kunci(kata: Teks): Logika {
+    jika kata == "tetapkan" || kata == "konstan" || kata == "fungsi" || kata == "jika" || kata == "atau_jika" || kata == "selain" || kata == "untuk" || kata == "selama" || kata == "di" || kata == "kembalikan" || kata == "berhenti" || kata == "lanjutkan" || kata == "coba" || kata == "tangkap" || kata == "akhirnya" || kata == "lempar" || kata == "jalankan" || kata == "kelas" || kata == "bangun" || kata == "ini" || kata == "gunakan" || kata == "tampilkan" || kata == "tegaskan" || kata == "benar" || kata == "salah" || kata == "kosong" || kata == "tunda" || kata == "pilihan" || kata == "cocokkan" || kata == "dengan" {
+        kembalikan benar
+    }
+    kembalikan salah
+}
+
+// Tokenize: Memindai teks sumber dan mengembalikan daftar token
+fungsi pindai(sumber: Teks): Daftar {
+    tetapkan tokens = []
+    tetapkan n = teks.panjang(sumber)
+    tetapkan i = 0
+    tetapkan baris = 1
+    tetapkan kolom = 1
+
+    selama i < n {
+        tetapkan c = teks.potong(sumber, i, i + 1)
+
+        // 1. Lewati spasi dan hitung baris
+        jika c == "\n" {
+            baris += 1
+            kolom = 1
+            i += 1
+            lanjutkan
+        } atau_jika apakah_spasi(c) {
+            kolom += 1
+            i += 1
+            lanjutkan
+        }
+
+        // 2. Komentar satu baris (// ...)
+        jika c == "/" && i + 1 < n && teks.potong(sumber, i + 1, i + 2) == "/" {
+            selama i < n && teks.potong(sumber, i, i + 1) != "\n" {
+                i += 1
+            }
+            lanjutkan
+        }
+
+        // Komentar multibaris (/* ... */)
+        jika c == "/" && i + 1 < n && teks.potong(sumber, i + 1, i + 2) == "*" {
+            i += 2
+            kolom += 2
+            selama i + 1 < n && !(teks.potong(sumber, i, i + 1) == "*" && teks.potong(sumber, i + 1, i + 2) == "/") {
+                jika teks.potong(sumber, i, i + 1) == "\n" {
+                    baris += 1
+                    kolom = 1
+                } selain {
+                    kolom += 1
+                }
+                i += 1
+            }
+            i += 2 // lewati '*/'
+            kolom += 2
+            lanjutkan
+        }
+
+        // 3a. String literal multi-baris ("""...""")
+        jika i + 2 < n && teks.potong(sumber, i, i + 3) == "\"\"\"" {
+            tetapkan kAwal = kolom
+            i += 3
+            kolom += 3
+            tetapkan isiStr = ""
+            selama i + 2 < n && teks.potong(sumber, i, i + 3) != "\"\"\"" {
+                tetapkan kar = teks.potong(sumber, i, i + 1)
+                jika kar == "\n" {
+                    baris += 1
+                    kolom = 1
+                } selain {
+                    kolom += 1
+                }
+                isiStr = isiStr + kar
+                i += 1
+            }
+            i += 3 // lewati """ penutup
+            kolom += 3
+            tokens = daftar.tambah(tokens, {
+                "jenis": "TEKS",
+                "nilai": isiStr,
+                "baris": baris,
+                "kolom": kAwal
+            })
+            lanjutkan
+        }
+
+        // 3b. String literal ("...")
+        jika c == "\"" {
+            tetapkan kAwal = kolom
+            i += 1
+            kolom += 1
+            tetapkan isiStr = ""
+            selama i < n && teks.potong(sumber, i, i + 1) != "\"" {
+                tetapkan kar = teks.potong(sumber, i, i + 1)
+                jika kar == "\\" && i + 1 < n {
+                    tetapkan esc = teks.potong(sumber, i + 1, i + 2)
+                    jika esc == "n" {
+                        isiStr = isiStr + "\n"
+                        i += 2
+                        kolom += 2
+                        lanjutkan
+                    } atau_jika esc == "t" {
+                        isiStr = isiStr + "\t"
+                        i += 2
+                        kolom += 2
+                        lanjutkan
+                    } atau_jika esc == "\"" {
+                        isiStr = isiStr + "\""
+                        i += 2
+                        kolom += 2
+                        lanjutkan
+                    } atau_jika esc == "\\" {
+                        isiStr = isiStr + "\\"
+                        i += 2
+                        kolom += 2
+                        lanjutkan
+                    }
+                }
+
+                jika kar == "\n" {
+                    baris += 1
+                    kolom = 1
+                } selain {
+                    kolom += 1
+                }
+                isiStr = isiStr + kar
+                i += 1
+            }
+            i += 1 // Lewati tanda kutip penutup
+            kolom += 1
+            tokens = daftar.tambah(tokens, {
+                "jenis": "TEKS",
+                "nilai": isiStr,
+                "baris": baris,
+                "kolom": kAwal
+            })
+            lanjutkan
+        }
+
+        // 4. Bilangan (0-9...)
+        jika apakah_digit(c) {
+            tetapkan kAwal = kolom
+            tetapkan awalNum = i
+            selama i < n && (apakah_digit(teks.potong(sumber, i, i + 1)) || teks.potong(sumber, i, i + 1) == ".") {
+                i += 1
+                kolom += 1
+            }
+            tetapkan nilaiNum = teks.potong(sumber, awalNum, i)
+            tokens = daftar.tambah(tokens, {
+                "jenis": "BILANGAN",
+                "nilai": nilaiNum,
+                "baris": baris,
+                "kolom": kAwal
+            })
+            lanjutkan
+        }
+
+        // 5. Pengenal & Kata Kunci (a-z, A-Z, _)
+        jika apakah_huruf(c) {
+            tetapkan kAwal = kolom
+            tetapkan awalIdent = i
+            selama i < n && (apakah_huruf(teks.potong(sumber, i, i + 1)) || apakah_digit(teks.potong(sumber, i, i + 1))) {
+                i += 1
+                kolom += 1
+            }
+            tetapkan kata = teks.potong(sumber, awalIdent, i)
+            tetapkan jenis = "PENGENAL"
+            jika apakah_kata_kunci(kata) {
+                jenis = "KATA_KUNCI"
+            }
+            tokens = daftar.tambah(tokens, {
+                "jenis": jenis,
+                "nilai": kata,
+                "baris": baris,
+                "kolom": kAwal
+            })
+            lanjutkan
+        }
+
+        // 6. Operator dua karakter (==, !=, <=, >=, &&, ||, +=, -=, .., ->, =>, ??, ?.)
+        jika i + 1 < n {
+            tetapkan dua = teks.potong(sumber, i, i + 2)
+            jika dua == "==" || dua == "!=" || dua == "<=" || dua == ">=" || dua == "&&" || dua == "||" || dua == "+=" || dua == "-=" || dua == ".." || dua == "->" || dua == "=>" || dua == "??" || dua == "?." {
+                tokens = daftar.tambah(tokens, {
+                    "jenis": "OPERATOR",
+                    "nilai": dua,
+                    "baris": baris,
+                    "kolom": kolom
+                })
+                i += 2
+                kolom += 2
+                lanjutkan
+            }
+        }
+
+        // 7. Simbol & Pungtuasi tunggal (+, -, *, /, %, =, !, <, >, (, ), {, }, [, ], ,, :, ;, .)
+        tokens = daftar.tambah(tokens, {
+            "jenis": "SIMBOL",
+            "nilai": c,
+            "baris": baris,
+            "kolom": kolom
+        })
+        i += 1
+        kolom += 1
+    }
+
+    // Akhir berkas (EOF)
+    tokens = daftar.tambah(tokens, {
+        "jenis": "EOF",
+        "nilai": "",
+        "baris": baris,
+        "kolom": kolom
+    })
+
+    kembalikan tokens
+}

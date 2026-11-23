@@ -1,0 +1,15 @@
+// ============================================================================
+// Berkas Migrasi Skema Basis Data Garudaku: buat_tabel_pengguna
+// ============================================================================
+
+gunakan sql
+
+fungsi naik(db) {
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS pengguna (id, dibuat_pada)")
+    tampilkan("  [MIGRASI NAIK] Tabel pengguna berhasil dibuat.")
+}
+
+fungsi turun(db) {
+    sql.eksekusi(db, "DROP TABLE IF EXISTS pengguna")
+    tampilkan("  [MIGRASI TURUN] Tabel pengguna berhasil dihapus.")
+}

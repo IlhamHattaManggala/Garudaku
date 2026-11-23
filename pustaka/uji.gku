@@ -1,0 +1,96 @@
+// Pustaka Standar Murni Garudaku — Kerangka Kerja Pengujian Unit (Unit Test Framework)
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan daftar
+gunakan teks
+gunakan waktu
+
+kelas SuiteUji {
+    tetapkan nama = ""
+    tetapkan daftar_kasus = []
+    tetapkan total_lulus = 0
+    tetapkan total_gagal = 0
+    tetapkan total_penegasan = 0
+
+    bangun(nama_suite: Teks) {
+        ini.nama = nama_suite
+        ini.daftar_kasus = []
+        ini.total_lulus = 0
+        ini.total_gagal = 0
+        ini.total_penegasan = 0
+    }
+
+    fungsi tambah(nama_uji: Teks, fungsi_uji: Bebas) {
+        ini.daftar_kasus = daftar.tambah(ini.daftar_kasus, {
+            "nama": nama_uji,
+            "fungsi": fungsi_uji
+        })
+    }
+
+    fungsi tegaskan(kondisi: Logika, pesan: Teks) {
+        ini.total_penegasan = ini.total_penegasan + 1
+        jika !kondisi {
+            lempar "[GAGAL] " + pesan
+        }
+    }
+
+    fungsi tegaskan_sama(aktual: Bebas, diharapkan: Bebas, pesan: Teks) {
+        ini.total_penegasan = ini.total_penegasan + 1
+        jika aktual != diharapkan {
+            lempar "[GAGAL] " + pesan + " (Didapat: " + aktual + ", Diharapkan: " + diharapkan + ")"
+        }
+    }
+
+    fungsi tegaskan_tidak_sama(aktual: Bebas, tidak_diharapkan: Bebas, pesan: Teks) {
+        ini.total_penegasan = ini.total_penegasan + 1
+        jika aktual == tidak_diharapkan {
+            lempar "[GAGAL] " + pesan + " (Nilai tidak boleh sama: " + aktual + ")"
+        }
+    }
+
+    fungsi tegaskan_mengandung(wadah_teks: Teks, substring: Teks, pesan: Teks) {
+        ini.total_penegasan = ini.total_penegasan + 1
+        jika !teks.apakah_mengandung(wadah_teks, substring) {
+            lempar "[GAGAL] " + pesan + " ('" + wadah_teks + "' tidak mengandung '" + substring + "')"
+        }
+    }
+
+    fungsi eksekusi() {
+        tampilkan("============================================================")
+        tampilkan("PENGUJIAN UNIT GARUDAKU: " + ini.nama)
+        tampilkan("============================================================")
+
+        tetapkan n = daftar.panjang(ini.daftar_kasus)
+        tetapkan i = 0
+
+        selama i < n {
+            tetapkan kasus = ini.daftar_kasus[i]
+            tetapkan namaKasus = kasus["nama"]
+            tetapkan fn = kasus["fungsi"]
+
+            coba {
+                fn(ini)
+                ini.total_lulus += 1
+                tampilkan("[LULUS] " + namaKasus)
+            } tangkap (err) {
+                ini.total_gagal += 1
+                tampilkan("[GAGAL] " + namaKasus + " -> " + err)
+            }
+
+            i += 1
+        }
+
+        tampilkan("------------------------------------------------------------")
+        tampilkan("Ringkasan: " + ini.total_lulus + " Lulus, " + ini.total_gagal + " Gagal (" + ini.total_penegasan + " Penegasan)")
+        jika ini.total_gagal == 0 {
+            tampilkan("STATUS   : SEMUA PENGUJIAN LULUS!")
+        } selain {
+            tampilkan("STATUS   : TERDAPAT PENGUJIAN GAGAL!")
+        }
+        tampilkan("============================================================\n")
+    }
+}
+
+fungsi buat_suite(nama: Teks): SuiteUji {
+    kembalikan SuiteUji(nama)
+}

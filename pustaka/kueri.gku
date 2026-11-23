@@ -1,0 +1,67 @@
+// Pustaka Standar Murni Garudaku — Pembangun Kueri SQL (SQL Query Builder)
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan teks
+gunakan daftar
+
+kelas PembangunKueri {
+    tetapkan kolom = "*"
+    tetapkan tabel = ""
+    tetapkan kondisi = ""
+    tetapkan kolom_urut = ""
+    tetapkan arah_urut = "ASC"
+    tetapkan batas_jumlah = 0
+
+    bangun() {
+        ini.kolom = "*"
+        ini.tabel = ""
+        ini.kondisi = ""
+        ini.kolom_urut = ""
+        ini.arah_urut = "ASC"
+        ini.batas_jumlah = 0
+    }
+
+    fungsi pilih(daftar_kolom: Teks): PembangunKueri {
+        ini.kolom = daftar_kolom
+        kembalikan ini
+    }
+
+    fungsi dari(nama_tabel: Teks): PembangunKueri {
+        ini.tabel = nama_tabel
+        kembalikan ini
+    }
+
+    fungsi dimana(kondisi_teks: Teks): PembangunKueri {
+        ini.kondisi = kondisi_teks
+        kembalikan ini
+    }
+
+    fungsi urutkan(kolom: Teks, arah: Teks): PembangunKueri {
+        ini.kolom_urut = kolom
+        ini.arah_urut = arah
+        kembalikan ini
+    }
+
+    fungsi batas(n: Bilangan): PembangunKueri {
+        ini.batas_jumlah = n
+        kembalikan ini
+    }
+
+    fungsi susun(): Teks {
+        tetapkan hasil = "SELECT " + ini.kolom + " FROM " + ini.tabel
+        jika teks.panjang(ini.kondisi) > 0 {
+            hasil = hasil + " WHERE " + ini.kondisi
+        }
+        jika teks.panjang(ini.kolom_urut) > 0 {
+            hasil = hasil + " ORDER BY " + ini.kolom_urut + " " + ini.arah_urut
+        }
+        jika ini.batas_jumlah > 0 {
+            hasil = hasil + " LIMIT " + ini.batas_jumlah
+        }
+        kembalikan hasil + ";"
+    }
+}
+
+fungsi kueri_baru(): PembangunKueri {
+    kembalikan PembangunKueri()
+}

@@ -1,0 +1,10 @@
+// Contoh Pembacaan Argumen CLI di Garudaku
+gunakan sistem
+gunakan daftar
+
+tetapkan args = sistem.argumen()
+tampilkan("Jumlah argumen:", daftar.panjang(args))
+untuk arg di args {
+    tampilkan("-", arg)
+}
+

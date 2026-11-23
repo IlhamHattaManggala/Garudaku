@@ -1,0 +1,14 @@
+// Pengujian struktur kendali percabangan Garudaku
+
+tetapkan skor = 85
+
+jika skor >= 90 {
+    tampilkan("Predikat: Amat Baik")
+} atau_jika skor >= 75 {
+    tampilkan("Predikat: Baik")
+} atau_jika skor >= 60 {
+    tampilkan("Predikat: Cukup")
+} selain {
+    tampilkan("Predikat: Perlu Bimbingan")
+}
+

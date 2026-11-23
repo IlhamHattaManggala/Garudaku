@@ -1,0 +1,80 @@
+// Pustaka Standar Murni Garudaku — Pustaka Validasi Data
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan teks
+
+fungsi apakah_digit_saja(s: Teks): Logika {
+    tetapkan p = teks.panjang(s)
+    jika p == 0 {
+        kembalikan salah
+    }
+    tetapkan digit = "0123456789"
+    tetapkan i = 0
+    selama i < p {
+        tetapkan c = teks.potong(s, i, i + 1)
+        jika !teks.apakah_mengandung(digit, c) {
+            kembalikan salah
+        }
+        i += 1
+    }
+    kembalikan benar
+}
+
+// Validasi format alamat surel (email)
+fungsi apakah_email(surel: Teks): Logika {
+    jika teks.apakah_mengandung(surel, " ") {
+        kembalikan salah
+    }
+    jika !teks.apakah_mengandung(surel, "@") {
+        kembalikan salah
+    }
+    jika !teks.apakah_mengandung(surel, ".") {
+        kembalikan salah
+    }
+    tetapkan p = teks.panjang(surel)
+    jika teks.potong(surel, 0, 1) == "@" || teks.potong(surel, p - 1, p) == "." {
+        kembalikan salah
+    }
+    kembalikan benar
+}
+
+// Validasi format URL situs web (http / https)
+fungsi apakah_url(alamat: Teks): Logika {
+    kembalikan teks.apakah_diawali(alamat, "http://") || teks.apakah_diawali(alamat, "https://")
+}
+
+// Validasi Nomor Telepon Seluler Indonesia (08... atau +628...)
+fungsi apakah_telepon_id(no: Teks): Logika {
+    tetapkan bersih = no
+    jika teks.apakah_diawali(bersih, "+62") {
+        bersih = "0" + teks.potong(bersih, 3, teks.panjang(bersih))
+    }
+    jika !teks.apakah_diawali(bersih, "08") {
+        kembalikan salah
+    }
+    tetapkan p = teks.panjang(bersih)
+    jika p < 10 || p > 14 {
+        kembalikan salah
+    }
+    kembalikan apakah_digit_saja(bersih)
+}
+
+// Validasi NIK KTP Indonesia (16 Digit Angka)
+fungsi apakah_nik(nik: Teks): Logika {
+    jika teks.panjang(nik) != 16 {
+        kembalikan salah
+    }
+    kembalikan apakah_digit_saja(nik)
+}
+
+// Validasi batas rentang bilangan
+fungsi rentang(nilai: Bilangan, batas_bawah: Bilangan, batas_atas: Bilangan): Logika {
+    kembalikan nilai >= batas_bawah && nilai <= batas_atas
+}
+
+// Validasi panjang karakter teks
+fungsi panjang_antara(kalimat: Teks, min: Bilangan, maks: Bilangan): Logika {
+    tetapkan p = teks.panjang(kalimat)
+    kembalikan p >= min && p <= maks
+}
+

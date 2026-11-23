@@ -1,0 +1,18 @@
+// Pengujian Unit: Modul Matematika & Aritmatika Dasar Garudaku
+
+gunakan matematika
+
+// 1. Penegasan Aritmatika Dasar
+tegaskan(10 + 20 == 30, "Penjumlahan 10 + 20 harus 30")
+tegaskan(50 - 15 == 35, "Pengurangan 50 - 15 harus 35")
+tegaskan(6 * 7 == 42, "Perkalian 6 * 7 harus 42")
+tegaskan(100 / 4 == 25, "Pembagian 100 / 4 harus 25")
+tegaskan(17 % 5 == 2, "Sisa bagi 17 % 5 harus 2")
+
+// 2. Penegasan Pustaka Matematika
+tegaskan(matematika.akar(144) == 12.0, "Akar 144 harus 12.0")
+tegaskan(matematika.pangkat(2, 8) == 256.0, "2 pangkat 8 harus 256.0")
+tegaskan(matematika.mutlak(-99) == 99, "Nilai mutlak -99 harus 99")
+tegaskan(matematika.maksimal(45, 80) == 80.0, "Maksimal 45 dan 80 harus 80.0")
+tegaskan(matematika.minimal(45, 80) == 45.0, "Minimal 45 dan 80 harus 45.0")
+

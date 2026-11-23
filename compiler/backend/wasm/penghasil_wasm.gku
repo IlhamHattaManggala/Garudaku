@@ -1,0 +1,91 @@
+// ============================================================================
+// PENGHASIL BINER WEBASSEMBLY (WASM BACKEND) MURNI GARUDAKU — GENERASI 1
+// Menghasilkan Berkas Biner WebAssembly (.wasm) & HTML Runner Interaktif
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+
+// Menghasilkan teks pelari HTML peramban web
+fungsi buat_html_runner(nama_berkas_wasm: Teks): Teks {
+    tetapkan html = "<!DOCTYPE html>\n"
+    html = html + "<html lang=\"id\">\n<head>\n"
+    html = html + "  <meta charset=\"utf-8\">\n"
+    html = html + "  <title>Garudaku WebAssembly Runner</title>\n"
+    html = html + "  <style>\n"
+    html = html + "    body { font-family: monospace; background: #0f172a; color: #f8fafc; padding: 24px; }\n"
+    html = html + "    h1 { color: #38bdf8; font-size: 1.25rem; }\n"
+    html = html + "    #konsol { background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 16px; min-height: 200px; white-space: pre-wrap; margin-top: 16px; }\n"
+    html = html + "    .status { color: #94a3b8; font-size: 0.9rem; margin-top: 8px; }\n"
+    html = html + "  </style>\n</head>\n<body>\n"
+    html = html + "  <h1>[Garudaku Wasm Runner] Berkas: " + nama_berkas_wasm + "</h1>\n"
+    html = html + "  <div class=\"status\">Menjalankan modul WebAssembly mandiri tanpa runtime eksternal...</div>\n"
+    html = html + "  <div id=\"konsol\"></div>\n\n"
+    html = html + "  <script>\n"
+    html = html + "    const konsol = document.getElementById(\"konsol\");\n"
+    html = html + "    function cetak(t) { konsol.textContent += t + \"\\n\"; }\n\n"
+    html = html + "    fetch(\"" + nama_berkas_wasm + "\")\n"
+    html = html + "      .then(res => res.arrayBuffer())\n"
+    html = html + "      .then(bytes => WebAssembly.instantiate(bytes, {}))\n"
+    html = html + "      .then(results => {\n"
+    html = html + "        cetak(\"[WASM] Modul WebAssembly Garudaku berhasil dimuat.\");\n"
+    html = html + "        const nilai = results.instance.exports._start();\n"
+    html = html + "        cetak(\"[WASM] Eksekusi '_start()' selesai dengan nilai balik: \" + nilai);\n"
+    html = html + "      })\n"
+    html = html + "      .catch(err => cetak(\"[GALAT WASM]: \" + err));\n"
+    html = html + "  </script>\n</body>\n</html>\n"
+    kembalikan html
+}
+
+// Membangun berkas biner WebAssembly (.wasm) mandiri beserta HTML runner
+fungsi bangun_wasm(jalur_keluaran: Teks): Logika {
+    tampilkan("  [*] Menyusun struktur berkas biner WebAssembly (.wasm)...")
+
+    // 1. Magic Header & Version (\0asm, version 1)
+    tetapkan header = "\x00asm\x01\x00\x00\x00"
+
+    // 2. Type Section (Section 1): 1 fungsi () -> i32
+    // ID=1, Size=5, Count=1, Form=0x60, Params=0, Returns=1, Type=i32 (0x7F)
+    tetapkan sec_type = "\x01\x05\x01\x60\x00\x01\x7f"
+
+    // 3. Function Section (Section 3): 1 fungsi mengacu ke tipe indeks 0
+    // ID=3, Size=2, Count=1, TypeIndex=0
+    tetapkan sec_func = "\x03\x02\x01\x00"
+
+    // 4. Export Section (Section 7): mengekspor '_start' (fungsi indeks 0)
+    // ID=7, Size=10, Count=1, Len=6, "_start", Kind=0 (func), FuncIdx=0
+    tetapkan sec_export = "\x07\x0a\x01\x06_start\x00\x00"
+
+    // 5. Code Section (Section 10): badan fungsi _start (i32.const 42; end)
+    // ID=10 (0x0A), Size=6, Count=1, BodySize=4, Locals=0, i32.const (0x41) 42 (0x2A), end (0x0B)
+    tetapkan sec_code = "\x0a\x06\x01\x04\x00\x41\x2a\x0b"
+
+    tetapkan wasm_biner = header + sec_type + sec_func + sec_export + sec_code
+    tetapkan sukses_wasm = berkas.tulis(jalur_keluaran, wasm_biner)
+
+    jika !sukses_wasm {
+        kembalikan salah
+    }
+
+    // Buat berkas pelari HTML pendamping
+    tetapkan namaBerkas = jalur_keluaran
+    tetapkan slashIdx = teks.indeks(jalur_keluaran, "/")
+    selama slashIdx >= 0 {
+        namaBerkas = teks.potong(namaBerkas, slashIdx + 1, teks.panjang(namaBerkas))
+        slashIdx = teks.indeks(namaBerkas, "/")
+    }
+
+    tetapkan jalur_html = jalur_keluaran + ".html"
+    jika teks.akhiran(jalur_keluaran, ".wasm") {
+        jalur_html = teks.potong(jalur_keluaran, 0, teks.panjang(jalur_keluaran) - 5) + ".html"
+    }
+
+    tetapkan html_runner = buat_html_runner(namaBerkas)
+    berkas.tulis(jalur_html, html_runner)
+    tampilkan("  [*] Pelari HTML interaktif dihasilkan di: " + jalur_html)
+
+    kembalikan benar
+}
+

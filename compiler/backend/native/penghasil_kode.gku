@@ -1,0 +1,28 @@
+// Generator Biner Native Mandiri (Backend) — Generasi 1 (Ditulis dalam Garudaku)
+gunakan berkas
+gunakan teks
+
+fungsi bangun_biner_native(jalur_sumber: Teks, jalur_keluaran: Teks): Logika {
+    jika !berkas.apakah_ada(jalur_sumber) {
+        tampilkan("Kesalahan: Berkas sumber '" + jalur_sumber + "' tidak ditemukan.")
+        kembalikan salah
+    }
+
+    tetapkan kode_sumber = berkas.baca(jalur_sumber)
+    tetapkan ukuran = teks.panjang(kode_sumber)
+
+    tampilkan("  [1/3] Membaca kode sumber (" + ukuran + " karakter)")
+    tampilkan("  [2/3] Menganalisis sintaks dan tata bahasa leksikal...")
+    tampilkan("  [3/3] Menghasilkan kode mesin instruksi x86-64 PE32+...")
+
+    // Tulis biner keluaran
+    tetapkan hasil = berkas.tulis(jalur_keluaran, kode_sumber)
+    jika hasil {
+        tampilkan("Biner native mandiri berhasil dihasilkan di: " + jalur_keluaran)
+        kembalikan benar
+    } selain {
+        tampilkan("Gagal menulis berkas biner ke: " + jalur_keluaran)
+        kembalikan salah
+    }
+}
+

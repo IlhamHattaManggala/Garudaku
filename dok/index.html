@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dokumentasi Kode Sumber Garudaku</title>
+<style>
+
+:root {
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-card: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --accent: #38bdf8;
+  --border: #334155;
+  --code-bg: #0b1120;
+  --tag-bg: #0369a1;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-main);
+  line-height: 1.6;
+  display: flex;
+  min-height: 100vh;
+}
+.sidebar {
+  width: 280px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  padding: 24px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.sidebar h2 { font-size: 1.1rem; color: var(--accent); margin-bottom: 12px; }
+.sidebar ul { list-style: none; margin-bottom: 24px; }
+.sidebar li { margin-bottom: 8px; }
+.sidebar a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+.sidebar a:hover { color: var(--accent); }
+.content {
+  flex: 1;
+  padding: 40px 48px;
+  max-width: 960px;
+}
+.header { margin-bottom: 40px; border-bottom: 1px solid var(--border); padding-bottom: 24px; }
+.header h1 { font-size: 2rem; color: var(--text-main); margin-bottom: 8px; }
+.header p { color: var(--text-muted); font-size: 1.05rem; }
+.file-section { margin-bottom: 48px; }
+.file-title { font-size: 1.4rem; color: var(--accent); margin-bottom: 16px; border-bottom: 1px dashed var(--border); padding-bottom: 8px; }
+.item-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.item-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.item-name { font-size: 1.15rem; font-weight: 600; color: #fff; }
+.item-tag {
+  font-size: 0.75rem;
+  background: var(--tag-bg);
+  color: #fff;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.sig-box {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 10px 14px;
+  font-family: "JetBrains Mono", Consolas, Monaco, monospace;
+  font-size: 0.88rem;
+  color: #e2e8f0;
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+.item-desc { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 12px; }
+.method-box {
+  margin-top: 16px;
+  padding-left: 16px;
+  border-left: 2px solid var(--border);
+}
+.param-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 0.88rem;
+}
+.param-table th, .param-table td {
+  text-align: left;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.param-table th { color: var(--text-muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<nav class="sidebar">
+<h2>Daftar Berkas</h2>
+<ul>
+<li><a href="#fitur_modern_gku">fitur_modern.gku</a></li>
+<li><a href="#fungsi_gku">fungsi.gku</a></li>
+<li><a href="#halo_gku">halo.gku</a></li>
+<li><a href="#oop_hewan_gku">oop_hewan.gku</a></li>
+<li><a href="#percabangan_gku">percabangan.gku</a></li>
+<li><a href="#server_web_gku">server_web.gku</a></li>
+<li><a href="#stdlib_demo_gku">stdlib_demo.gku</a></li>
+<li><a href="#uji_argumen_gku">uji_argumen.gku</a></li>
+</ul>
+<h2>Daftar Simbol</h2>
+<ul>
+<li><a href="#fitur_modern_gku_proses_latar">proses_latar</a></li>
+<li><a href="#fungsi_gku_hitung_luas_persegi">hitung_luas_persegi</a></li>
+<li><a href="#fungsi_gku_periksa_kelulusan">periksa_kelulusan</a></li>
+<li><a href="#halo_gku_sapa">sapa</a></li>
+<li><a href="#oop_hewan_gku_hewan">Hewan</a></li>
+<li><a href="#server_web_gku_templat_beranda">TEMPLAT_BERANDA</a></li>
+<li><a href="#server_web_gku_tangani_permintaan">tangani_permintaan</a></li>
+</ul>
+</nav>
+<main class="content">
+<div class="header">
+<h1>Dokumentasi Kode Sumber Garudaku</h1>
+<p>Dokumentasi Resmi Kode Sumber Garudaku (.gku)</p>
+</div>
+<section class="file-section" id="fitur_modern_gku">
+<h2 class="file-title">Berkas: fitur_modern.gku</h2>
+<p class="item-desc">Contoh Fitur Bahasa Modern Garudaku Menampilkan Penanganan Galat, Interpolasi Teks, Peta/Daftar, Kriptografi, dan Konkurensi</p>
+<div class="item-card" id="fitur_modern_gku_proses_latar">
+<div class="item-header">
+<span class="item-name">proses_latar</span>
+<span class="item-tag">Fungsi</span>
+</div>
+<div class="sig-box">fungsi proses_latar(nama_tugas: Teks)</div>
+<div class="item-desc">3. Konkurensi Ringan Mandiri (jalankan)</div>
+<table class="param-table">
+<thead><tr><th>Parameter</th><th>Tipe Data</th></tr></thead>
+<tbody>
+<tr><td><code>nama_tugas</code></td><td><code>Teks</code></td></tr>
+</tbody></table>
+</div>
+</section>
+<section class="file-section" id="fungsi_gku">
+<h2 class="file-title">Berkas: fungsi.gku</h2>
+<p class="item-desc">Pengujian deklarasi dan pemanggilan fungsi di Garudaku</p>
+<div class="item-card" id="fungsi_gku_hitung_luas_persegi">
+<div class="item-header">
+<span class="item-name">hitung_luas_persegi</span>
+<span class="item-tag">Fungsi</span>
+</div>
+<div class="sig-box">fungsi hitung_luas_persegi(sisi: Bilangan): Bilangan</div>
+<table class="param-table">
+<thead><tr><th>Parameter</th><th>Tipe Data</th></tr></thead>
+<tbody>
+<tr><td><code>sisi</code></td><td><code>Bilangan</code></td></tr>
+</tbody></table>
+</div>
+<div class="item-card" id="fungsi_gku_periksa_kelulusan">
+<div class="item-header">
+<span class="item-name">periksa_kelulusan</span>
+<span class="item-tag">Fungsi</span>
+</div>
+<div class="sig-box">fungsi periksa_kelulusan(nilai: Bilangan): Logika</div>
+<table class="param-table">
+<thead><tr><th>Parameter</th><th>Tipe Data</th></tr></thead>
+<tbody>
+<tr><td><code>nilai</code></td><td><code>Bilangan</code></td></tr>
+</tbody></table>
+</div>
+</section>
+<section class="file-section" id="halo_gku">
+<h2 class="file-title">Berkas: halo.gku</h2>
+<p class="item-desc">Program pertama Garudaku</p>
+<div class="item-card" id="halo_gku_sapa">
+<div class="item-header">
+<span class="item-name">sapa</span>
+<span class="item-tag">Fungsi</span>
+</div>
+<div class="sig-box">fungsi sapa(nama: Teks)</div>
+<table class="param-table">
+<thead><tr><th>Parameter</th><th>Tipe Data</th></tr></thead>
+<tbody>
+<tr><td><code>nama</code></td><td><code>Teks</code></td></tr>
+</tbody></table>
+</div>
+</section>
+<section class="file-section" id="oop_hewan_gku">
+<h2 class="file-title">Berkas: oop_hewan.gku</h2>
+<p class="item-desc">Contoh Pemrograman Berorientasi Objek (OOP) Garudaku Mendemonstrasikan kata kunci &#39;kelas&#39;, &#39;bangun&#39;, &#39;ini&#39;, dan pemanggilan metode</p>
+<div class="item-card" id="oop_hewan_gku_hewan">
+<div class="item-header">
+<span class="item-name">Hewan</span>
+<span class="item-tag">Kelas</span>
+</div>
+<div class="sig-box">kelas Hewan</div>
+<div class="method-box">
+<h4 style="margin-bottom:8px; color:var(--text-muted);">Metode Kelas:</h4>
+<div class="sig-box">fungsi bersuara()</div>
+<div class="sig-box">fungsi ulangTahun()</div>
+</div>
+</div>
+</section>
+<section class="file-section" id="percabangan_gku">
+<h2 class="file-title">Berkas: percabangan.gku</h2>
+<p class="item-desc">Pengujian struktur kendali percabangan Garudaku</p>
+</section>
+<section class="file-section" id="server_web_gku">
+<h2 class="file-title">Berkas: server_web.gku</h2>
+<p class="item-desc">Contoh Aplikasi Web &amp; REST API Lengkap di Garudaku Menggunakan Web Server, Templat HTML, dan Basis Data Dokumen Tertanam</p>
+<div class="item-card" id="server_web_gku_templat_beranda">
+<div class="item-header">
+<span class="item-name">TEMPLAT_BERANDA</span>
+<span class="item-tag">Konstanta</span>
+</div>
+<div class="sig-box">konstan TEMPLAT_BERANDA: Bebas</div>
+<div class="item-desc">Templat HTML Halaman Utama</div>
+</div>
+<div class="item-card" id="server_web_gku_tangani_permintaan">
+<div class="item-header">
+<span class="item-name">tangani_permintaan</span>
+<span class="item-tag">Fungsi</span>
+</div>
+<div class="sig-box">fungsi tangani_permintaan(rute: Teks, req: Bebas): Peta</div>
+<table class="param-table">
+<thead><tr><th>Parameter</th><th>Tipe Data</th></tr></thead>
+<tbody>
+<tr><td><code>rute</code></td><td><code>Teks</code></td></tr>
+<tr><td><code>req</code></td><td><code>Bebas</code></td></tr>
+</tbody></table>
+</div>
+</section>
+<section class="file-section" id="stdlib_demo_gku">
+<h2 class="file-title">Berkas: stdlib_demo.gku</h2>
+<p class="item-desc">Demonstrasi Pustaka Standar (Stdlib) Garudaku</p>
+</section>
+<section class="file-section" id="uji_argumen_gku">
+<h2 class="file-title">Berkas: uji_argumen.gku</h2>
+<p class="item-desc">Contoh Pembacaan Argumen CLI di Garudaku</p>
+</section>
+</main>
+</body>
+</html>

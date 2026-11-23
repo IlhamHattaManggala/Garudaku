@@ -1,0 +1,66 @@
+// Pengujian Unit Analisis Semantik & Strict Type Checking Murni Garudaku
+
+gunakan pemindai
+gunakan pengurai
+gunakan penganalisis
+gunakan daftar
+gunakan teks
+
+// Fungsi pembantu parsing dan analisis
+fungsi analisa_kode(kode: Teks): Peta {
+    tetapkan tokens = pemindai.pindai(kode)
+    tetapkan ast = pengurai.urai(tokens)
+    kembalikan penganalisis.teliti_dengan_peringatan(ast)
+}
+
+// 1. Program Valid Semantik
+tetapkan kodeValid = "tetapkan nama: Teks = \"Garudaku\"\n" +
+    "tetapkan angka: Bilangan = 42\n" +
+    "konstan PI: Desimal = 3.14\n" +
+    "fungsi kali(a, b) {\n" +
+    "    kembalikan a * b\n" +
+    "}\n" +
+    "tetapkan hasil = kali(angka, 2)\n" +
+    "tampilkan(nama + \": \" + hasil)\n"
+
+tetapkan resValid = analisa_kode(kodeValid)
+tegaskan(daftar.panjang(resValid["galat"]) == 0, "Program valid tidak boleh menghasilkan galat semantik")
+
+// 2. Deteksi Ketidakcocokan Tipe Data saat Deklarasi
+tetapkan kodeTipeSalah = "tetapkan nilai: Bilangan = \"Bukan Angka\"\n"
+tetapkan resTipeSalah = analisa_kode(kodeTipeSalah)
+tegaskan(daftar.panjang(resTipeSalah["galat"]) > 0, "Harus mendeteksi ketidakcocokan tipe deklarasi eksplisit")
+tegaskan(teks.apakah_mengandung(resTipeSalah["galat"][0], "Ketidakcocokan tipe data"), "Pesan galat harus menyebut ketidakcocokan tipe")
+
+// 3. Deteksi Proteksi Mutasi Nilai Konstanta (konstan)
+tetapkan kodeKonstanSalah = "konstan MAKS = 100\nMAKS = 200\n"
+tetapkan resKonstanSalah = analisa_kode(kodeKonstanSalah)
+tegaskan(daftar.panjang(resKonstanSalah["galat"]) > 0, "Harus melarang penugasan kembali nilai pada konstanta")
+tegaskan(teks.apakah_mengandung(resKonstanSalah["galat"][0], "konstanta"), "Pesan galat harus menyatakan perlindungan konstanta")
+
+// 4. Deteksi Pernyataan 'kembalikan' di Luar Fungsi
+tetapkan kodeKembalikanLuar = "tetapkan x = 10\nkembalikan x\n"
+tetapkan resKembalikanLuar = analisa_kode(kodeKembalikanLuar)
+tegaskan(daftar.panjang(resKembalikanLuar["galat"]) > 0, "Harus mendeteksi 'kembalikan' di luar fungsi")
+tegaskan(teks.apakah_mengandung(resKembalikanLuar["galat"][0], "kembalikan"), "Pesan galat harus menyebut aturan 'kembalikan'")
+
+// 5. Deteksi 'berhenti' di Luar Perulangan
+tetapkan kodeBerhentiLuar = "tetapkan y = 5\nberhenti\n"
+tetapkan resBerhentiLuar = analisa_kode(kodeBerhentiLuar)
+tegaskan(daftar.panjang(resBerhentiLuar["galat"]) > 0, "Harus mendeteksi 'berhenti' di luar loop")
+
+// 6. Deteksi Pengenal yang Belum Dideklarasikan
+tetapkan kodeUndeclared = "tampilkan(variabelTidakDikenal)\n"
+tetapkan resUndeclared = analisa_kode(kodeUndeclared)
+tegaskan(daftar.panjang(resUndeclared["galat"]) > 0, "Harus mendeteksi pengenal yang belum dideklarasikan")
+tegaskan(teks.apakah_mengandung(resUndeclared["galat"][0], "belum dideklarasikan"), "Pesan galat harus menyebut 'belum dideklarasikan'")
+
+// 7. Deteksi Variabel Lokal yang Tidak Pernah Digunakan
+tetapkan kodeUnused = "fungsi hitung() {\n" +
+    "    tetapkan varMubazir = 999\n" +
+    "    kembalikan 1\n" +
+    "}\n" +
+    "hitung()\n"
+tetapkan resUnused = analisa_kode(kodeUnused)
+tegaskan(daftar.panjang(resUnused["peringatan"]) > 0, "Harus mendeteksi peringatan variabel lokal yang tidak terpakai")
+tegaskan(teks.apakah_mengandung(resUnused["peringatan"][0], "varMubazir"), "Peringatan harus menyebutkan nama variabel yang tidak terpakai")

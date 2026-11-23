@@ -1,0 +1,19 @@
+// Program pertama Garudaku
+
+tetapkan nama = "Indonesia"
+tetapkan umur = 1
+
+tampilkan("Halo, " + nama)
+
+jika umur >= 1 {
+    tampilkan("Selamat datang di Garudaku!")
+} selain {
+    tampilkan("Program sedang dikembangkan.")
+}
+
+fungsi sapa(nama: Teks) {
+    tampilkan("Halo, " + nama)
+}
+
+sapa("Garudaku")
+

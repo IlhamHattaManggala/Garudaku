@@ -1,0 +1,20 @@
+// ============================================================================
+// Layanan Logika Bisnis: Pengguna
+// Ditulis menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan json
+
+kelas LayananPengguna {
+    bangun() {}
+
+    // Proses bisnis utama
+    fungsi proses(data: Peta): Peta {
+        tampilkan("[LAYANAN PENGGUNA] Memproses data pengguna...")
+        kembalikan {
+            "status": "sukses",
+            "pesan": "Layanan Pengguna berhasil diproses",
+            "data": data
+        }
+    }
+}

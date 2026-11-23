@@ -1,0 +1,58 @@
+// Pustaka Standar Murni Garudaku — Terminal Interaktif REPL
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan sistem
+gunakan teks
+gunakan daftar
+gunakan pemindai
+gunakan pengurai
+
+// Memulai sesi terminal interaktif Garudaku REPL
+fungsi mulai_repl(versi: Teks) {
+    tampilkan("================================================================")
+    tampilkan("  GARUDAKU INTERACTIVE REPL (MANDIRI)")
+    tampilkan("  Versi " + versi + " — Bahasa Pemrograman Mandiri Indonesia")
+    tampilkan("  Ketik 'bantuan' untuk bantuan, 'keluar' untuk mengakhiri sesi.")
+    tampilkan("================================================================\n")
+
+    tetapkan aktif = benar
+    selama aktif {
+        coba {
+            tetapkan baris = sistem.tanya("garudaku> ")
+            tetapkan pangkas = teks.pangkas(baris)
+
+            jika teks.panjang(pangkas) == 0 {
+                lanjutkan
+            }
+
+            jika pangkas == "keluar" || pangkas == "exit" || pangkas == "quit" {
+                tampilkan("Sampai jumpa! Sesi Garudaku REPL ditutup.")
+                aktif = salah
+                lanjutkan
+            }
+
+            jika pangkas == "bantuan" || pangkas == "help" {
+                tampilkan("Perintah Tersedia di REPL:")
+                tampilkan("  bantuan, help    Menampilkan panduan ini")
+                tampilkan("  bersihkan, clear Membersihkan tampilan layar terminal")
+                tampilkan("  keluar, exit     Keluar dari sesi interaktif")
+                tampilkan("  <ekspresi>       Evaluasi kode atau ekspresi Garudaku langsung")
+                lanjutkan
+            }
+
+            jika pangkas == "bersihkan" || pangkas == "clear" {
+                tampilkan("\033[H\033[2J")
+                lanjutkan
+            }
+
+            // Pindai dan urai baris masukan
+            tetapkan token_list = pemindai.pindai(pangkas)
+            tetapkan ast_tree = pengurai.urai(token_list)
+
+            tampilkan("=> Diterima (" + daftar.panjang(token_list) + " token, " + daftar.panjang(ast_tree["pernyataan"]) + " pernyataan AST)")
+        } tangkap (galat) {
+            tampilkan("[Kesalahan REPL] " + galat)
+        }
+    }
+}
+

@@ -1,0 +1,8 @@
+// Uji kesalahan semantik dan pemeriksaan tipe
+tetapkan batas: Bilangan = 100
+batas = "Teks tidak valid"
+konstan MAKS = 50
+MAKS = 60
+tampilkan(variabelHilang)
+kembalikan 10
+

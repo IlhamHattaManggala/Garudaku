@@ -1,0 +1,208 @@
+// Generator Intermediate Representation (TAC IR) Garudaku — Generasi 1
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan daftar
+gunakan teks
+
+kelas GeneratorIR {
+    tetapkan instruksi = []
+    tetapkan counter_temp = 0
+    tetapkan counter_label = 0
+
+    bangun() {
+        ini.instruksi = []
+        ini.counter_temp = 0
+        ini.counter_label = 0
+    }
+
+    fungsi temp_baru(): Teks {
+        ini.counter_temp += 1
+        kembalikan "t" + ini.counter_temp
+    }
+
+    fungsi label_baru(): Teks {
+        ini.counter_label += 1
+        kembalikan "L" + ini.counter_label
+    }
+
+    fungsi emit(op: Teks, arg1: Teks, arg2: Teks, hasil: Teks) {
+        ini.instruksi = daftar.tambah(ini.instruksi, {
+            "op": op,
+            "arg1": arg1,
+            "arg2": arg2,
+            "hasil": hasil
+        })
+    }
+
+    fungsi hasilkan_ekspresi(expr: Peta): Teks {
+        tetapkan tipe = expr["tipe_simpul"]
+
+        jika tipe == "LITERAL_BILANGAN" || tipe == "LITERAL_TEKS" || tipe == "LITERAL_LOGIKA" {
+            tetapkan t = ini.temp_baru()
+            ini.emit("ASSIGN", "" + expr["nilai"], "", t)
+            kembalikan t
+        } atau_jika tipe == "PENGENAL" {
+            kembalikan expr["nama"]
+        } atau_jika tipe == "EKSPRESI_BINER" {
+            tetapkan k = ini.hasilkan_ekspresi(expr["kiri"])
+            tetapkan kn = ini.hasilkan_ekspresi(expr["kanan"])
+            tetapkan t = ini.temp_baru()
+            tetapkan op = expr["operator"]
+
+            jika op == "+" { ini.emit("ADD", k, kn, t) }
+            atau_jika op == "-" { ini.emit("SUB", k, kn, t) }
+            atau_jika op == "*" { ini.emit("MUL", k, kn, t) }
+            atau_jika op == "/" { ini.emit("DIV", k, kn, t) }
+            atau_jika op == "%" { ini.emit("MOD", k, kn, t) }
+            atau_jika op == "==" { ini.emit("EQ", k, kn, t) }
+            atau_jika op == "!=" { ini.emit("NE", k, kn, t) }
+            atau_jika op == "<" { ini.emit("LT", k, kn, t) }
+            atau_jika op == "<=" { ini.emit("LE", k, kn, t) }
+            atau_jika op == ">" { ini.emit("GT", k, kn, t) }
+            atau_jika op == ">=" { ini.emit("GE", k, kn, t) }
+            selain { ini.emit("OP_" + op, k, kn, t) }
+
+            kembalikan t
+        } atau_jika tipe == "PANGGILAN_FUNGSI" {
+            tetapkan namaFn = expr["fungsi"]
+            jika namaFn["tipe_simpul"] == "PENGENAL" {
+                namaFn = namaFn["nama"]
+            } selain {
+                namaFn = "anon"
+            }
+
+            tetapkan args = expr["argumen"]
+            tetapkan i = 0
+            selama i < daftar.panjang(args) {
+                tetapkan aTemp = ini.hasilkan_ekspresi(args[i])
+                ini.emit("PARAM", aTemp, "", "")
+                i += 1
+            }
+
+            tetapkan t = ini.temp_baru()
+            ini.emit("CALL", "" + namaFn, "" + daftar.panjang(args), t)
+            kembalikan t
+        }
+
+        kembalikan "0"
+    }
+
+    fungsi hasilkan_pernyataan(st: Peta) {
+        tetapkan tipe = st["tipe_simpul"]
+
+        jika tipe == "DEKLARASI_VARIABEL" {
+            tetapkan nama = st["nama"]
+            tetapkan t = ini.hasilkan_ekspresi(st["nilai"])
+            ini.emit("ASSIGN", t, "", nama)
+        } atau_jika tipe == "PERNYATAAN_KEMBALIKAN" {
+            jika st["nilai"]["tipe_simpul"] != "KOSONG" {
+                tetapkan t = ini.hasilkan_ekspresi(st["nilai"])
+                ini.emit("RETURN", t, "", "")
+            } selain {
+                ini.emit("RETURN", "", "", "")
+            }
+        } atau_jika tipe == "PERNYATAAN_JIKA" {
+            tetapkan condTemp = ini.hasilkan_ekspresi(st["kondisi"])
+            tetapkan labelElse = ini.label_baru()
+            tetapkan labelEnd = ini.label_baru()
+
+            ini.emit("JUMP_IF_FALSE", condTemp, labelElse, "")
+
+            tetapkan badan = st["badan"]
+            tetapkan i = 0
+            selama i < daftar.panjang(badan) {
+                ini.hasilkan_pernyataan(badan[i])
+                i += 1
+            }
+            ini.emit("JUMP", labelEnd, "", "")
+            ini.emit("LABEL", labelElse, "", "")
+
+            tetapkan cabang = st["selain"]
+            tetapkan j = 0
+            selama j < daftar.panjang(cabang) {
+                jika cabang[j]["tipe_simpul"] == "BLOK_SELAIN" {
+                    tetapkan bd = cabang[j]["badan"]
+                    tetapkan k = 0
+                    selama k < daftar.panjang(bd) {
+                        ini.hasilkan_pernyataan(bd[k])
+                        k += 1
+                    }
+                }
+                j += 1
+            }
+
+            ini.emit("LABEL", labelEnd, "", "")
+        } atau_jika tipe == "PERNYATAAN_SELAMA" {
+            tetapkan labelLoop = ini.label_baru()
+            tetapkan labelEnd = ini.label_baru()
+
+            ini.emit("LABEL", labelLoop, "", "")
+            tetapkan condTemp = ini.hasilkan_ekspresi(st["kondisi"])
+            ini.emit("JUMP_IF_FALSE", condTemp, labelEnd, "")
+
+            tetapkan badan = st["badan"]
+            tetapkan i = 0
+            selama i < daftar.panjang(badan) {
+                ini.hasilkan_pernyataan(badan[i])
+                i += 1
+            }
+            ini.emit("JUMP", labelLoop, "", "")
+            ini.emit("LABEL", labelEnd, "", "")
+        } selain {
+            ini.hasilkan_ekspresi(st)
+        }
+    }
+
+    fungsi hasilkan_ir(ast: Peta): Daftar {
+        ini.instruksi = []
+        tetapkan daftar_st = ast["pernyataan"]
+        tetapkan i = 0
+        selama i < daftar.panjang(daftar_st) {
+            ini.hasilkan_pernyataan(daftar_st[i])
+            i += 1
+        }
+        kembalikan ini.instruksi
+    }
+
+    fungsi cetak_ir(daftar_instruksi: Daftar): Teks {
+        tetapkan hasil = ""
+        tetapkan i = 0
+        tetapkan n = daftar.panjang(daftar_instruksi)
+        selama i < n {
+            tetapkan ins = daftar_instruksi[i]
+            tetapkan op = ins["op"]
+            jika op == "LABEL" {
+                hasil = hasil + ins["arg1"] + ":\n"
+            } atau_jika op == "ASSIGN" {
+                hasil = hasil + "    " + ins["hasil"] + " = " + ins["arg1"] + "\n"
+            } atau_jika op == "ADD" || op == "SUB" || op == "MUL" || op == "DIV" || op == "MOD" || op == "EQ" || op == "LT" || op == "GT" {
+                hasil = hasil + "    " + ins["hasil"] + " = " + ins["arg1"] + " " + op + " " + ins["arg2"] + "\n"
+            } atau_jika op == "JUMP" {
+                hasil = hasil + "    GOTO " + ins["arg1"] + "\n"
+            } atau_jika op == "JUMP_IF_FALSE" {
+                hasil = hasil + "    IF_FALSE " + ins["arg1"] + " GOTO " + ins["arg2"] + "\n"
+            } atau_jika op == "PARAM" {
+                hasil = hasil + "    PARAM " + ins["arg1"] + "\n"
+            } atau_jika op == "CALL" {
+                hasil = hasil + "    " + ins["hasil"] + " = CALL " + ins["arg1"] + ", " + ins["arg2"] + "\n"
+            } atau_jika op == "RETURN" {
+                hasil = hasil + "    RETURN " + ins["arg1"] + "\n"
+            } selain {
+                hasil = hasil + "    " + op + " " + ins["arg1"] + ", " + ins["arg2"] + " -> " + ins["hasil"] + "\n"
+            }
+            i += 1
+        }
+        kembalikan hasil
+    }
+}
+
+fungsi bangun_ir(ast: Peta): Daftar {
+    tetapkan gen = GeneratorIR()
+    kembalikan gen.hasilkan_ir(ast)
+}
+
+fungsi format_ir(daftar_instruksi: Daftar): Teks {
+    tetapkan gen = GeneratorIR()
+    kembalikan gen.cetak_ir(daftar_instruksi)
+}
+

@@ -1,0 +1,117 @@
+// Pengujian Unit Framework Web Nusantara Murni Garudaku
+
+gunakan nusantara
+gunakan teks
+gunakan daftar
+gunakan peta
+gunakan json
+
+tetapkan app = nusantara.buat()
+
+// 1. Daftarkan Rute Beranda
+app.dapatkan("/", fungsi(req, res) {
+    res.kirim_teks("Selamat Datang di Nusantara Web Framework!", 200)
+})
+
+// 2. Daftarkan Rute REST API
+app.dapatkan("/api/produk", fungsi(req, res) {
+    res.kirim_json([
+        {"id": 1, "nama": "Kopi Garudaku"},
+        {"id": 2, "nama": "Teh Nusantara"}
+    ], 200)
+})
+
+// 3. Daftarkan Rute Parameter Dinamis
+app.dapatkan("/produk/:id", fungsi(req, res) {
+    tetapkan id = req.parameter("id")
+    res.kirim_json({
+        "id": id,
+        "status": "Ditemukan"
+    }, 200)
+})
+
+// 4. Daftarkan Rute Query Parameter
+app.dapatkan("/cari", fungsi(req, res) {
+    tetapkan kata = req.kueri("kata")
+    tetapkan hal = req.kueri("hal")
+    res.kirim_json({
+        "kata_kunci": kata,
+        "halaman": hal
+    }, 200)
+})
+
+// 5. Daftarkan Rute POST
+app.kirim("/api/produk", fungsi(req, res) {
+    tetapkan body = req.badan_json()
+    res.kirim_json({
+        "status": "dibuat",
+        "data": body
+    }, 201)
+})
+
+// ==========================================
+// PENEGASAN UNIT TEST
+// ==========================================
+
+// Uji 1: Rute Beranda
+tetapkan res1 = app.tangani_permintaan("/", "GET", "")
+tegaskan(res1["status"] == 200, "Status rute '/' harus 200")
+tegaskan(res1["isi"] == "Selamat Datang di Nusantara Web Framework!", "Isi rute '/' harus sesuai")
+
+// Uji 2: Rute REST API
+tetapkan res2 = app.tangani_permintaan("/api/produk", "GET", "")
+tegaskan(res2["status"] == 200, "Status '/api/produk' harus 200")
+tegaskan(teks.apakah_mengandung(res2["isi"], "Kopi Garudaku"), "Respons harus mengandung 'Kopi Garudaku'")
+
+// Uji 3: Parameter Dinamis /:id
+tetapkan res3 = app.tangani_permintaan("/produk/99", "GET", "")
+tegaskan(res3["status"] == 200, "Status parameter dinamis harus 200")
+tetapkan data3 = json.urai(res3["isi"])
+tegaskan(data3["id"] == "99", "Parameter 'id' harus diekstrak '99'")
+
+// Uji 4: Kueri URL ?kata=indonesia&hal=3
+tetapkan res4 = app.tangani_permintaan("/cari?kata=indonesia&hal=3", "GET", "")
+tegaskan(res4["status"] == 200, "Status kueri harus 200")
+tetapkan data4 = json.urai(res4["isi"])
+tegaskan(data4["kata_kunci"] == "indonesia", "Kueri 'kata' harus 'indonesia'")
+tegaskan(data4["halaman"] == "3", "Kueri 'hal' harus '3'")
+
+// Uji 5: Rute POST dengan JSON Body
+tetapkan payload = json.susun({"nama": "Cokelat Nusantara", "harga": 30000})
+tetapkan res5 = app.tangani_permintaan("/api/produk", "POST", payload)
+tegaskan(res5["status"] == 201, "Status POST harus 201 Created")
+tetapkan data5 = json.urai(res5["isi"])
+tegaskan(data5["status"] == "dibuat", "Status dalam JSON harus 'dibuat'")
+
+// Uji 6: Rute Tidak Ditemukan (404)
+tetapkan res6 = app.tangani_permintaan("/halaman-rahasia-tidak-ada", "GET", "")
+tegaskan(res6["status"] == 404, "Rute tidak dikenal harus mengembalikan 404")
+
+// Uji 7: Middleware CORS
+tetapkan appCors = nusantara.buat()
+appCors.pakai(nusantara.cors({ "asal": "https://garudaku.id" }))
+appCors.dapatkan("/data", fungsi(req, res) {
+    res.kirim_teks("Data Terproteksi", 200)
+})
+
+tetapkan resCorsPreflight = appCors.tangani_permintaan("/data", "OPTIONS", "")
+tegaskan(resCorsPreflight["status"] == 204, "Preflight CORS OPTIONS harus menghasilkan 204")
+tegaskan(resCorsPreflight["header"]["Access-Control-Allow-Origin"] == "https://garudaku.id", "Header CORS origin harus sesuai")
+
+// Uji 8: Middleware Pembatas Laju (Rate Limiter)
+tetapkan appRate = nusantara.buat()
+appRate.pakai(nusantara.pembatas_laju(2))
+appRate.dapatkan("/tes", fungsi(req, res) {
+    res.kirim_teks("OK", 200)
+})
+
+tetapkan r1 = appRate.tangani_permintaan("/tes", "GET", "")
+tegaskan(r1["status"] == 200, "Permintaan ke-1 harus lolos pembatas laju")
+
+tetapkan r2 = appRate.tangani_permintaan("/tes", "GET", "")
+tegaskan(r2["status"] == 200, "Permintaan ke-2 harus lolos pembatas laju")
+
+tetapkan r3 = appRate.tangani_permintaan("/tes", "GET", "")
+tegaskan(r3["status"] == 429, "Permintaan ke-3 harus dicegat pembatas laju (429)")
+tegaskan(teks.apakah_mengandung(r3["isi"], "Batas laju"), "Pesan harus mengindikasikan batas laju terlampaui")
+

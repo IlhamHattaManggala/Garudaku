@@ -1,0 +1,47 @@
+// ============================================================================
+// Pengujian Unit Fitur Perancah & Scaffolding Mandiri Garudaku
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+gunakan perancah
+
+// 1. Uji Pembuatan Pengendali
+tetapkan suksesPengendali = perancah.buat_pengendali("Barang")
+tegaskan(suksesPengendali, "Pembuatan berkas pengendali Barang harus berhasil")
+tegaskan(berkas.apakah_ada("sumber/pengendali/barang.gku"), "Berkas sumber/pengendali/barang.gku harus ada")
+
+tetapkan isiPengendali = berkas.baca("sumber/pengendali/barang.gku")
+tegaskan(teks.apakah_mengandung(isiPengendali, "kelas PengendaliBarang"), "Isi pengendali harus memuat kelas PengendaliBarang")
+tegaskan(teks.apakah_mengandung(isiPengendali, "fungsi indeks("), "Isi pengendali harus memuat fungsi indeks")
+
+// 2. Uji Pembuatan Model
+tetapkan suksesModel = perancah.buat_model("Barang")
+tegaskan(suksesModel, "Pembuatan berkas model Barang harus berhasil")
+tegaskan(berkas.apakah_ada("sumber/model/barang.gku"), "Berkas sumber/model/barang.gku harus ada")
+
+tetapkan isiModel = berkas.baca("sumber/model/barang.gku")
+tegaskan(teks.apakah_mengandung(isiModel, "kelas Barang"), "Isi model harus memuat kelas Barang")
+tegaskan(teks.apakah_mengandung(isiModel, "fungsi ke_peta()"), "Isi model harus memuat fungsi ke_peta")
+
+// 3. Uji Pembuatan Middleware
+tetapkan suksesMw = perancah.buat_middleware("Pelindung")
+tegaskan(suksesMw, "Pembuatan middleware Pelindung harus berhasil")
+tegaskan(berkas.apakah_ada("sumber/middleware/pelindung.gku"), "Berkas sumber/middleware/pelindung.gku harus ada")
+
+tetapkan isiMw = berkas.baca("sumber/middleware/pelindung.gku")
+tegaskan(teks.apakah_mengandung(isiMw, "fungsi pelindung()"), "Isi middleware harus memuat fungsi pelindung")
+
+// 4. Uji Pembuatan Migrasi
+tetapkan suksesMig = perancah.buat_migrasi("buat_tabel_barang")
+tegaskan(suksesMig, "Pembuatan berkas migrasi buat_tabel_barang harus berhasil")
+
+// Bersihkan berkas hasil uji
+berkas.hapus("sumber/pengendali/barang.gku")
+berkas.hapus("sumber/model/barang.gku")
+berkas.hapus("sumber/middleware/pelindung.gku")
+
+tampilkan("Pengujian seluruh modul perancah (scaffolding) berhasil 100%!")
+

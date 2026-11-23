@@ -1,0 +1,81 @@
+// Pustaka Standar Murni Garudaku — Matematika Lanjutan & Statistik
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan matematika
+gunakan daftar
+
+// Faktorial rekursif: n!
+fungsi faktorial(n: Bilangan): Bilangan {
+    jika n <= 1 {
+        kembalikan 1
+    }
+    kembalikan n * faktorial(n - 1)
+}
+
+// Faktor Persekutuan Terbesar (FPB / GCD)
+fungsi fpb(a: Bilangan, b: Bilangan): Bilangan {
+    selama b != 0 {
+        tetapkan sisa = a % b
+        a = b
+        b = sisa
+    }
+    kembalikan a
+}
+
+// Kelipatan Persekutuan Terkecil (KPK / LCM)
+fungsi kpk(a: Bilangan, b: Bilangan): Bilangan {
+    jika a == 0 || b == 0 {
+        kembalikan 0
+    }
+    kembalikan (a * b) / fpb(a, b)
+}
+
+// Deret Fibonacci ke-n
+fungsi fibonacci(n: Bilangan): Bilangan {
+    jika n <= 0 {
+        kembalikan 0
+    }
+    jika n == 1 {
+        kembalikan 1
+    }
+    tetapkan a = 0
+    tetapkan b = 1
+    tetapkan i = 2
+    selama i <= n {
+        tetapkan c = a + b
+        a = b
+        b = c
+        i += 1
+    }
+    kembalikan b
+}
+
+// Statistik: Rata-Rata (Mean)
+fungsi rata_rata(data: Daftar): Desimal {
+    tetapkan p = daftar.panjang(data)
+    jika p == 0 {
+        kembalikan 0.0
+    }
+    tetapkan total = 0.0
+    tetapkan i = 0
+    selama i < p {
+        total = total + data[i]
+        i += 1
+    }
+    kembalikan total / p
+}
+
+// Statistik: Nilai Tengah (Median)
+fungsi median(data: Daftar): Desimal {
+    tetapkan p = daftar.panjang(data)
+    jika p == 0 {
+        kembalikan 0.0
+    }
+    tetapkan terurut = daftar.urutkan(data)
+    tetapkan tengah = p / 2
+    jika p % 2 == 1 {
+        kembalikan terurut[tengah]
+    }
+    kembalikan (terurut[tengah - 1] + terurut[tengah]) / 2.0
+}
+

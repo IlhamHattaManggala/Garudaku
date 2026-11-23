@@ -1,0 +1,6 @@
+// Uji kesalahan sintaks parser
+tetapkan x 10
+jika {
+    tampilkan("tidak valid")
+}
+

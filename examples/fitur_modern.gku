@@ -1,0 +1,63 @@
+// Contoh Fitur Bahasa Modern Garudaku
+// Menampilkan Penanganan Galat, Interpolasi Teks, Peta/Daftar, Kriptografi, dan Konkurensi
+
+gunakan teks
+gunakan daftar
+gunakan peta
+gunakan kripto
+gunakan waktu
+
+tampilkan("=== PROGRAM DEMO FITUR MODERN GARUDAKU ===")
+
+// 1. Interpolasi Teks dan Koleksi Data
+tetapkan pengguna = {
+    "nama": "Kartini",
+    "kota": "Jepara",
+    "peran": "Inovator"
+}
+
+tetapkan hobi = ["Membaca", "Menulis", "Mendidik"]
+tampilkan("Profil Pengguna: {pengguna[\"nama\"]} dari {pengguna[\"kota\"]}")
+tampilkan("Peran: {pengguna[\"peran\"]}")
+tampilkan("Hobi pertama: {daftar.ambil(hobi, 0)}, Total hobi: {daftar.panjang(hobi)}")
+
+// 2. Kriptografi & Keamanan
+tetapkan rahasia = "Garudaku2026!#"
+tetapkan sha = kripto.sha256(rahasia)
+tetapkan sesi_id = kripto.uuid()
+tetapkan token_akses = kripto.acak_teks(16)
+
+tampilkan("\n--- Keamanan & Kriptografi ---")
+tampilkan("SHA-256 kata sandi: {sha}")
+tampilkan("UUID Sesi          : {sesi_id}")
+tampilkan("Token Akses Acak   : {token_akses}")
+
+// 3. Konkurensi Ringan Mandiri (jalankan)
+fungsi proses_latar(nama_tugas: Teks) {
+    tampilkan("  [Latar] Memulai tugas '{nama_tugas}'...")
+    waktu.tunggu(20)
+    tampilkan("  [Latar] Selesai tugas '{nama_tugas}'!")
+}
+
+tampilkan("\n--- Eksekusi Konkurensi Mandiri ---")
+jalankan proses_latar("Sinkronisasi Basis Data")
+jalankan proses_latar("Pengiriman Email Notifikasi")
+
+// 4. Penanganan Kesalahan Terstruktur (coba-tangkap-akhirnya)
+tampilkan("\n--- Penanganan Galat Terstruktur ---")
+coba {
+    tampilkan("Melakukan pembagian sensitif...")
+    tetapkan pembagi = 0
+    jika pembagi == 0 {
+        lempar "Pembagian dengan nol tidak diizinkan dalam sistem keuangan!"
+    }
+} tangkap (err) {
+    tampilkan("Tertangkap galat: {err}")
+} akhirnya {
+    tampilkan("Pembersihan sumber daya selesai dilakukan.")
+}
+
+// Tunggu tugas latar selesai
+waktu.tunggu(50)
+tampilkan("\n=== DEMO SELESAI DENGAN SUKSES! ===")
+

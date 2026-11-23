@@ -1,0 +1,68 @@
+// Pengujian Unit Pohon Biner Pencarian & Graf Murni Garudaku
+
+gunakan pohon_graf
+gunakan daftar
+
+// ==========================================
+// 1. PENGUJIAN POHON BINER PENCARIAN (BST)
+// ==========================================
+tetapkan bst = pohon_graf.PohonBinerPencarian()
+bst.sisip(50)
+bst.sisip(30)
+bst.sisip(70)
+bst.sisip(20)
+bst.sisip(40)
+bst.sisip(60)
+bst.sisip(80)
+
+// Pencarian
+tegaskan(bst.cari(50) == benar, "50 harus ditemukan dalam BST")
+tegaskan(bst.cari(20) == benar, "20 harus ditemukan dalam BST")
+tegaskan(bst.cari(80) == benar, "80 harus ditemukan dalam BST")
+tegaskan(bst.cari(99) == salah, "99 tidak boleh ditemukan dalam BST")
+tegaskan(bst.cari(10) == salah, "10 tidak boleh ditemukan dalam BST")
+
+// Nilai Ekstrem
+tegaskan(bst.minimum() == 20, "Nilai minimum BST harus 20")
+tegaskan(bst.maksimum() == 80, "Nilai maksimum BST harus 80")
+
+// Penelusuran In-Order (Harus terurut: 20, 30, 40, 50, 60, 70, 80)
+tetapkan inord = bst.inorder()
+tegaskan(daftar.panjang(inord) == 7, "Panjang inorder harus 7 elemen")
+tegaskan(inord[0] == 20, "Elemen ke-0 inorder harus 20")
+tegaskan(inord[1] == 30, "Elemen ke-1 inorder harus 30")
+tegaskan(inord[2] == 40, "Elemen ke-2 inorder harus 40")
+tegaskan(inord[3] == 50, "Elemen ke-3 inorder harus 50")
+tegaskan(inord[4] == 60, "Elemen ke-4 inorder harus 60")
+tegaskan(inord[5] == 70, "Elemen ke-5 inorder harus 70")
+tegaskan(inord[6] == 80, "Elemen ke-6 inorder harus 80")
+
+// ==========================================
+// 2. PENGUJIAN GRAF (GRAPH ADJACENCY LIST)
+// ==========================================
+tetapkan g = pohon_graf.Graf()
+// Jaringan kota: Jakarta - Bandung - Surabaya, Yogyakarta - Solo
+g.tambah_sisi("Jakarta", "Bandung", benar)
+g.tambah_sisi("Bandung", "Surabaya", benar)
+g.tambah_sisi("Yogyakarta", "Solo", benar)
+
+// Uji Tetangga
+tetapkan tetBandung = g.tetangga("Bandung")
+tegaskan(daftar.panjang(tetBandung) == 2, "Bandung harus memiliki 2 tetangga (Jakarta dan Surabaya)")
+
+// Uji Keterhubungan (Konektivitas)
+tegaskan(g.apakah_terhubung("Jakarta", "Surabaya") == benar, "Jakarta dan Surabaya harus terhubung melalui Bandung")
+tegaskan(g.apakah_terhubung("Surabaya", "Jakarta") == benar, "Surabaya dan Jakarta harus terhubung dua arah")
+tegaskan(g.apakah_terhubung("Jakarta", "Yogyakarta") == salah, "Jakarta dan Yogyakarta tidak terhubung")
+
+// Uji BFS (Breadth-First Search)
+tetapkan bfsList = g.bfs("Jakarta")
+tegaskan(daftar.panjang(bfsList) == 3, "BFS dari Jakarta harus menjangkau 3 kota")
+tegaskan(bfsList[0] == "Jakarta", "Simpul pertama BFS harus Jakarta")
+
+// Uji DFS (Depth-First Search)
+tetapkan dfsList = g.dfs("Yogyakarta")
+tegaskan(daftar.panjang(dfsList) == 2, "DFS dari Yogyakarta harus menjangkau 2 kota")
+tegaskan(dfsList[0] == "Yogyakarta", "Simpul pertama DFS harus Yogyakarta")
+tegaskan(dfsList[1] == "Solo", "Simpul kedua DFS harus Solo")
+

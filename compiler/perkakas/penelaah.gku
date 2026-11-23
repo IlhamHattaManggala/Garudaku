@@ -1,0 +1,49 @@
+// Penelaah Kualitas Kode (Linter) Garudaku — Generasi 1
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+
+fungsi telaah_berkas(jalur: Teks): Daftar {
+    tetapkan temuan = []
+    jika !berkas.apakah_ada(jalur) {
+        kembalikan [ "Kesalahan: Berkas tidak ditemukan: " + jalur ]
+    }
+
+    tetapkan kode = berkas.baca(jalur)
+    tetapkan baris_list = teks.pisah(kode, "\n")
+    tetapkan n = daftar.panjang(baris_list)
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan noBaris = i + 1
+        tetapkan b = baris_list[i]
+        tetapkan bTrim = teks.pangkas(b)
+
+        // 1. Periksa blok kosong {}
+        jika teks.apakah_mengandung(bTrim, "{}") || teks.apakah_mengandung(bTrim, "{ }") {
+            temuan = daftar.tambah(temuan, "[Peringatan] Baris " + noBaris + ": Ditemukan blok kode kosong.")
+        }
+
+        // 2. Periksa baris terlalu panjang (> 120 karakter)
+        jika teks.panjang(b) > 120 {
+            temuan = daftar.tambah(temuan, "[Informasi] Baris " + noBaris + ": Panjang baris melebihi 120 karakter.")
+        }
+
+        // 3. Periksa kata kunci typo umum (misal: 'var' atau 'let' bukan 'tetapkan')
+        jika teks.apakah_diawali(bTrim, "var ") || teks.apakah_diawali(bTrim, "let ") || teks.apakah_diawali(bTrim, "const ") {
+            temuan = daftar.tambah(temuan, "[Peringatan] Baris " + noBaris + ": Gunakan kata kunci bahasa Indonesia 'tetapkan' atau 'konstan'.")
+        }
+
+        // 4. Periksa 'print' bukan 'tampilkan'
+        jika teks.apakah_diawali(bTrim, "print(") || teks.apakah_diawali(bTrim, "println(") {
+            temuan = daftar.tambah(temuan, "[Peringatan] Baris " + noBaris + ": Gunakan fungsi bawaan resmi 'tampilkan()'.")
+        }
+
+        i += 1
+    }
+
+    kembalikan temuan
+}
+

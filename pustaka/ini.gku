@@ -1,0 +1,104 @@
+// ============================================================================
+// PUSTAKA STANDAR MURNI GARUDAKU: PENGURAI BERKAS KONFIGURASI (.INI)
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+gunakan peta
+
+// Mengurai teks format INI menjadi Peta bersarang: hasil[seksi][kunci] = nilai
+fungsi urai(konten: Teks): Peta {
+    tetapkan baris_list = teks.pisahkan(konten, "\n")
+    tetapkan n = daftar.panjang(baris_list)
+    tetapkan hasil = {}
+    tetapkan seksi_aktif = "umum"
+    hasil[seksi_aktif] = {}
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan b = teks.pangkas(baris_list[i])
+
+        // Abaikan baris kosong atau komentar (diawali ';' atau '#')
+        jika teks.panjang(b) == 0 || teks.awalan(b, ";") || teks.awalan(b, "#") {
+            i += 1
+            lanjutkan
+        }
+
+        // Deteksi Header Seksi: [nama_seksi]
+        jika teks.awalan(b, "[") && teks.akhiran(b, "]") {
+            seksi_aktif = teks.pangkas(teks.potong(b, 1, teks.panjang(b) - 1))
+            jika !peta.apakah_ada(hasil, seksi_aktif) {
+                hasil[seksi_aktif] = {}
+            }
+            i += 1
+            lanjutkan
+        }
+
+        // Deteksi Pasangan Kunci = Nilai
+        tetapkan samaDengan = teks.indeks(b, "=")
+        jika samaDengan > 0 {
+            tetapkan kunci = teks.pangkas(teks.potong(b, 0, samaDengan))
+            tetapkan nilai = teks.pangkas(teks.potong(b, samaDengan + 1, teks.panjang(b)))
+
+            // Lepaskan tanda kutip jika ada
+            tetapkan pNilai = teks.panjang(nilai)
+            jika pNilai >= 2 && teks.awalan(nilai, "\"") && teks.akhiran(nilai, "\"") {
+                nilai = teks.potong(nilai, 1, pNilai - 1)
+            }
+
+            tetapkan seksiPeta = hasil[seksi_aktif]
+            seksiPeta[kunci] = nilai
+            hasil[seksi_aktif] = seksiPeta
+        }
+        i += 1
+    }
+
+    kembalikan hasil
+}
+
+// Menyusun kembali Peta konfigurasi menjadi teks format INI standar
+fungsi susun(data: Peta): Teks {
+    tetapkan seksi_list = peta.kunci(data)
+    tetapkan nSeksi = daftar.panjang(seksi_list)
+    tetapkan hasil = "; Berkas Konfigurasi INI Garudaku\n\n"
+    tetapkan i = 0
+
+    selama i < nSeksi {
+        tetapkan s = seksi_list[i]
+        hasil = hasil + "[" + s + "]\n"
+
+        tetapkan entriPeta = data[s]
+        tetapkan kunci_list = peta.kunci(entriPeta)
+        tetapkan nKunci = daftar.panjang(kunci_list)
+        tetapkan j = 0
+
+        selama j < nKunci {
+            tetapkan k = kunci_list[j]
+            tetapkan v = "" + entriPeta[k]
+            hasil = hasil + k + " = " + v + "\n"
+            j += 1
+        }
+        hasil = hasil + "\n"
+        i += 1
+    }
+
+    kembalikan hasil
+}
+
+// Membaca dan mengurai berkas .ini langsung dari jalur berkas
+fungsi baca_berkas(jalur: Teks): Peta {
+    jika !berkas.apakah_ada(jalur) {
+        kembalikan {}
+    }
+    tetapkan konten = berkas.baca(jalur)
+    kembalikan urai(konten)
+}
+
+// Menyimpan Peta konfigurasi ke berkas .ini di disk
+fungsi simpan_berkas(jalur: Teks, data: Peta): Logika {
+    tetapkan konten = susun(data)
+    kembalikan berkas.tulis(jalur, konten)
+}
+

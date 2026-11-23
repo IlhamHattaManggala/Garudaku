@@ -1,0 +1,109 @@
+{
+  "Deklarasi Variabel": {
+    "prefix": "tetapkan",
+    "body": [
+      "tetapkan ${1:nama} = ${2:nilai}"
+    ],
+    "description": "Deklarasi variabel baru di Garudaku"
+  },
+  "Deklarasi Konstanta": {
+    "prefix": "konstan",
+    "body": [
+      "konstan ${1:NAMA} = ${2:nilai}"
+    ],
+    "description": "Deklarasi konstanta di Garudaku"
+  },
+  "Fungsi": {
+    "prefix": "fungsi",
+    "body": [
+      "fungsi ${1:namaFungsi}(${2:parameter}) {",
+      "\t${0:// kode}",
+      "}"
+    ],
+    "description": "Deklarasi fungsi baru di Garudaku"
+  },
+  "Fungsi dengan Tipe Balikan": {
+    "prefix": "fungsi_tipe",
+    "body": [
+      "fungsi ${1:namaFungsi}(${2:parameter}): ${3:Tipe} {",
+      "\t${0:kembalikan nilai}",
+      "}"
+    ],
+    "description": "Deklarasi fungsi dengan tipe balikan"
+  },
+  "Kelas": {
+    "prefix": "kelas",
+    "body": [
+      "kelas ${1:NamaKelas} {",
+      "\tbangun(${2:parameter}) {",
+      "\t\t${3:// inisialisasi}",
+      "\t}",
+      "",
+      "\tfungsi ${4:metode}() {",
+      "\t\t${0:// kode}",
+      "\t}",
+      "}"
+    ],
+    "description": "Deklarasi kelas baru di Garudaku"
+  },
+  "Percabangan Jika": {
+    "prefix": "jika",
+    "body": [
+      "jika ${1:kondisi} {",
+      "\t${0:// kode}",
+      "}"
+    ],
+    "description": "Pernyataan jika"
+  },
+  "Percabangan Jika-Selain": {
+    "prefix": "jika_selain",
+    "body": [
+      "jika ${1:kondisi} {",
+      "\t${2:// kode}",
+      "} selain {",
+      "\t${0:// kode selain}",
+      "}"
+    ],
+    "description": "Pernyataan jika-selain"
+  },
+  "Perulangan Selama": {
+    "prefix": "selama",
+    "body": [
+      "selama ${1:kondisi} {",
+      "\t${0:// kode}",
+      "}"
+    ],
+    "description": "Perulangan selama (while loop)"
+  },
+  "Perulangan Untuk Rentang": {
+    "prefix": "untuk",
+    "body": [
+      "untuk ${1:i} di ${2:1}..${3:10} {",
+      "\t${0:// kode}",
+      "}"
+    ],
+    "description": "Perulangan untuk rentang bilangan"
+  },
+  "Tampilkan": {
+    "prefix": "tampilkan",
+    "body": [
+      "tampilkan(${1:pesan})"
+    ],
+    "description": "Menampilkan pesan ke konsol"
+  },
+  "Tegaskan (Uji)": {
+    "prefix": "tegaskan",
+    "body": [
+      "tegaskan(${1:kondisi}, \"${2:pesan kegagalan}\")"
+    ],
+    "description": "Penegasan (assertion) untuk unit test"
+  },
+  "Gunakan Modul": {
+    "prefix": "gunakan",
+    "body": [
+      "gunakan ${1:modul}"
+    ],
+    "description": "Mengimpor modul pustaka standar"
+  }
+}
+

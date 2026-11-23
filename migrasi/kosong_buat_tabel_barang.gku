@@ -1,0 +1,12 @@
+// Berkas Migrasi Skema Basis Data: buat_tabel_barang
+gunakan sql
+
+fungsi naik(db) {
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS buat_tabel_barang (id, dibuat_pada)")
+    tampilkan("  [MIGRASI NAIK] Tabel buat_tabel_barang berhasil dibuat.")
+}
+
+fungsi turun(db) {
+    sql.eksekusi(db, "DROP TABLE IF EXISTS buat_tabel_barang")
+    tampilkan("  [MIGRASI TURUN] Tabel buat_tabel_barang berhasil dihapus.")
+}

@@ -1,0 +1,118 @@
+// Pustaka Standar Murni Garudaku — Manajemen Waktu & Kalender Lanjutan
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan waktu
+gunakan teks
+gunakan daftar
+
+// Kelas Pewaktu Presisi (Stopwatch)
+kelas Pewaktu {
+    fungsi inisialisasi() {
+        ini.waktu_mulai = 0
+        ini.waktu_selesai = 0
+        ini.berjalan = salah
+    }
+
+    fungsi mulai() {
+        ini.waktu_mulai = waktu.sekarang_mili()
+        ini.waktu_selesai = 0
+        ini.berjalan = benar
+    }
+
+    fungsi henti(): Bilangan {
+        jika ini.berjalan {
+            ini.waktu_selesai = waktu.sekarang_mili()
+            ini.berjalan = salah
+        }
+        kembalikan ini.durasi_ms()
+    }
+
+    fungsi durasi_ms(): Bilangan {
+        jika ini.berjalan {
+            kembalikan waktu.sekarang_mili() - ini.waktu_mulai
+        }
+        kembalikan ini.waktu_selesai - ini.waktu_mulai
+    }
+
+    fungsi format_durasi(): Teks {
+        tetapkan ms = ini.durasi_ms()
+        jika ms < 1000 {
+            kembalikan "" + ms + "ms"
+        }
+        tetapkan total_detik = ms / 1000
+        tetapkan sisa_ms = ms % 1000
+        jika total_detik < 60 {
+            kembalikan "" + total_detik + "." + (sisa_ms / 100) + "s"
+        }
+        tetapkan menit = total_detik / 60
+        tetapkan detik = total_detik % 60
+        kembalikan "" + menit + "m " + detik + "s"
+    }
+}
+
+// Mengembalikan nama hari dalam Bahasa Indonesia (0: Minggu .. 6: Sabtu)
+fungsi nama_hari(indeks: Bilangan): Teks {
+    tetapkan daftar_hari = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
+    jika indeks >= 0 && indeks < 7 {
+        kembalikan daftar_hari[indeks]
+    }
+    kembalikan "Tidak Diketahui"
+}
+
+// Mengembalikan nama bulan dalam Bahasa Indonesia (1: Januari .. 12: Desember)
+fungsi nama_bulan(indeks: Bilangan): Teks {
+    tetapkan daftar_bulan = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ]
+    jika indeks >= 1 && indeks <= 12 {
+        kembalikan daftar_bulan[indeks - 1]
+    }
+    kembalikan "Tidak Diketahui"
+}
+
+// Memeriksa apakah suatu tahun merupakan tahun kabisat (Leap Year)
+fungsi apakah_kabisat(tahun: Bilangan): Logika {
+    jika (tahun % 4 == 0 && tahun % 100 != 0) || (tahun % 400 == 0) {
+        kembalikan benar
+    }
+    kembalikan salah
+}
+
+// Mengembalikan jumlah hari dalam satu bulan pada tahun tertentu
+fungsi jumlah_hari_bulan(tahun: Bilangan, bulan: Bilangan): Bilangan {
+    jika bulan == 2 {
+        jika apakah_kabisat(tahun) {
+            kembalikan 29
+        }
+        kembalikan 28
+    }
+    jika bulan == 4 || bulan == 6 || bulan == 9 || bulan == 11 {
+        kembalikan 30
+    }
+    kembalikan 31
+}
+
+// Memformat tanggal ke dalam format standar Bahasa Indonesia (contoh: 18 November 2026)
+fungsi format_tanggal_indonesia(tahun: Bilangan, bulan: Bilangan, hari: Bilangan): Teks {
+    tetapkan bStr = nama_bulan(bulan)
+    kembalikan "" + hari + " " + bStr + " " + tahun
+}
+
+// Memformat waktu jam menjadi format HH:MM:SS
+fungsi format_waktu_jam(jam: Bilangan, menit: Bilangan, detik: Bilangan): Teks {
+    tetapkan jStr = "" + jam
+    jika jam < 10 {
+        jStr = "0" + jStr
+    }
+    tetapkan mStr = "" + menit
+    jika menit < 10 {
+        mStr = "0" + mStr
+    }
+    tetapkan dStr = "" + detik
+    jika detik < 10 {
+        dStr = "0" + dStr
+    }
+    kembalikan jStr + ":" + mStr + ":" + dStr
+}
+

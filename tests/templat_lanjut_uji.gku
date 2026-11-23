@@ -1,0 +1,39 @@
+// Pengujian Unit Mesin Templat HTML Tingkat Lanjut Murni Garudaku
+
+gunakan templat_lanjut
+gunakan teks
+gunakan daftar
+gunakan peta
+
+// 1. Interpolasi Variabel Sederhana
+tetapkan tmpl1 = "Halo {{ nama }}, Anda memiliki peran sebagai {{ peran }}!"
+tetapkan ctx1 = { "nama": "Budi", "peran": "Insinyur Garudaku" }
+tetapkan hasil1 = templat_lanjut.render(tmpl1, ctx1)
+tegaskan(hasil1 == "Halo Budi, Anda memiliki peran sebagai Insinyur Garudaku!", "Interpolasi variabel harus berhasil")
+
+// 2. Percabangan jika-selain (Kondisi Benar)
+tetapkan tmpl2 = "{{ jika status_aktif }}<span>Akun Aktif</span>{{ selain }}<span>Akun Nonaktif</span>{{ akhir_jika }}"
+tetapkan ctx2_aktif = { "status_aktif": benar }
+tetapkan hasil2_aktif = templat_lanjut.render(tmpl2, ctx2_aktif)
+tegaskan(hasil2_aktif == "<span>Akun Aktif</span>", "Percabangan kondisi benar harus merender blok jika")
+
+// 3. Percabangan jika-selain (Kondisi Salah)
+tetapkan ctx2_nonaktif = { "status_aktif": salah }
+tetapkan hasil2_nonaktif = templat_lanjut.render(tmpl2, ctx2_nonaktif)
+tegaskan(hasil2_nonaktif == "<span>Akun Nonaktif</span>", "Percabangan kondisi salah harus merender blok selain")
+
+// 4. Perulangan: {{ untuk item di daftar }} ... {{ akhir_untuk }}
+tetapkan tmpl3 = "Daftar: {{ untuk x di buah }}* {{ x }} {{ akhir_untuk }}"
+tetapkan ctx3 = {
+    "buah": ["Apel", "Mangga", "Jeruk"]
+}
+tetapkan hasil3 = templat_lanjut.render(tmpl3, ctx3)
+tegaskan(teks.apakah_mengandung(hasil3, "* Apel "), "Hasil perulangan harus mengandung '* Apel '")
+tegaskan(teks.apakah_mengandung(hasil3, "* Mangga "), "Hasil perulangan harus mengandung '* Mangga '")
+tegaskan(teks.apakah_mengandung(hasil3, "* Jeruk "), "Hasil perulangan harus mengandung '* Jeruk '")
+
+// 5. Kombinasi Perulangan dan Percabangan Bersarang
+tetapkan tmpl4 = "Hasil: {{ jika ada_data }}Ada {{ total }} item{{ selain }}Kosong{{ akhir_jika }}"
+tetapkan ctx4 = { "ada_data": benar, "total": 5 }
+tetapkan hasil4 = templat_lanjut.render(tmpl4, ctx4)
+tegaskan(hasil4 == "Hasil: Ada 5 item", "Kombinasi jika dan interpolasi harus tepat")

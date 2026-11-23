@@ -1,0 +1,57 @@
+// Pengujian Unit Manajer Paket Deterministik & Berkas Pengunci (paket.kunci)
+
+gunakan paket_manajer
+gunakan berkas
+gunakan teks
+gunakan daftar
+gunakan peta
+gunakan json
+
+// Siapkan folder pengujian sementara
+tetapkan folderUji = "dist/uji_paket_kunci"
+jika !berkas.apakah_ada("dist") {
+    berkas.tulis("dist/.abaikan", "")
+}
+
+// 1. Buat Berkas Manifes paket.json
+tetapkan manifesDummy = {
+    "nama": "aplikasi-uji-kunci",
+    "versi": "1.0.0",
+    "penulis": "Pengembang Garudaku",
+    "dependensi": {
+        "modul_a": "0.1.0"
+    }
+}
+berkas.tulis(folderUji + "/paket.json", json.susun(manifesDummy))
+
+// 2. Buat Berkas Dependensi modul_a.gku
+tetapkan kodeModulA = "// Modul A Asli\nfungsi salam() { kembalikan \"Halo dari Modul A\" }\n"
+berkas.tulis(folderUji + "/modul_a.gku", kodeModulA)
+
+// 3. Uji Pembuatan paket.kunci (Lockfile)
+tetapkan hasilKunci = paket_manajer.kunci_proyek(folderUji)
+tegaskan(peta.apakah_ada(hasilKunci, "dependensi"), "Hasil penguncian harus memiliki field 'dependensi'")
+tegaskan(berkas.apakah_ada(folderUji + "/paket.kunci"), "Berkas 'paket.kunci' harus berhasil ditulis ke disk")
+
+// 4. Uji Verifikasi Integritas SHA-256 (Kondisi Valid)
+tetapkan hasilVerifikasi = paket_manajer.verifikasi_integritas(folderUji)
+tegaskan(hasilVerifikasi["valid"] == benar, "Verifikasi integritas pada berkas asli harus valid")
+tegaskan(hasilVerifikasi["total_diverifikasi"] == 1, "Harus memverifikasi 1 dependensi")
+tegaskan(daftar.panjang(hasilVerifikasi["galat"]) == 0, "Tidak boleh ada galat integritas pada berkas asli")
+
+// 5. Uji Deteksi Modifikasi Ilegal (Tampering Detection)
+// Modifikasi berkas modul_a.gku secara ilegal
+tetapkan kodeModulATampered = kodeModulA + "// Kode berbahaya disisipkan!\n"
+berkas.tulis(folderUji + "/modul_a.gku", kodeModulATampered)
+
+tetapkan hasilVerifikasiRusak = paket_manajer.verifikasi_integritas(folderUji)
+tegaskan(hasilVerifikasiRusak["valid"] == salah, "Verifikasi integritas harus gagal saat berkas dimodifikasi")
+tegaskan(daftar.panjang(hasilVerifikasiRusak["galat"]) > 0, "Harus mencatat galat kerusakan hash integritas")
+tegaskan(teks.apakah_mengandung(hasilVerifikasiRusak["galat"][0], "Integritas dependensi"), "Pesan galat harus menyatakan integritas rusak")
+
+// 6. Bersihkan Berkas Uji Sementara
+berkas.hapus(folderUji + "/modul_a.gku")
+berkas.hapus(folderUji + "/paket.json")
+berkas.hapus(folderUji + "/paket.kunci")
+berkas.hapus(folderUji)
+

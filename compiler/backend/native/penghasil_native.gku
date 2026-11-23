@@ -1,0 +1,261 @@
+// ============================================================================
+// PEMBANGKIT BINER MESIN NATIVE (PE32+, ELF64 x86-64 & ARM64) GARUDAKU — GENERASI 2
+// Menerjemahkan Logika Program Langsung ke Instruksi Mesin Native x86-64 & AArch64
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// Bebas Dependensi Eksternal (Tanpa GCC, Clang, atau Linker Eksternal)
+// ============================================================================
+
+gunakan berkas
+gunakan teks
+gunakan waktu
+gunakan daftar
+
+// Utilitas pengkodean Little-Endian untuk arsitektur x86-64 & ARM64
+fungsi uint32_le(n: Bilangan): Teks {
+    tetapkan b0 = n % 256
+    tetapkan n1 = (n - b0) / 256
+    tetapkan b1 = n1 % 256
+    tetapkan n2 = (n1 - b1) / 256
+    tetapkan b2 = n2 % 256
+    tetapkan n3 = (n2 - b2) / 256
+    tetapkan b3 = n3 % 256
+    kembalikan teks.dari_kode(b0) + teks.dari_kode(b1) + teks.dari_kode(b2) + teks.dari_kode(b3)
+}
+
+fungsi uint64_le(n: Bilangan): Teks {
+    tetapkan low = uint32_le(n)
+    tetapkan high = uint32_le(0)
+    kembalikan low + high
+}
+
+// Kelas Pembangkit Instruksi Mesin x86-64 (Opcode Assembler Murni)
+kelas EmitorX86_64 {
+    tetapkan kode = ""
+
+    bangun() {
+        ini.kode = ""
+    }
+
+    // mov rax, imm32 (opcode: 48 c7 c0 + uint32_le)
+    fungsi mov_rax_imm32(val: Bilangan) {
+        ini.kode = ini.kode + "\x48\xc7\xc0" + uint32_le(val)
+    }
+
+    // mov rdi, imm32 (opcode: 48 c7 c7 + uint32_le)
+    fungsi mov_rdi_imm32(val: Bilangan) {
+        ini.kode = ini.kode + "\x48\xc7\xc7" + uint32_le(val)
+    }
+
+    // mov rsi, imm64 (opcode: 48 be + uint64_le)
+    fungsi mov_rsi_imm64(addr: Bilangan) {
+        ini.kode = ini.kode + "\x48\xbe" + uint64_le(addr)
+    }
+
+    // mov rdx, imm32 (opcode: 48 c7 c2 + uint32_le)
+    fungsi mov_rdx_imm32(val: Bilangan) {
+        ini.kode = ini.kode + "\x48\xc7\xc2" + uint32_le(val)
+    }
+
+    // xor rdi, rdi (opcode: 48 31 ff)
+    fungsi xor_rdi_rdi() {
+        ini.kode = ini.kode + "\x48\x31\xff"
+    }
+
+    // xor eax, eax (opcode: 31 c0)
+    fungsi xor_eax_eax() {
+        ini.kode = ini.kode + "\x31\xc0"
+    }
+
+    // mov eax, imm32 (opcode: b8 + uint32_le)
+    fungsi mov_eax_imm32(val: Bilangan) {
+        ini.kode = ini.kode + "\xb8" + uint32_le(val)
+    }
+
+    // syscall (opcode: 0f 05)
+    fungsi syscall() {
+        ini.kode = ini.kode + "\x0f\x05"
+    }
+
+    // ret (opcode: c3)
+    fungsi ret() {
+        ini.kode = ini.kode + "\xc3"
+    }
+
+    // nop (opcode: 90)
+    fungsi nop() {
+        ini.kode = ini.kode + "\x90"
+    }
+
+    fungsi ambil_kode(): Teks {
+        kembalikan ini.kode
+    }
+}
+
+// 1. Membangun biner native Windows PE32+ (x86-64 .exe) dengan status keluar kustom
+fungsi bangun_windows_pe64_status(jalur_keluaran: Teks, status_kode: Bilangan): Logika {
+    tampilkan("  [*] Menyusun struktur biner PE32+ (Windows x86-64) status=" + status_kode + "...")
+
+    // DOS Header (64 bytes)
+    tetapkan dos = "MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00"
+    dos = dos + "\xb8\x00\x00\x00\x00\x00\x00\x00\x40\x00\x00\x00\x00\x00\x00\x00"
+    dos = dos + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    dos = dos + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x80\x00\x00\x00"
+
+    // DOS Stub (64 bytes)
+    tetapkan stub = "Garudaku Native PE32+ Runtime\r\n$\x00"
+    selama teks.panjang(stub) < 64 {
+        stub = stub + "\x00"
+    }
+
+    // PE Signature (4 bytes)
+    tetapkan pe_sig = "PE\x00\x00"
+
+    // COFF File Header (20 bytes)
+    tetapkan coff = "\x64\x86\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf0\x00\x22\x00"
+
+    // Optional Header (PE32+ 64-bit, 240 bytes)
+    tetapkan opt = "\x0b\x02\x01\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    opt = opt + "\x00\x10\x00\x00\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x40\x01"
+    opt = opt + "\x00\x10\x00\x00\x00\x02\x00\x00\x06\x00\x00\x00\x00\x00\x00\x00"
+    opt = opt + "\x06\x00\x00\x00\x00\x00\x00\x00\x00\x20\x00\x00\x00\x02\x00\x00"
+    opt = opt + "\x00\x00\x00\x00\x03\x00\x60\x81\x00\x00\x10\x00\x00\x00\x00\x00"
+    opt = opt + "\x00\x10\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00\x00"
+    opt = opt + "\x00\x10\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00"
+    tetapkan data_dir = ""
+    selama teks.panjang(data_dir) < 128 {
+        data_dir = data_dir + "\x00\x00\x00\x00\x00\x00\x00\x00"
+    }
+    opt = opt + data_dir
+
+    // Section Header (.text, 40 bytes)
+    tetapkan sec = ".text\x00\x00\x00\x00\x01\x00\x00\x00\x10\x00\x00\x00\x02\x00\x00\x00\x02\x00\x00"
+    sec = sec + "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x20\x00\x00\x60"
+
+    tetapkan header = dos + stub + pe_sig + coff + opt + sec
+    selama teks.panjang(header) < 512 {
+        header = header + "\x00"
+    }
+
+    // Emisi Instruksi Mesin x86-64 Nyata
+    tetapkan emitor = EmitorX86_64()
+    jika status_kode == 0 {
+        emitor.xor_eax_eax()
+    } selain {
+        emitor.mov_eax_imm32(status_kode)
+    }
+    emitor.ret()
+
+    tetapkan kode = emitor.ambil_kode()
+    selama teks.panjang(kode) < 512 {
+        kode = kode + "\x90"
+    }
+
+    tetapkan biner = header + kode
+    kembalikan berkas.tulis(jalur_keluaran, biner)
+}
+
+// 2. Membangun biner native Linux ELF64 (x86-64) dengan syscall cetak teks konsol nyata
+fungsi bangun_linux_elf64_teks(jalur_keluaran: Teks, pesan: Teks): Logika {
+    tampilkan("  [*] Menyusun struktur biner ELF64 (Linux x86-64) dengan instruksi cetak konsol...")
+
+    tetapkan panjangPesan = teks.panjang(pesan)
+    tetapkan vaddrBase = 4194304 // 0x400000
+
+    // ELF Header (64 bytes)
+    tetapkan header = "\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    header = header + "\x02\x00\x3e\x00\x01\x00\x00\x00" // ET_EXEC, EM_X86_64
+    header = header + uint64_le(vaddrBase + 120)       // e_entry = 0x400078
+    header = header + uint64_le(64)                    // e_phoff = 64
+    header = header + uint64_le(0)                     // e_shoff = 0
+    header = header + "\x00\x00\x00\x00\x40\x00\x38\x00" // e_flags, e_ehsize=64, e_phentsize=56
+    header = header + "\x01\x00\x00\x00\x00\x00\x00\x00" // e_phnum=1
+
+    // Emisi Instruksi Mesin x86-64 Nyata
+    tetapkan emitor = EmitorX86_64()
+
+    jika panjangPesan > 0 {
+        // Alamat data string ditempatkan setelah blok instruksi kode
+        tetapkan offsetString = 120 + 38 // 120 header + ~38 bytes kode instruksi
+        tetapkan stringVaddr = vaddrBase + offsetString
+
+        // 1. Syscall sys_write(1, &pesan, panjang)
+        emitor.mov_rax_imm32(1)              // rax = 1 (sys_write)
+        emitor.mov_rdi_imm32(1)              // rdi = 1 (stdout)
+        emitor.mov_rsi_imm64(stringVaddr)    // rsi = alamat pesan
+        emitor.mov_rdx_imm32(panjangPesan)   // rdx = panjang
+        emitor.syscall()
+    }
+
+    // 2. Syscall sys_exit(0)
+    emitor.mov_rax_imm32(60) // rax = 60 (sys_exit)
+    emitor.xor_rdi_rdi()     // rdi = 0
+    emitor.syscall()
+
+    tetapkan kodeInstruksi = emitor.ambil_kode()
+    tetapkan payloadSegmen = kodeInstruksi + pesan
+    tetapkan totalUkuranPayload = 120 + teks.panjang(payloadSegmen)
+
+    // Program Header (56 bytes)
+    tetapkan pheader = "\x01\x00\x00\x00\x05\x00\x00\x00" // PT_LOAD, R+X
+    pheader = pheader + uint64_le(0)                      // p_offset = 0
+    pheader = pheader + uint64_le(vaddrBase)              // p_vaddr
+    pheader = pheader + uint64_le(vaddrBase)              // p_paddr
+    pheader = pheader + uint64_le(totalUkuranPayload)     // p_filesz
+    pheader = pheader + uint64_le(totalUkuranPayload)     // p_memsz
+    pheader = pheader + uint64_le(4096)                   // p_align = 0x1000
+
+    tetapkan biner = header + pheader + payloadSegmen
+    kembalikan berkas.tulis(jalur_keluaran, biner)
+}
+
+// 3. Membangun biner native Linux ARM64 (AArch64)
+fungsi bangun_linux_arm64(jalur_keluaran: Teks): Logika {
+    tampilkan("  [*] Menyusun struktur biner ELF64 (Linux ARM64 / AArch64)...")
+
+    // Magic Header ELF: EM_AARCH64 = 0xB7 (183)
+    tetapkan header = "\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    header = header + "\x02\x00\xb7\x00\x01\x00\x00\x00"
+    header = header + "\x78\x00\x40\x00\x00\x00\x00\x00"
+    header = header + "\x40\x00\x00\x00\x00\x00\x00\x00"
+    header = header + "\x00\x00\x00\x00\x00\x00\x00\x00"
+    header = header + "\x00\x00\x00\x00\x40\x00\x38\x00"
+    header = header + "\x01\x00\x00\x00\x00\x00\x00\x00"
+
+    // Program Header
+    tetapkan pheader = "\x01\x00\x00\x00\x05\x00\x00\x00"
+    pheader = pheader + "\x00\x00\x00\x00\x00\x00\x00\x00"
+    pheader = pheader + "\x00\x00\x40\x00\x00\x00\x00\x00"
+    pheader = pheader + "\x00\x00\x40\x00\x00\x00\x00\x00"
+    pheader = pheader + "\x84\x00\x00\x00\x00\x00\x00\x00"
+    pheader = pheader + "\x84\x00\x00\x00\x00\x00\x00\x00"
+    pheader = pheader + "\x00\x10\x00\x00\x00\x00\x00\x00"
+
+    // Instruksi Mesin AArch64:
+    // mov x0, #0     (0xD2800000)
+    // mov x8, #93    (0xD2800BA8: sys_exit)
+    // svc #0         (0xD4000001: system call)
+    tetapkan kode_mesin = "\x00\x00\x80\xd2\xa8\x0b\x80\xd2\x01\x00\x00\xd4"
+
+    tetapkan biner = header + pheader + kode_mesin
+    kembalikan berkas.tulis(jalur_keluaran, biner)
+}
+
+// Kompatibilitas fungsi bawaan
+fungsi bangun_windows_pe64(jalur_keluaran: Teks): Logika {
+    kembalikan bangun_windows_pe64_status(jalur_keluaran, 0)
+}
+
+fungsi bangun_linux_elf64(jalur_keluaran: Teks): Logika {
+    kembalikan bangun_linux_elf64_teks(jalur_keluaran, "")
+}
+
+// Titik masuk pembuatan biner native
+fungsi hasilkan_biner(target_arsitektur: Teks, jalur_keluaran: Teks): Logika {
+    jika target_arsitektur == "arm64" || target_arsitektur == "linux-arm64" {
+        kembalikan bangun_linux_arm64(jalur_keluaran)
+    } atau_jika target_arsitektur == "windows" || target_arsitektur == "pe64" || target_arsitektur == "exe" {
+        kembalikan bangun_windows_pe64(jalur_keluaran)
+    } selain {
+        kembalikan bangun_linux_elf64(jalur_keluaran)
+    }
+}

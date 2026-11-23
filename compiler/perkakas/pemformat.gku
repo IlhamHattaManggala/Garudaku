@@ -1,0 +1,64 @@
+// Pemformat Kode Otomatis (Code Formatter) Garudaku — Generasi 1
+// Ditulis 100% menggunakan Bahasa Pemrograman Garudaku (.gku)
+
+gunakan berkas
+gunakan teks
+gunakan daftar
+
+fungsi format_kode(kode: Teks): Teks {
+    tetapkan hasil = ""
+    tetapkan baris_list = teks.pisah(kode, "\n")
+    tetapkan n = daftar.panjang(baris_list)
+    tetapkan indentasi = 0
+    tetapkan i = 0
+
+    selama i < n {
+        tetapkan b = teks.pangkas(baris_list[i])
+
+        // Jika baris kosong
+        jika teks.panjang(b) == 0 {
+            hasil = hasil + "\n"
+            i += 1
+            lanjutkan
+        }
+
+        // Kurangi indentasi jika baris diawali '}'
+        jika teks.apakah_diawali(b, "}") {
+            jika indentasi > 0 {
+                indentasi -= 1
+            }
+        }
+
+        // Buat spasi indentasi (4 spasi per level)
+        tetapkan spasi = ""
+        tetapkan s = 0
+        selama s < indentasi {
+            spasi = spasi + "    "
+            s += 1
+        }
+
+        hasil = hasil + spasi + b + "\n"
+
+        // Tambah indentasi jika baris diakhiri '{'
+        jika teks.apakah_diakhiri(b, "{") {
+            indentasi += 1
+        }
+
+        i += 1
+    }
+
+    kembalikan hasil
+}
+
+fungsi format_berkas(jalur: Teks, tulis_langsung: Logika): Teks {
+    jika !berkas.apakah_ada(jalur) {
+        kembalikan ""
+    }
+    tetapkan kode = berkas.baca(jalur)
+    tetapkan hasil = format_kode(kode)
+    jika tulis_langsung {
+        berkas.tulis(jalur, hasil)
+    }
+    kembalikan hasil
+}
+

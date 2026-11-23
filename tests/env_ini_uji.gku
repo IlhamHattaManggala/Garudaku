@@ -1,0 +1,70 @@
+// Pengujian Unit Pengurai .env dan .ini Murni Garudaku
+
+gunakan env
+gunakan ini
+gunakan berkas
+gunakan teks
+gunakan peta
+
+// ==========================================
+// 1. PENGUJIAN PENGURAI .ENV
+// ==========================================
+tetapkan jalurEnv = "tests/contoh_uji.env"
+tetapkan dataEnv = {
+    "NAMA_APLIKASI": "Garudaku Server",
+    "PORT": "8080",
+    "DEBUG": "benar",
+    "KUNCI_RAHASIA": "garudaku-kunci-2026"
+}
+
+tetapkan simpanSukses = env.simpan(jalurEnv, dataEnv)
+tegaskan(simpanSukses == benar, "Menyimpan berkas .env harus sukses")
+tegaskan(berkas.apakah_ada(jalurEnv) == benar, "Berkas .env harus ada di disk")
+
+tetapkan muatHasil = env.muat(jalurEnv)
+tegaskan(muatHasil["NAMA_APLIKASI"] == "Garudaku Server", "NAMA_APLIKASI harus 'Garudaku Server'")
+tegaskan(muatHasil["PORT"] == "8080", "PORT harus '8080'")
+tegaskan(muatHasil["DEBUG"] == "benar", "DEBUG harus 'benar'")
+tegaskan(muatHasil["KUNCI_RAHASIA"] == "garudaku-kunci-2026", "KUNCI_RAHASIA harus sesuai")
+
+// Fallback ambil bawaan
+tegaskan(env.ambil("PORT", "3000") == "8080", "Ambil PORT harus 8080")
+tegaskan(env.ambil("HOST_TIDAK_ADA", "localhost") == "localhost", "Ambil kunci tidak ada harus kembalikan nilai bawaan")
+
+// Bersihkan berkas uji .env
+berkas.hapus(jalurEnv)
+
+// ==========================================
+// 2. PENGUJIAN PENGURAI .INI
+// ==========================================
+tetapkan jalurIni = "tests/contoh_uji.ini"
+tetapkan dataIni = {
+    "server": {
+        "port": "9000",
+        "host": "0.0.0.0"
+    },
+    "basisdata": {
+        "tipe": "sql",
+        "nama": "garudaku_db"
+    }
+}
+
+tetapkan simpanIniSukses = ini.simpan_berkas(jalurIni, dataIni)
+tegaskan(simpanIniSukses == benar, "Menyimpan berkas .ini harus sukses")
+tegaskan(berkas.apakah_ada(jalurIni) == benar, "Berkas .ini harus ada di disk")
+
+tetapkan bacaIniHasil = ini.baca_berkas(jalurIni)
+tegaskan(peta.apakah_ada(bacaIniHasil, "server"), "Seksi [server] harus ada")
+tegaskan(peta.apakah_ada(bacaIniHasil, "basisdata"), "Seksi [basisdata] harus ada")
+
+tetapkan serverSeksi = bacaIniHasil["server"]
+tegaskan(serverSeksi["port"] == "9000", "Server port harus '9000'")
+tegaskan(serverSeksi["host"] == "0.0.0.0", "Server host harus '0.0.0.0'")
+
+tetapkan dbSeksi = bacaIniHasil["basisdata"]
+tegaskan(dbSeksi["tipe"] == "sql", "Basis data tipe harus 'sql'")
+tegaskan(dbSeksi["nama"] == "garudaku_db", "Basis data nama harus 'garudaku_db'")
+
+// Bersihkan berkas uji .ini
+berkas.hapus(jalurIni)
+

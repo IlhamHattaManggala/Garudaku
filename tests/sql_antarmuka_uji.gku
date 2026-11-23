@@ -1,0 +1,48 @@
+// Pengujian Modul SQL Relasional dan Antarmuka Grafis (GUI)
+
+gunakan sql
+gunakan antarmuka
+gunakan teks
+gunakan daftar
+
+// 1. Pengujian Basis Data SQL Relasional
+tetapkan db = sql.buka(":memori:")
+tegaskan(db > 0, "Handle basis data SQL harus berupa bilangan bulat positif")
+
+tetapkan tblBaru = sql.eksekusi(db, "CREATE TABLE barang (id, nama, harga)")
+tegaskan(tblBaru >= 0, "Eksekusi CREATE TABLE harus berhasil")
+
+tetapkan i1 = sql.eksekusi(db, "INSERT INTO barang (id, nama, harga) VALUES (1, 'Beras Merah', 20000)")
+tegaskan(i1 == 1, "Baris barang 1 harus tersimpan")
+
+tetapkan i2 = sql.eksekusi(db, "INSERT INTO barang (id, nama, harga) VALUES (2, 'Minyak Goreng', 18000)")
+tegaskan(i2 == 1, "Baris barang 2 harus tersimpan")
+
+tetapkan hasil = sql.kueri(db, "SELECT * FROM barang WHERE id = 1")
+tegaskan(daftar.panjang(hasil) == 1, "Hasil kueri WHERE id=1 harus tepat 1 baris")
+
+tetapkan barisSatu = hasil[0]
+tegaskan(barisSatu["nama"] == "Beras Merah", "Nama barang harus 'Beras Merah'")
+tegaskan(barisSatu["harga"] == "20000", "Harga barang harus '20000'")
+
+tetapkan daftarTabel = sql.tabel_daftar(db)
+tegaskan(daftar.panjang(daftarTabel) == 1, "Harus terdapat tepat 1 tabel di database")
+
+tetapkan tutupSukses = sql.tutup(db)
+tegaskan(tutupSukses, "Database SQL harus berhasil ditutup")
+
+// 2. Pengujian Modul Antarmuka Grafis Desktop (GUI)
+tetapkan j = antarmuka.buat_jendela("Uji Jendela Garudaku", 800, 600)
+tegaskan(j["judul"] == "Uji Jendela Garudaku", "Judul jendela harus sesuai")
+tegaskan(j["lebar"] == 800, "Lebar jendela harus 800")
+tegaskan(j["tinggi"] == 600, "Tinggi jendela harus 600")
+
+tetapkan lSukses = j["tambah_label"]("Label Selamat Datang")
+tegaskan(lSukses, "Penambahan label jendela harus berhasil")
+
+tetapkan tSukses = j["tambah_tombol"]("Simpan", fungsi() {
+    kembalikan "Tersimpan"
+})
+tegaskan(tSukses, "Penambahan tombol jendela harus berhasil")
+
+tampilkan("Pengujian SQL & Antarmuka GUI berhasil dengan sukses!")

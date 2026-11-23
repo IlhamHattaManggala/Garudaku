@@ -1,0 +1,57 @@
+// Pengujian Integrasi Ekosistem Pustaka Murni Garudaku
+// Menguji modul uji.gku, csv.gku, validasi.gku, dan http_klien.gku
+
+gunakan uji
+gunakan csv
+gunakan validasi
+gunakan daftar
+
+// Buat suite pengujian menggunakan kerangka kerja uji murni Garudaku
+tetapkan suite = uji.buat_suite("Suite Pengujian Ekosistem Garudaku")
+
+// 1. Kasus Uji: Modul CSV
+suite.tambah("Penguraian dan Penyusunan CSV", fungsi(t) {
+    tetapkan dataAsli = [
+        ["Nama", "Kota", "Pekerjaan"],
+        ["Budi", "Jakarta", "Pengembang"],
+        ["Siti", "Surabaya", "Desainer"]
+    ]
+
+    tetapkan csvTeks = csv.susun(dataAsli, ",")
+    t.tegaskan_mengandung(csvTeks, "Jakarta", "CSV harus mengandung 'Jakarta'")
+
+    tetapkan hasilUrai = csv.urai(csvTeks, ",")
+    t.tegaskan_sama(daftar.panjang(hasilUrai), 3, "Harus menghasilkan tepat 3 baris")
+    t.tegaskan_sama(hasilUrai[1][0], "Budi", "Baris 1 Kolom 0 harus 'Budi'")
+    t.tegaskan_sama(hasilUrai[2][1], "Surabaya", "Baris 2 Kolom 1 harus 'Surabaya'")
+})
+
+// 2. Kasus Uji: Modul Validasi
+suite.tambah("Validasi Format Data", fungsi(t) {
+    // Validasi Email
+    t.tegaskan(validasi.apakah_email("pengembang@garudaku.id"), "Email sah harus diterima")
+    t.tegaskan(!validasi.apakah_email("bukan_email"), "Email tanpa @ dan domain harus ditolak")
+
+    // Validasi URL
+    t.tegaskan(validasi.apakah_url("https://garudaku.id"), "URL https harus sah")
+    t.tegaskan(!validasi.apakah_url("ftp://garudaku.id"), "URL ftp harus ditolak")
+
+    // Validasi Telepon Indonesia
+    t.tegaskan(validasi.apakah_telepon_id("081234567890"), "Nomor 0812... harus sah")
+    t.tegaskan(validasi.apakah_telepon_id("+6281234567890"), "Nomor +62812... harus sah")
+    t.tegaskan(!validasi.apakah_telepon_id("021123456"), "Nomor telepon rumah 021 bukan seluler 08")
+
+    // Validasi NIK
+    t.tegaskan(validasi.apakah_nik("3201012345678901"), "NIK 16 digit angka harus sah")
+    t.tegaskan(!validasi.apakah_nik("32010123456"), "NIK kurang dari 16 digit harus ditolak")
+    t.tegaskan(!validasi.apakah_nik("320101234567890A"), "NIK dengan huruf harus ditolak")
+
+    // Rentang Bilangan
+    t.tegaskan(validasi.rentang(75, 1, 100), "75 harus berada dalam rentang 1..100")
+    t.tegaskan(!validasi.rentang(150, 1, 100), "150 berada di luar rentang 1..100")
+})
+
+// Eksekusi suite uji
+suite.eksekusi()
+
+tampilkan("Pengujian Ekosistem Pustaka Murni Garudaku Sukses!")

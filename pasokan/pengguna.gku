@@ -1,0 +1,14 @@
+// ============================================================================
+// Berkas Pasokan Data Awal: pengguna
+// Ditulis menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan sql
+gunakan waktu
+
+fungsi pasokan(db) {
+    tampilkan("  [PASOKAN DATA] Memasok data: pengguna...")
+    // Contoh eksekusi:
+    // sql.eksekusi(db, "INSERT INTO pengguna (dibuat_pada) VALUES (?)", waktu.tanggal())
+    tampilkan("  [PASOKAN DATA] Pasokan data pengguna selesai.")
+}

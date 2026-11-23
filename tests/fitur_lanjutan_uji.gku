@@ -1,0 +1,90 @@
+// Pengujian Unit: Penanganan Kesalahan (coba-tangkap-akhirnya), Interpolasi String, Modul Kripto, dan Konkurensi (jalankan)
+
+gunakan teks
+gunakan waktu
+gunakan kripto
+
+// ==========================================
+// 1. Pengujian Penanganan Kesalahan (Coba-Tangkap-Akhirnya & Lempar)
+// ==========================================
+tetapkan hasil_coba = ""
+tetapkan jejak_akhirnya = salah
+
+coba {
+    lempar "Galat jaringan disimulasikan"
+} tangkap (err) {
+    hasil_coba = err
+} akhirnya {
+    jejak_akhirnya = benar
+}
+
+tegaskan(hasil_coba == "Galat jaringan disimulasikan", "Pesan galat yang dilempar harus ditangkap dengan benar")
+tegaskan(jejak_akhirnya == benar, "Blok akhirnya harus selalu dieksekusi")
+
+// Coba tanpa galat
+tetapkan status_sukses = "awal"
+coba {
+    status_sukses = "berhasil"
+} tangkap (e) {
+    status_sukses = "gagal"
+}
+
+tegaskan(status_sukses == "berhasil", "Blok coba yang berhasil tidak boleh mengeksekusi tangkap")
+
+// ==========================================
+// 2. Pengujian Interpolasi Teks & Format
+// ==========================================
+tetapkan nama_pengguna = "Siti"
+tetapkan nilai_angka = 95
+tetapkan salam = "Selamat pagi {nama_pengguna}, nilai Anda adalah {nilai_angka}!"
+tegaskan(salam == "Selamat pagi Siti, nilai Anda adalah 95!", "Interpolasi teks otomatis harus menghasilkan nilai yang tepat")
+
+// Escape kurung kurawal
+tetapkan teks_escape = "Format mentah: \{nama_pengguna\}"
+tegaskan(teks_escape == "Format mentah: \{nama_pengguna\}", "Karakter escape \\{ harus menghasilkan kurung kurawal harfiah")
+
+// teks.format
+tetapkan pesan_format = teks.format("Halo \{0\}, selamat datang di \{1\}!", "Budi", "Garudaku")
+tegaskan(pesan_format == "Halo Budi, selamat datang di Garudaku!", "teks.format harus menggantikan placeholder \{0\} dan \{1\}")
+
+// ==========================================
+// 3. Pengujian Modul Kripto
+// ==========================================
+// SHA-256 & SHA-512
+tetapkan sha256_teks = kripto.sha256("Garudaku Mandiri")
+tegaskan(teks.panjang(sha256_teks) == 64, "Hash SHA-256 harus 64 heksadesimal")
+
+tetapkan sha512_teks = kripto.sha512("Garudaku Mandiri")
+tegaskan(teks.panjang(sha512_teks) == 128, "Hash SHA-512 harus 128 heksadesimal")
+
+// MD5
+tetapkan md5_teks = kripto.md5("Garudaku Mandiri")
+tegaskan(teks.panjang(md5_teks) == 32, "Hash MD5 harus 32 heksadesimal")
+
+// Base64 Encode & Decode
+tetapkan b64_hasil = kripto.base64_enkode("Nusantara 2026")
+tetapkan asli_hasil = kripto.base64_dekode(b64_hasil)
+tegaskan(asli_hasil == "Nusantara 2026", "Base64 decode harus mengembalikan teks asli")
+
+// UUID v4
+tetapkan uuid_baru = kripto.uuid()
+tegaskan(teks.panjang(uuid_baru) == 36, "UUID v4 harus berukuran 36 karakter")
+
+// Acak
+tetapkan angka_acak = kripto.acak_angka(5, 15)
+tegaskan(angka_acak >= 5 && angka_acak <= 15, "Angka acak harus dalam rentang [5, 15]")
+
+tetapkan token_acak = kripto.acak_teks(32)
+tegaskan(teks.panjang(token_acak) == 32, "Token acak harus berukuran 32 karakter")
+
+// ==========================================
+// 4. Pengujian Konkurensi Ringan (jalankan)
+// ==========================================
+tetapkan hasil_asinkron = 0
+fungsi operasi_latar() {
+    hasil_asinkron = 42
+}
+
+jalankan operasi_latar()
+waktu.tunggu(50)
+tegaskan(hasil_asinkron == 42, "Konkurensi mandiri 'jalankan' harus mengeksekusi pemanggilan fungsi di latar")
