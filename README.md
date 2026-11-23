@@ -120,6 +120,7 @@ app.dengarkan(8080)
 ## Navigasi Dokumentasi Repositori
 
 - [COMMAND.md](COMMAND.md) — Panduan lengkap dan referensi seluruh perintah CLI Garudaku.
+- [SUPPORT.md](SUPPORT.md) — Saluran bantuan teknis, pusat dukungan, dan pelaporan isu.
 - [SECURITY.md](SECURITY.md) — Kebijakan keamanan, pelaporan celah, dan fitur audit keamanan.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Panduan kontribusi bagi pengembang komunitas.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Pedoman perilaku dan etika komunitas.
