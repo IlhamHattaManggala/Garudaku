@@ -119,22 +119,35 @@ garudaku paket perbarui
 ## 4. Kompilasi & Eksekusi Program
 
 ### `garudaku jalankan <berkas.gku>` / `garudaku run`
-Mengeksekusi program Garudaku secara langsung melalui mesin evaluasi bytecode mandiri berkecepatan tinggi.
+Mengeksekusi program Garudaku secara langsung melalui mesin evaluasi bytecode mandiri berkecepatan tinggi, termasuk mode lintas platform Desktop dan Android.
 
 ```bash
 garudaku jalankan sumber/utama.gku
 garudaku run program.gku
+
+# Jalankan langsung sebagai jendela Desktop native (WebView2)
+garudaku run sumber/utama.gku --desktop
+
+# Build APK dan langsung jalankan di perangkat/emulator Android via ADB
+garudaku run sumber/utama.gku --android
 ```
 
 ### `garudaku build <berkas.gku> [opsi]`
-Mengompilasi berkas Garudaku menjadi berkas biner eksekusi mesin (*native binary executable*) tanpa ketergantungan runtime luar.
+Mengompilasi berkas Garudaku menjadi berkas biner eksekusi mesin (*native binary executable*), bundle Web/PWA, maupun berkas `.apk` Android mandiri.
 
 ```bash
-# Kompilasi native Windows (.exe)
+# Kompilasi native Windows (.exe) atau target Desktop aktif
 garudaku build sumber/utama.gku --target windows -o dist/aplikasi.exe
+garudaku build sumber/utama.gku --target=desktop
 
 # Kompilasi native Linux ELF64 (AArch64 / x86-64)
 garudaku build sumber/utama.gku --target linux -o dist/aplikasi_linux
+
+# Kompilasi Android APK tertanda (otomatis membundel proyek Nusantara & runtime ARM64)
+garudaku build sumber/utama.gku --target=android
+
+# Kompilasi Web / PWA (Wasm + HTML + manifest.json)
+garudaku build sumber/utama.gku --target=web
 
 # Tingkat optimasi kompilasi (-O0, -O1, -O2, -O3)
 garudaku build sumber/utama.gku -O2 -o dist/aplikasi_cepat.exe
@@ -160,11 +173,13 @@ Ketik `keluar` atau tekan `CTRL+C` untuk menutup REPL.
 ## 5. Pengembangan Web & Framework Nusantara
 
 ### `garudaku run` / `garudaku jalankan`
-Menjalankan peladen HTTP Framework Nusantara pada port yang ditentukan (default `8080`).
+Menjalankan peladen HTTP Framework Nusantara pada port yang ditentukan (default `8080`), atau langsung sebagai aplikasi Desktop dan Android dari satu proyek yang sama.
 
 ```bash
 garudaku run
 garudaku jalankan
+garudaku run --desktop
+garudaku run --android
 ```
 
 ### `garudaku pantau` / `garudaku run --pantau`
