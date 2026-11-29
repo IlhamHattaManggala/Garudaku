@@ -1,0 +1,40 @@
+// Pengujian Unit: Fluent ORM (kueri.tabel) tanpa menulis SQL mentah
+gunakan sql
+gunakan kueri
+gunakan daftar
+
+tetapkan db = sql.buka(":memori:")
+sql.eksekusi(db, "CREATE TABLE produk (id, nama, harga)")
+
+// 1. Tambah data tanpa menulis INSERT INTO
+kueri.tabel(db, "produk").tambah({ "id": 1, "nama": "Kopi Gayo", "harga": 35000 })
+kueri.tabel(db, "produk").tambah({ "id": 2, "nama": "Teh Hijau", "harga": 20000 })
+kueri.tabel(db, "produk").tambah({ "id": 3, "nama": "Matcha", "harga": 45000 })
+
+// 2. Hitung & Ambil dengan filter berantai
+tegaskan(kueri.tabel(db, "produk").hitung() == 3, "Total produk harus 3")
+
+tetapkan mahal = kueri.tabel(db, "produk")
+    .dimana("harga", ">=", 30000)
+    .urutkan("harga", "DESC")
+    .ambil()
+
+tegaskan(daftar.panjang(mahal) == 2, "Produk >= 30000 harus ada 2")
+tegaskan(mahal[0]["nama"] == "Matcha", "Produk termahal pertama harus Matcha")
+
+// 3. Pertama (LIMIT 1)
+tetapkan satu = kueri.tabel(db, "produk").dimana_sama("id", 1).pertama()
+tegaskan(satu != kosong, "Produk id=1 harus ditemukan")
+tegaskan(satu["nama"] == "Kopi Gayo", "Nama produk id=1 harus Kopi Gayo")
+
+// 4. Ubah (UPDATE)
+kueri.tabel(db, "produk").dimana_sama("id", 2).ubah({ "harga": 25000 })
+tetapkan teh = kueri.tabel(db, "produk").dimana_sama("id", 2).pertama()
+tegaskan(teh["harga"] == "25000", "Harga Teh Hijau harus terbarui jadi 25000")
+
+// 5. Hapus (DELETE)
+kueri.tabel(db, "produk").dimana_sama("id", 3).hapus()
+tegaskan(kueri.tabel(db, "produk").hitung() == 2, "Setelah hapus total harus jadi 2")
+
+sql.tutup(db)
+tampilkan("Pengujian Fluent ORM (kueri.tabel) berhasil dengan sukses!")

@@ -14,6 +14,8 @@ gunakan jaringan
 gunakan waktu
 gunakan berkas
 gunakan templat_lanjut
+gunakan sistem
+gunakan antarmuka
 
 // Kelas Objek Permintaan HTTP (Request)
 kelas Permintaan {
@@ -470,8 +472,18 @@ kelas Aplikasi {
         }
     }
 
-    // Menjalankan server HTTP Nusantara
+    // Menjalankan server HTTP Nusantara (otomatis mendukung mode Desktop & Android)
     fungsi dengarkan(port: Bilangan) {
+        tetapkan env_port = sistem.baca_lingkungan("GARUDAKU_UI_PORT")
+        jika env_port != "" {
+            coba {
+                tetapkan obj_p = json.urai("{\"p\":" + env_port + "}")
+                jika obj_p["p"] != kosong {
+                    port = obj_p["p"]
+                }
+            } tangkap (err) {}
+        }
+
         tetapkan emas = "\x1b[38;2;251;191;36m"
         tetapkan putih = "\x1b[38;2;255;255;255m"
         tetapkan merah = "\x1b[38;2;220;38;38m"
@@ -498,6 +510,10 @@ kelas Aplikasi {
         tampilkan(bPutih + "   " + abu + "Dokumentasi : https://garudaku.dev/dok" + rst)
         tampilkan("")
 
+        jika sistem.baca_lingkungan("GARUDAKU_UI_MODE") == "desktop" {
+            antarmuka.buka_url("Framework Nusantara", 1080, 720, "http://127.0.0.1:" + port)
+        }
+
         tetapkan self = ini
         jaringan.layani(port, fungsi(jalur, req) {
             tetapkan metode = "GET"
@@ -517,6 +533,12 @@ kelas Aplikasi {
             tetapkan respon = self.tangani_permintaan(jalur_lengkap, metode, badan)
             kembalikan respon
         })
+    }
+
+    // Menjalankan aplikasi Framework Nusantara langsung sebagai jendela Desktop native
+    fungsi dengarkan_desktop(port: Bilangan, judul: Teks, lebar: Bilangan, tinggi: Bilangan) {
+        antarmuka.buka_url(judul, lebar, tinggi, "http://127.0.0.1:" + port)
+        ini.dengarkan(port)
     }
 }
 

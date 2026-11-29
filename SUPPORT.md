@@ -22,7 +22,7 @@ Sebelum mengajukan pertanyaan atau kendala teknis, mohon pelajari dokumentasi ya
 Jika Anda menemukan kendala saat menjalankan program atau ingin berdiskusi seputar pengembangan fitur:
 
 1. **GitHub Issues**:  
-   Gunakan [GitHub Issues](https://github.com/IlhamHattaManggala/Garudaku/issues) untuk melaporkan kutu (*bugs*), kegagalan kompilasi, atau usulan fitur baru (*feature requests*).
+   Gunakan [GitHub Issues](https://github.com/IlhamHattaManggala/Garudaku/issues) untuk melaporkan kutu (_bugs_), kegagalan kompilasi, atau usulan fitur baru (_feature requests_).
 2. **Kontak Pengembang**:  
    Pertanyaan langsung, kolaborasi proyek, maupun kemitraan dapat disampaikan melalui kanal kontak pada portofolio resmi pengembang:  
    **[https://ilhamhattamanggala.my.id](https://ilhamhattamanggala.my.id)**

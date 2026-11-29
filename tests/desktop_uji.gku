@@ -1,0 +1,27 @@
+// Pengujian Pustaka Standar Desktop GUI (Native Windows Bridge)
+gunakan desktop
+gunakan uji
+gunakan daftar
+
+tetapkan app = desktop.buat_jendela("Uji Desktop", 500, 400)
+app.tambah_label("lbl", "Awal", 10, 10, 200, 24)
+app.tambah_input("in1", "", 10, 40, 200, 30)
+app.tambah_daftar("lst", 10, 80, 200, 100, ["Item 1"])
+app.tambah_tombol("btn", "Klik", 10, 190, 100, 32, fungsi(j) {
+    j.atur_teks("lbl", "Berubah")
+    j.tambah_item_daftar("lst", "Item 2")
+    j.pesan("Halo!", "Info")
+})
+
+tetapkan ui = app.ekspor_ui()
+tegaskan(ui["judul"] == "Uji Desktop", "Judul harus sesuai")
+tegaskan(daftar.panjang(ui["komponen"]) == 4, "Harus ada 4 komponen UI")
+
+app.atur_teks("in1", "42")
+tegaskan(app.ambil_angka("in1") == 42, "ambil_angka harus mengembalikan 42")
+
+app.tambah_item_daftar("lst", "Item 2")
+tetapkan ui2 = app.ekspor_ui()
+tegaskan(daftar.panjang(ui2["komponen"][2]["item"]) == 2, "Daftar harus bertambah jadi 2 item")
+
+tampilkan("Pengujian Desktop GUI berhasil dijalankan!")

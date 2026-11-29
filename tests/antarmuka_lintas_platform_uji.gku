@@ -1,0 +1,29 @@
+// Pengujian Built-in Engine UI Lintas Platform (antarmuka.aplikasi)
+gunakan antarmuka
+gunakan teks
+
+tetapkan app = antarmuka.aplikasi("Uji Built-in Lintas Platform", 480, 640, fungsi(ctx) {
+    tetapkan count = ctx["ambil_state"]("count", 0)
+    kembalikan antarmuka.kolom([
+        antarmuka.kartu([
+            antarmuka.teks("Hitungan: " + count, 20, benar),
+            antarmuka.kotak_input("nama", "Nama..."),
+            antarmuka.spasi(8),
+            antarmuka.baris([
+                antarmuka.tombol("tambah", "Tambah", fungsi(c) {
+                    c["atur_state"]("count", c["ambil_state"]("count", 0) + 1)
+                })
+            ])
+        ])
+    ])
+})
+
+tetapkan htmlAwal = app["bangun_html"]()
+tegaskan(teks.apakah_mengandung(htmlAwal, "Hitungan: 0"), "Render awal harus menampilkan 0")
+tegaskan(teks.apakah_mengandung(htmlAwal, "manifest.json"), "Harus menyertakan manifest PWA")
+
+app["atur_state"]("count", 7)
+tetapkan frag = app["bangun_fragmen"]()
+tegaskan(teks.apakah_mengandung(frag, "Hitungan: 7"), "Render ulang harus menampilkan 7")
+
+tampilkan("Pengujian Engine UI Lintas Platform (antarmuka.aplikasi) berhasil!")

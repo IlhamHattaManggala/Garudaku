@@ -346,6 +346,47 @@ func executeSQLCommand(db *SQLDatabase, rawQuery string) (int64, error) {
 		return 1, nil
 	}
 
+	if strings.HasPrefix(upper, "UPDATE ") {
+		setIdx := strings.Index(upper, " SET ")
+		if setIdx == -1 {
+			return 0, fmt.Errorf("sintaks UPDATE tidak valid")
+		}
+		tableName := strings.TrimSpace(q[7:setIdx])
+		tbl, exists := db.Tables[tableName]
+		if !exists {
+			return 0, fmt.Errorf("tabel '%s' tidak ditemukan", tableName)
+		}
+
+		afterSet := q[setIdx+5:]
+		upperAfterSet := upper[setIdx+5:]
+		whereIdx := strings.Index(upperAfterSet, " WHERE ")
+		setPart := afterSet
+		whereClause := ""
+		if whereIdx != -1 {
+			setPart = afterSet[:whereIdx]
+			whereClause = strings.TrimSpace(afterSet[whereIdx+7:])
+		}
+
+		updates := make(map[string]string)
+		for _, assign := range strings.Split(setPart, ",") {
+			kv := strings.SplitN(assign, "=", 2)
+			if len(kv) == 2 {
+				updates[strings.TrimSpace(kv[0])] = parseSQLValue(kv[1])
+			}
+		}
+
+		updated := int64(0)
+		for _, row := range tbl.Rows {
+			if whereClause == "" || evalSQLCondition(row, whereClause) {
+				for k, v := range updates {
+					row[k] = v
+				}
+				updated++
+			}
+		}
+		return updated, nil
+	}
+
 	if strings.HasPrefix(upper, "DROP TABLE") {
 		tokens := strings.Fields(q)
 		if len(tokens) < 3 {
@@ -520,23 +561,74 @@ func parseSQLValue(raw string) string {
 	return s
 }
 
-func evalSQLCondition(row map[string]interface{}, cond string) bool {
+func evalSingleSQLCondition(row map[string]interface{}, cond string) bool {
 	cond = strings.TrimSpace(cond)
-	if strings.Contains(cond, "=") {
-		parts := strings.SplitN(cond, "=", 2)
-		col := strings.TrimSpace(parts[0])
-		targetVal := parseSQLValue(parts[1])
-		actualVal := fmt.Sprint(row[col])
-		return actualVal == targetVal
-	}
-	if strings.Contains(cond, "!=") {
-		parts := strings.SplitN(cond, "!=", 2)
-		col := strings.TrimSpace(parts[0])
-		targetVal := parseSQLValue(parts[1])
-		actualVal := fmt.Sprint(row[col])
-		return actualVal != targetVal
+	for _, op := range []string{"!=", ">=", "<=", "=", ">", "<"} {
+		if strings.Contains(cond, op) {
+			parts := strings.SplitN(cond, op, 2)
+			col := strings.TrimSpace(parts[0])
+			targetVal := parseSQLValue(parts[1])
+			actualVal := fmt.Sprint(row[col])
+
+			aNum, aErr := strconv.ParseFloat(actualVal, 64)
+			tNum, tErr := strconv.ParseFloat(targetVal, 64)
+			bothNum := aErr == nil && tErr == nil
+
+			switch op {
+			case "=":
+				if bothNum {
+					return aNum == tNum
+				}
+				return actualVal == targetVal
+			case "!=":
+				if bothNum {
+					return aNum != tNum
+				}
+				return actualVal != targetVal
+			case ">=":
+				if bothNum {
+					return aNum >= tNum
+				}
+				return actualVal >= targetVal
+			case "<=":
+				if bothNum {
+					return aNum <= tNum
+				}
+				return actualVal <= targetVal
+			case ">":
+				if bothNum {
+					return aNum > tNum
+				}
+				return actualVal > targetVal
+			case "<":
+				if bothNum {
+					return aNum < tNum
+				}
+				return actualVal < targetVal
+			}
+		}
 	}
 	return true
+}
+
+func evalSQLCondition(row map[string]interface{}, cond string) bool {
+	cond = strings.TrimSpace(cond)
+	if cond == "" {
+		return true
+	}
+	// Pecah kondisi AND secara case-insensitive sederhana
+	upper := strings.ToUpper(cond)
+	start := 0
+	for {
+		idx := strings.Index(upper[start:], " AND ")
+		if idx == -1 {
+			return evalSingleSQLCondition(row, cond[start:])
+		}
+		if !evalSingleSQLCondition(row, cond[start:start+idx]) {
+			return false
+		}
+		start += idx + 5
+	}
 }
 
 func saveSQLToDisk(db *SQLDatabase) {

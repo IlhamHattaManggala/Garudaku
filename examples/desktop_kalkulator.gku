@@ -1,0 +1,39 @@
+// Contoh Aplikasi Desktop GUI Native Windows dengan Garudaku
+// Jalankan dengan: .\bin\garudaku-desktop.bat examples\desktop_kalkulator.gku
+
+gunakan desktop
+
+tetapkan app = desktop.buat_jendela("Kalkulator & Catatan Garudaku", 440, 440)
+
+app.tambah_label("lbl_judul", "Kalkulator Garudaku Desktop", 24, 18, 390, 26)
+app.tambah_label("lbl_a", "Angka Pertama:", 24, 54, 150, 22)
+app.tambah_input("angka1", "", 24, 78, 185, 30)
+
+app.tambah_label("lbl_b", "Angka Kedua:", 228, 54, 150, 22)
+app.tambah_input("angka2", "", 228, 78, 185, 30)
+
+app.tambah_tombol("btn_tambah", "Tambah (+)", 24, 124, 122, 36, fungsi(j) {
+    tetapkan a = j.ambil_angka("angka1")
+    tetapkan b = j.ambil_angka("angka2")
+    tetapkan hasil = a + b
+    j.atur_teks("lbl_hasil", "Hasil: " + hasil)
+    j.tambah_item_daftar("riwayat", a + " + " + b + " = " + hasil)
+})
+
+app.tambah_tombol("btn_kali", "Kali (x)", 158, 124, 122, 36, fungsi(j) {
+    tetapkan a = j.ambil_angka("angka1")
+    tetapkan b = j.ambil_angka("angka2")
+    tetapkan hasil = a * b
+    j.atur_teks("lbl_hasil", "Hasil: " + hasil)
+    j.tambah_item_daftar("riwayat", a + " x " + b + " = " + hasil)
+})
+
+app.tambah_tombol("btn_info", "Tentang", 292, 124, 121, 36, fungsi(j) {
+    j.pesan("Dibuat 100% dengan Bahasa Pemrograman Garudaku!", "Garudaku Desktop")
+})
+
+app.tambah_label("lbl_hasil", "Hasil: -", 24, 174, 390, 28)
+app.tambah_label("lbl_riwayat", "Riwayat Perhitungan:", 24, 210, 390, 22)
+app.tambah_daftar("riwayat", 24, 236, 390, 176, [])
+
+app.tampilkan_jendela()

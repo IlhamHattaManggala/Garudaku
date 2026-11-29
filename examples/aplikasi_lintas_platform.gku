@@ -1,0 +1,39 @@
+// Contoh Aplikasi Lintas Platform (Web, Desktop, & Mobile PWA) Gaya Deklaratif
+// Jalankan: .\bin\garudaku.exe run examples\aplikasi_lintas_platform.gku
+
+gunakan ui
+
+tetapkan app = ui.aplikasi("Penghitung & Kasir Mini Garudaku", fungsi(ctx) {
+    tetapkan hitungan = ctx.ambil_state("hitungan", 0)
+    tetapkan total = ctx.ambil_state("total", 0)
+
+    kembalikan ui.kolom([
+        ui.kartu([
+            ui.teks_ui("Garudaku UI Lintas Platform", 22, benar),
+            ui.teks_ui("Satu kode untuk Web, Desktop, dan Mobile.", 14, salah),
+            ui.spasi(4),
+            ui.teks_ui("Hitungan saat ini: " + hitungan, 18, benar),
+            ui.baris([
+                ui.tombol("kurang", "- Kurang", fungsi(c) {
+                    c.atur_state("hitungan", c.ambil_state("hitungan", 0) - 1)
+                }),
+                ui.tombol("tambah", "+ Tambah", fungsi(c) {
+                    c.atur_state("hitungan", c.ambil_state("hitungan", 0) + 1)
+                })
+            ])
+        ]),
+        ui.kartu([
+            ui.teks_ui("Hitung Cepat", 18, benar),
+            ui.kotak_input("angka_a", "Masukkan angka pertama..."),
+            ui.kotak_input("angka_b", "Masukkan angka kedua..."),
+            ui.tombol("hitung", "Jumlahkan Sekarang", fungsi(c) {
+                tetapkan a = c.ambil_angka("angka_a")
+                tetapkan b = c.ambil_angka("angka_b")
+                c.atur_state("total", a + b)
+            }),
+            ui.teks_ui("Hasil Penjumlahan: " + total, 16, benar)
+        ])
+    ])
+})
+
+app.jalankan_lintas_platform(8090)

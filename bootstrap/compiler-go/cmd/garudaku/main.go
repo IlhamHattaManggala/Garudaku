@@ -174,14 +174,37 @@ func main() {
 		targetFile := ""
 		cliArgs := []string{}
 		isWatch := false
+		androidRun := false
+		desktopRun := false
 		for i := 2; i < len(os.Args); i++ {
 			if os.Args[i] == "--pantau" || os.Args[i] == "-w" || os.Args[i] == "-pantau" {
 				isWatch = true
+			} else if os.Args[i] == "--desktop" || os.Args[i] == "--target=desktop" {
+				desktopRun = true
+			} else if os.Args[i] == "--android" || os.Args[i] == "--target=android" || os.Args[i] == "-target=android" {
+				androidRun = true
+			} else if (os.Args[i] == "--target" || os.Args[i] == "-target") && i+1 < len(os.Args) && strings.ToLower(os.Args[i+1]) == "android" {
+				androidRun = true
+				i++
 			} else if targetFile == "" && !strings.HasPrefix(os.Args[i], "-") {
 				targetFile = os.Args[i]
 			} else {
 				cliArgs = append(cliArgs, os.Args[i])
 			}
+		}
+		if desktopRun {
+			_ = os.Setenv("GARUDAKU_UI_MODE", "desktop")
+		}
+		if androidRun {
+			entryFile, err := resolveEntryPoint(targetFile)
+			if err != nil {
+				fmt.Printf("Kesalahan: %v\n", err)
+				os.Exit(1)
+			}
+			runBuild(entryFile, "", "android", 0)
+			baseName := strings.TrimSuffix(filepath.Base(entryFile), filepath.Ext(entryFile))
+			runAPKOnAndroidDevice(filepath.Join("dist", baseName+".apk"))
+			return
 		}
 		if isWatch {
 			runWatch(targetFile, cliArgs)
@@ -226,6 +249,10 @@ func main() {
 			} else if (os.Args[i] == "--target" || os.Args[i] == "-target") && i+1 < len(os.Args) {
 				targetPlatform = strings.ToLower(os.Args[i+1])
 				i++
+			} else if strings.HasPrefix(os.Args[i], "--target=") {
+				targetPlatform = strings.ToLower(strings.TrimPrefix(os.Args[i], "--target="))
+			} else if strings.HasPrefix(os.Args[i], "-target=") {
+				targetPlatform = strings.ToLower(strings.TrimPrefix(os.Args[i], "-target="))
 			} else if os.Args[i] == "-O" || os.Args[i] == "-O1" {
 				optLevel = 1
 			} else if os.Args[i] == "-O2" || os.Args[i] == "-O3" {
@@ -702,6 +729,11 @@ func runBuild(filePath, outputPath, targetPlatform string, optLevel int) {
 		program = opt.OptimizeProgram(program)
 		fmt.Printf("Optimasi AST (Level -O%d) berhasil diterapkan.\n", optLevel)
 	}
+
+	if runCrossPlatformBuild(program, filePath, outputPath, targetPlatform) {
+		return
+	}
+	targetPlatform = resolveDesktopTarget(targetPlatform)
 
 	platform := codegen.PlatformWindows
 	ext := ".exe"

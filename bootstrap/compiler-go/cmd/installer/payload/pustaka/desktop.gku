@@ -1,0 +1,232 @@
+// ============================================================================
+// PUSTAKA STANDAR MURNI GARUDAKU: DESKTOP GUI (Native Windows Bridge)
+// Membangun Aplikasi Desktop Berjendela Asli Windows dengan Sintaks Indonesia
+// Ditulis 100% Menggunakan Bahasa Pemrograman Garudaku (.gku)
+// ============================================================================
+
+gunakan jaringan
+gunakan json
+gunakan daftar
+gunakan peta
+gunakan sistem
+gunakan teks
+
+kelas JendelaDesktop {
+    tetapkan judul = "Aplikasi Garudaku"
+    tetapkan lebar = 640
+    tetapkan tinggi = 480
+    tetapkan komponen = []
+    tetapkan aksi_tombol = {}
+    tetapkan nilai_input = {}
+    tetapkan daftar_item = {}
+    tetapkan antrean_pesan = []
+
+    bangun(judul: Teks, lebar: Bilangan, tinggi: Bilangan) {
+        ini.judul = judul
+        ini.lebar = lebar
+        ini.tinggi = tinggi
+        ini.komponen = []
+        ini.aksi_tombol = {}
+        ini.nilai_input = {}
+        ini.daftar_item = {}
+        ini.antrean_pesan = []
+    }
+
+    fungsi tambah_label(id: Teks, teks_awal: Teks, x: Bilangan, y: Bilangan, lebar: Bilangan, tinggi: Bilangan) {
+        ini.komponen = daftar.tambah(ini.komponen, {
+            "jenis": "label",
+            "id": id,
+            "teks": teks_awal,
+            "x": x,
+            "y": y,
+            "lebar": lebar,
+            "tinggi": tinggi
+        })
+    }
+
+    fungsi tambah_input(id: Teks, placeholder: Teks, x: Bilangan, y: Bilangan, lebar: Bilangan, tinggi: Bilangan) {
+        ini.nilai_input[id] = ""
+        ini.komponen = daftar.tambah(ini.komponen, {
+            "jenis": "input",
+            "id": id,
+            "teks": "",
+            "placeholder": placeholder,
+            "x": x,
+            "y": y,
+            "lebar": lebar,
+            "tinggi": tinggi
+        })
+    }
+
+    fungsi tambah_tombol(id: Teks, label: Teks, x: Bilangan, y: Bilangan, lebar: Bilangan, tinggi: Bilangan, aksi) {
+        ini.aksi_tombol[id] = aksi
+        ini.komponen = daftar.tambah(ini.komponen, {
+            "jenis": "tombol",
+            "id": id,
+            "teks": label,
+            "x": x,
+            "y": y,
+            "lebar": lebar,
+            "tinggi": tinggi
+        })
+    }
+
+    fungsi tambah_daftar(id: Teks, x: Bilangan, y: Bilangan, lebar: Bilangan, tinggi: Bilangan, item_awal: Daftar) {
+        ini.daftar_item[id] = item_awal
+        ini.komponen = daftar.tambah(ini.komponen, {
+            "jenis": "daftar",
+            "id": id,
+            "item": item_awal,
+            "x": x,
+            "y": y,
+            "lebar": lebar,
+            "tinggi": tinggi
+        })
+    }
+
+    fungsi ambil_teks(id: Teks): Teks {
+        jika peta.apakah_ada(ini.nilai_input, id) {
+            kembalikan "" + ini.nilai_input[id]
+        }
+        kembalikan ""
+    }
+
+    fungsi ambil_angka(id: Teks): Bilangan {
+        tetapkan mentah = ini.ambil_teks(id)
+        jika mentah == "" {
+            kembalikan 0
+        }
+        coba {
+            tetapkan objek = json.urai("{\"n\":" + mentah + "}")
+            jika objek["n"] == kosong {
+                kembalikan 0
+            }
+            kembalikan objek["n"]
+        } tangkap (err) {
+            kembalikan 0
+        }
+    }
+
+    fungsi atur_teks(id: Teks, teks_baru: Teks) {
+        tetapkan i = 0
+        selama i < daftar.panjang(ini.komponen) {
+            jika ini.komponen[i]["id"] == id {
+                ini.komponen[i]["teks"] = teks_baru
+            }
+            i += 1
+        }
+        jika peta.apakah_ada(ini.nilai_input, id) {
+            ini.nilai_input[id] = teks_baru
+        }
+    }
+
+    fungsi tambah_item_daftar(id: Teks, item_baru: Teks) {
+        jika peta.apakah_ada(ini.daftar_item, id) == salah {
+            ini.daftar_item[id] = []
+        }
+        ini.daftar_item[id] = daftar.tambah(ini.daftar_item[id], item_baru)
+        tetapkan i = 0
+        selama i < daftar.panjang(ini.komponen) {
+            jika ini.komponen[i]["id"] == id {
+                ini.komponen[i]["item"] = ini.daftar_item[id]
+            }
+            i += 1
+        }
+    }
+
+    fungsi hapus_daftar(id: Teks) {
+        ini.daftar_item[id] = []
+        tetapkan i = 0
+        selama i < daftar.panjang(ini.komponen) {
+            jika ini.komponen[i]["id"] == id {
+                ini.komponen[i]["item"] = []
+            }
+            i += 1
+        }
+    }
+
+    fungsi pesan(isi: Teks, judul_kotak: Teks) {
+        ini.antrean_pesan = daftar.tambah(ini.antrean_pesan, {
+            "judul": judul_kotak,
+            "isi": isi
+        })
+    }
+
+    fungsi ekspor_ui(): Peta {
+        tetapkan pesan_keluar = ini.antrean_pesan
+        ini.antrean_pesan = []
+        kembalikan {
+            "judul": ini.judul,
+            "lebar": ini.lebar,
+            "tinggi": ini.tinggi,
+            "komponen": ini.komponen,
+            "pesan": pesan_keluar
+        }
+    }
+
+    fungsi tampilkan_jendela() {
+        tetapkan port_teks = sistem.baca_lingkungan("GARUDAKU_DESKTOP_PORT")
+        tetapkan port = 19450
+        jika port_teks != "" {
+            coba {
+                tetapkan obj_port = json.urai("{\"p\":" + port_teks + "}")
+                jika obj_port["p"] != kosong {
+                    port = obj_port["p"]
+                }
+            } tangkap (err) {
+                port = 19450
+            }
+        }
+
+        tetapkan self = ini
+        tampilkan("[GARUDAKU DESKTOP] Menunggu jendela desktop pada port " + port + "...")
+
+        jaringan.layani(port, fungsi(rute: Teks, req): Peta {
+            jika rute == "/ui" {
+                kembalikan {
+                    "status": 200,
+                    "tipe_konten": "application/json; charset=utf-8",
+                    "badan": json.susun(self.ekspor_ui())
+                }
+            } atau_jika rute == "/aksi" {
+                tetapkan badan = req["badan"]
+                jika badan != "" {
+                    tetapkan payload = json.urai(badan)
+                    jika peta.apakah_ada(payload, "nilai_input") {
+                        tetapkan masukan = payload["nilai_input"]
+                        tetapkan daftar_kunci = peta.kunci(masukan)
+                        tetapkan k = 0
+                        selama k < daftar.panjang(daftar_kunci) {
+                            tetapkan nama_k = daftar_kunci[k]
+                            self.nilai_input[nama_k] = masukan[nama_k]
+                            self.atur_teks(nama_k, "" + masukan[nama_k])
+                            k += 1
+                        }
+                    }
+                    jika peta.apakah_ada(payload, "id_tombol") {
+                        tetapkan id_btn = payload["id_tombol"]
+                        jika peta.apakah_ada(self.aksi_tombol, id_btn) {
+                            tetapkan fn = self.aksi_tombol[id_btn]
+                            fn(self)
+                        }
+                    }
+                }
+                kembalikan {
+                    "status": 200,
+                    "tipe_konten": "application/json; charset=utf-8",
+                    "badan": json.susun(self.ekspor_ui())
+                }
+            }
+
+            kembalikan {
+                "status": 404,
+                "tipe_konten": "application/json; charset=utf-8",
+                "badan": "{\"galat\": \"Rute tidak ditemukan\"}"
+            }
+        })
+    }
+}
+
+fungsi buat_jendela(judul: Teks, lebar: Bilangan, tinggi: Bilangan) {
+    kembalikan JendelaDesktop(judul, lebar, tinggi)
+}

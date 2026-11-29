@@ -1,0 +1,26 @@
+// Pengujian Pustaka Standar UI Lintas Platform (Deklaratif)
+gunakan ui
+gunakan teks
+
+tetapkan app = ui.aplikasi("Uji Lintas Platform", fungsi(ctx) {
+    tetapkan hitung = ctx.ambil_state("hitung", 0)
+    kembalikan ui.kolom([
+        ui.kartu([
+            ui.teks_ui("Halo UI: " + hitung, 20, benar),
+            ui.kotak_input("nama", "Nama..."),
+            ui.tombol("naik", "Naik", fungsi(c) {
+                c.atur_state("hitung", c.ambil_state("hitung", 0) + 1)
+            })
+        ])
+    ])
+})
+
+tetapkan html1 = app.bangun_halaman_penuh()
+tegaskan(teks.apakah_mengandung(html1, "Halo UI: 0"), "Render awal harus menampilkan state awal 0")
+tegaskan(teks.apakah_mengandung(html1, "manifest.json"), "Halaman harus menyertakan manifest PWA lintas platform")
+
+app.atur_state("hitung", 5)
+tetapkan frag2 = app.bangun_fragment_html()
+tegaskan(teks.apakah_mengandung(frag2, "Halo UI: 5"), "Render ulang setelah atur_state harus menampilkan 5")
+
+tampilkan("Pengujian UI Lintas Platform berhasil dijalankan!")
