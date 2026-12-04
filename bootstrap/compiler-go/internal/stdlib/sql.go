@@ -1,13 +1,18 @@
 package stdlib
 
 import (
+	stdsql "database/sql"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"os"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+
+	_ "github.com/go-sql-driver/mysql"
+	_ "github.com/lib/pq"
 )
 
 // SQLTable merepresentasikan satu tabel relasional dalam basis data SQL Garudaku.
@@ -17,9 +22,11 @@ type SQLTable struct {
 	Rows    []map[string]interface{} `json:"baris"`
 }
 
-// SQLDatabase merepresentasikan instance basis data relasional mandiri.
+// SQLDatabase merepresentasikan instance basis data relasional (lokal, MySQL, atau PostgreSQL).
 type SQLDatabase struct {
 	FilePath string               `json:"jalur"`
+	Driver   string               `json:"driver"`
+	RemoteDB *stdsql.DB           `json:"-"`
 	Tables   map[string]*SQLTable `json:"tabel"`
 	mu       sync.Mutex
 }
@@ -30,14 +37,85 @@ var (
 	sqlDBMu       sync.Mutex
 )
 
-// OpenSQL membuka atau membuat instance basis data SQL mandiri.
+func parseRemoteSQLDSN(raw string) (driver string, dsn string, isRemote bool) {
+	trimmed := strings.TrimSpace(raw)
+	lower := strings.ToLower(trimmed)
+
+	if strings.HasPrefix(lower, "postgres://") || strings.HasPrefix(lower, "postgresql://") {
+		return "postgres", trimmed, true
+	}
+	if strings.HasPrefix(lower, "mysql:") && !strings.HasPrefix(lower, "mysql://") {
+		return "mysql", strings.TrimPrefix(trimmed, "mysql:"), true
+	}
+	if strings.HasPrefix(lower, "mysql://") {
+		if u, err := url.Parse(trimmed); err == nil {
+			userInfo := ""
+			if u.User != nil {
+				pass, hasPass := u.User.Password()
+				if hasPass {
+					userInfo = fmt.Sprintf("%s:%s@", u.User.Username(), pass)
+				} else {
+					userInfo = fmt.Sprintf("%s@", u.User.Username())
+				}
+			}
+			host := u.Host
+			if !strings.Contains(host, ":") && host != "" {
+				host += ":3306"
+			}
+			dbName := strings.TrimPrefix(u.Path, "/")
+			params := u.RawQuery
+			if params == "" {
+				params = "parseTime=true"
+			} else if !strings.Contains(params, "parseTime=") {
+				params += "&parseTime=true"
+			}
+			return "mysql", fmt.Sprintf("%stcp(%s)/%s?%s", userInfo, host, dbName, params), true
+		}
+	}
+	return "lokal", trimmed, false
+}
+
+func convertQuestionToDollar(query string) string {
+	var sb strings.Builder
+	inSingleQuote := false
+	argIdx := 1
+	for i := 0; i < len(query); i++ {
+		ch := query[i]
+		if ch == '\'' {
+			inSingleQuote = !inSingleQuote
+			sb.WriteByte(ch)
+			continue
+		}
+		if ch == '?' && !inSingleQuote {
+			sb.WriteString(fmt.Sprintf("$%d", argIdx))
+			argIdx++
+			continue
+		}
+		sb.WriteByte(ch)
+	}
+	return sb.String()
+}
+
+// OpenSQL membuka basis data lokal atau menghubungkan ke MySQL / PostgreSQL via DSN.
 func OpenSQL(path string) (int64, error) {
+	driver, dsn, isRemote := parseRemoteSQLDSN(path)
 	db := &SQLDatabase{
 		FilePath: path,
+		Driver:   driver,
 		Tables:   make(map[string]*SQLTable),
 	}
 
-	if path != ":memori:" && path != "" {
+	if isRemote {
+		remote, err := stdsql.Open(driver, dsn)
+		if err != nil {
+			return int64(0), fmt.Errorf("gagal inisialisasi driver %s: %v", driver, err)
+		}
+		if err := remote.Ping(); err != nil {
+			_ = remote.Close()
+			return int64(0), fmt.Errorf("gagal terhubung ke peladen %s: %v", driver, err)
+		}
+		db.RemoteDB = remote
+	} else if path != ":memori:" && path != "" {
 		if data, err := os.ReadFile(path); err == nil {
 			var savedTables map[string]*SQLTable
 			if jsonErr := json.Unmarshal(data, &savedTables); jsonErr == nil {
@@ -64,6 +142,22 @@ func ExecuteSQL(handle int64, query string, bindArgs ...interface{}) (int64, err
 		return int64(0), fmt.Errorf("koneksi basis data SQL dengan handle %d tidak ditemukan", handle)
 	}
 
+	if db.RemoteDB != nil {
+		q := query
+		if db.Driver == "postgres" {
+			q = convertQuestionToDollar(q)
+		}
+		res, err := db.RemoteDB.Exec(q, bindArgs...)
+		if err != nil {
+			return int64(0), err
+		}
+		affected, err := res.RowsAffected()
+		if err != nil {
+			return int64(0), nil
+		}
+		return affected, nil
+	}
+
 	db.mu.Lock()
 	defer db.mu.Unlock()
 
@@ -80,6 +174,49 @@ func ExecuteSQL(handle int64, query string, bindArgs ...interface{}) (int64, err
 	return affected, nil
 }
 
+func queryRemoteSQL(db *SQLDatabase, query string, bindArgs ...interface{}) ([]interface{}, error) {
+	q := query
+	if db.Driver == "postgres" {
+		q = convertQuestionToDollar(q)
+	}
+	rows, err := db.RemoteDB.Query(q, bindArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	cols, err := rows.Columns()
+	if err != nil {
+		return nil, err
+	}
+
+	var results []interface{}
+	for rows.Next() {
+		dest := make([]interface{}, len(cols))
+		ptrs := make([]interface{}, len(cols))
+		for i := range dest {
+			ptrs[i] = &dest[i]
+		}
+		if err := rows.Scan(ptrs...); err != nil {
+			return nil, err
+		}
+		rowMap := make(map[string]interface{}, len(cols))
+		for i, col := range cols {
+			val := dest[i]
+			if b, isBytes := val.([]byte); isBytes {
+				rowMap[col] = string(b)
+			} else {
+				rowMap[col] = val
+			}
+		}
+		results = append(results, rowMap)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
 // QuerySQL mengeksekusi kueri SELECT dan mengembalikan baris data map.
 func QuerySQL(handle int64, query string, bindArgs ...interface{}) ([]map[string]interface{}, error) {
 	sqlDBMu.Lock()
@@ -89,16 +226,21 @@ func QuerySQL(handle int64, query string, bindArgs ...interface{}) ([]map[string
 		return nil, fmt.Errorf("koneksi basis data SQL dengan handle %d tidak ditemukan", handle)
 	}
 
-	db.mu.Lock()
-	defer db.mu.Unlock()
-
-	query = bindSQLPlaceholders(query, bindArgs)
-	rows, err := querySQL(db, query)
+	var rawRows []interface{}
+	var err error
+	if db.RemoteDB != nil {
+		rawRows, err = queryRemoteSQL(db, query, bindArgs...)
+	} else {
+		db.mu.Lock()
+		query = bindSQLPlaceholders(query, bindArgs)
+		rawRows, err = querySQL(db, query)
+		db.mu.Unlock()
+	}
 	if err != nil {
 		return nil, err
 	}
 	var res []map[string]interface{}
-	for _, r := range rows {
+	for _, r := range rawRows {
 		if rm, ok := r.(map[string]interface{}); ok {
 			res = append(res, rm)
 		}
@@ -115,6 +257,11 @@ func CloseSQL(handle int64) (bool, error) {
 
 	if !exists {
 		return false, nil
+	}
+
+	if db.RemoteDB != nil {
+		_ = db.RemoteDB.Close()
+		return true, nil
 	}
 
 	db.mu.Lock()
@@ -174,6 +321,10 @@ func initSQL() {
 			bindArgs = args[2:]
 		}
 
+		if db.RemoteDB != nil {
+			return queryRemoteSQL(db, query, bindArgs...)
+		}
+
 		db.mu.Lock()
 		defer db.mu.Unlock()
 
@@ -192,6 +343,27 @@ func initSQL() {
 		sqlDBMu.Unlock()
 		if !exists {
 			return []interface{}{}, fmt.Errorf("handle %d tidak valid", id)
+		}
+
+		if db.RemoteDB != nil {
+			listQuery := "SHOW TABLES"
+			if db.Driver == "postgres" {
+				listQuery = "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
+			}
+			rows, err := queryRemoteSQL(db, listQuery)
+			if err != nil {
+				return []interface{}{}, err
+			}
+			var names []interface{}
+			for _, r := range rows {
+				if rm, ok := r.(map[string]interface{}); ok {
+					for _, v := range rm {
+						names = append(names, fmt.Sprint(v))
+						break
+					}
+				}
+			}
+			return names, nil
 		}
 
 		db.mu.Lock()

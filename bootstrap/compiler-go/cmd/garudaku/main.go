@@ -83,6 +83,14 @@ func main() {
 			prefix = "make:"
 		}
 		kind := strings.TrimPrefix(command, prefix)
+		if kind == "docker" || kind == "kontainer" {
+			targetName := "."
+			if len(os.Args) >= 3 {
+				targetName = os.Args[2]
+			}
+			runMakeScaffold(kind, targetName)
+			return
+		}
 		if len(os.Args) < 3 {
 			fmt.Printf("Penggunaan: garudaku %s%s <nama>\n", prefix, kind)
 			os.Exit(1)
@@ -119,8 +127,16 @@ func main() {
 		runPackageManager(os.Args[2:])
 
 	case "buat", "make":
+		if len(os.Args) >= 3 && (os.Args[2] == "docker" || os.Args[2] == "kontainer") {
+			targetName := "."
+			if len(os.Args) >= 4 {
+				targetName = os.Args[3]
+			}
+			runMakeScaffold(os.Args[2], targetName)
+			break
+		}
 		if len(os.Args) < 4 {
-			fmt.Println("Penggunaan: garudaku buat [crud|model|kendali|pasokan|layanan|gerbang|migrasi] <nama>")
+			fmt.Println("Penggunaan: garudaku buat [crud|model|kendali|pasokan|layanan|gerbang|migrasi|docker] <nama>")
 			fmt.Println("Atau format modern: garudaku buat:<jenis> <nama>")
 			os.Exit(1)
 		}
@@ -504,11 +520,13 @@ func runNewProject(name string) {
 		fmt.Printf("Gagal membuat proyek: %v\n", err)
 		os.Exit(1)
 	}
+	_, _ = scaffold.CreateDockerFiles(name, name)
 
-	fmt.Printf("Proyek Garudaku '%s' berhasil dibuat!\n\n", name)
+	fmt.Printf("Proyek Garudaku '%s' berhasil dibuat (siap Docker)!\n\n", name)
 	fmt.Println("Langkah selanjutnya:")
 	fmt.Printf("  cd %s\n", name)
 	fmt.Println("  garudaku jalankan")
+	fmt.Println("  Atau via Docker: docker compose up --build")
 	fmt.Println("  Buka peramban di http://localhost:8080")
 }
 

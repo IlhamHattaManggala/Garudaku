@@ -1,0 +1,6 @@
+.git
+dist
+*.exe
+*.apk
+*.db
+node_modules

@@ -1,9 +1,12 @@
 module garudaku/bootstrap
 
-go 1.25
+go 1.25.0
 
 require (
+	filippo.io/edwards25519 v1.2.0 // indirect
+	github.com/go-sql-driver/mysql v1.11.0 // indirect
 	github.com/jchv/go-webview2 v0.0.0-20260205173254-56598839c808 // indirect
 	github.com/jchv/go-winloader v0.0.0-20250406163304-c1995be93bd1 // indirect
+	github.com/lib/pq v1.12.3 // indirect
 	golang.org/x/sys v0.28.0 // indirect
 )

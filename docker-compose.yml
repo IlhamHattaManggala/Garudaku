@@ -1,0 +1,9 @@
+services:
+  garudaku:
+    build: .
+    container_name: garudaku
+    ports:
+      - "8080:8080"
+    environment:
+      - GARUDAKU_UI_MODE=web
+    restart: unless-stopped

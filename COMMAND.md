@@ -288,6 +288,14 @@ garudaku buat:gerbang Otentikasi
 ```
 *Berkas dibuat di: `sumber/gerbang/otentikasi.gku`*
 
+### `garudaku buat:docker [nama_layanan]`
+Menghasilkan `Dockerfile`, `docker-compose.yml`, dan `.dockerignore` siap pakai untuk menjalankan aplikasi Garudaku & Framework Nusantara di dalam kontainer Docker. Berkas-berkas ini juga dibuat secara otomatis saat menjalankan `garudaku proyek baru <nama>`.
+
+```bash
+garudaku buat:docker
+docker compose up --build
+```
+
 ---
 
 ## 7. Manajemen Basis Data & Migrasi

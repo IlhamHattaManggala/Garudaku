@@ -38,8 +38,10 @@ func MakeScaffold(kind, name string) (string, error) {
 		return makePasokan(nameClean)
 	case "bibit", "seeder":
 		return makeSeeder(nameClean)
+	case "docker", "kontainer":
+		return makeDocker(nameClean)
 	default:
-		return "", fmt.Errorf("jenis perancah '%s' tidak didukung. Pilihan: model, kendali, pasokan, layanan, gerbang, migrasi", kind)
+		return "", fmt.Errorf("jenis perancah '%s' tidak didukung. Pilihan: model, kendali, pasokan, layanan, gerbang, migrasi, docker", kind)
 	}
 }
 
