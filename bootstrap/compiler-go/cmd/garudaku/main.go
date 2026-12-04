@@ -192,9 +192,20 @@ func main() {
 		isWatch := false
 		androidRun := false
 		desktopRun := false
+		androidLogs := false
 		for i := 2; i < len(os.Args); i++ {
-			if os.Args[i] == "--pantau" || os.Args[i] == "-w" || os.Args[i] == "-pantau" {
+			if os.Args[i] == "--help" || os.Args[i] == "-h" {
+				fmt.Println("Penggunaan: garudaku run [berkas.gku] [opsi]")
+				fmt.Println("Opsi:")
+				fmt.Println("  --android            Kompilasi APK, pasang, dan jalankan di perangkat Android")
+				fmt.Println("  --logs               Ikuti log langsung dari perangkat Android (dengan --android)")
+				fmt.Println("  --desktop            Jalankan dalam mode antarmuka desktop")
+				fmt.Println("  --pantau, -w         Jalankan dengan Live Reload saat file berubah")
+				return
+			} else if os.Args[i] == "--pantau" || os.Args[i] == "-w" || os.Args[i] == "-pantau" {
 				isWatch = true
+			} else if os.Args[i] == "--logs" || os.Args[i] == "-logs" {
+				androidLogs = true
 			} else if os.Args[i] == "--desktop" || os.Args[i] == "--target=desktop" {
 				desktopRun = true
 			} else if os.Args[i] == "--android" || os.Args[i] == "--target=android" || os.Args[i] == "-target=android" {
@@ -219,7 +230,7 @@ func main() {
 			}
 			runBuild(entryFile, "", "android", 0)
 			baseName := strings.TrimSuffix(filepath.Base(entryFile), filepath.Ext(entryFile))
-			runAPKOnAndroidDevice(filepath.Join("dist", baseName+".apk"))
+			runAPKOnAndroidDevice(filepath.Join("dist", baseName+".apk"), androidLogs)
 			return
 		}
 		if isWatch {

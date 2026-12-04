@@ -128,6 +128,7 @@ func mergeIntoAPK(baseAPK, outAPK string, extraFiles []struct {
 			return err
 		}
 		hdr := f.FileHeader
+		hdr.Name = strings.ReplaceAll(hdr.Name, "\\", "/")
 		w, err := zw.CreateHeader(&hdr)
 		if err != nil {
 			rc.Close()
@@ -183,7 +184,21 @@ func buildSignedAPKDirect(projDir, baseName, runtimePath string) (string, error)
 	javaSrc := filepath.Join(projDir, "app", "src", "main", "java", "id", "garudaku", "app", "MainActivity.java")
 
 	baseAPK := filepath.Join(buildTmp, "base.apk")
-	if out, err := exec.Command(aapt2, "link", "-o", baseAPK, "-I", androidJar, "--manifest", manifestPath, "-A", assetsDir).CombinedOutput(); err != nil {
+	linkArgs := []string{"link", "-o", baseAPK, "-I", androidJar, "--manifest", manifestPath, "-A", assetsDir}
+	iconPng := filepath.Join(projDir, "app", "src", "main", "res", "mipmap-xxxhdpi", "ic_launcher.png")
+	if _, err := os.Stat(iconPng); err == nil {
+		resFlatDir := filepath.Join(buildTmp, "resflat")
+		_ = os.MkdirAll(resFlatDir, 0755)
+		if out, err := exec.Command(aapt2, "compile", iconPng, "-o", resFlatDir).CombinedOutput(); err != nil {
+			return "", fmt.Errorf("aapt2 compile ikon gagal: %v\n%s", err, string(out))
+		}
+		if flats, err := filepath.Glob(filepath.Join(resFlatDir, "*.flat")); err == nil {
+			for _, fl := range flats {
+				linkArgs = append(linkArgs, "-R", fl)
+			}
+		}
+	}
+	if out, err := exec.Command(aapt2, linkArgs...).CombinedOutput(); err != nil {
 		return "", fmt.Errorf("aapt2 link gagal: %v\n%s", err, string(out))
 	}
 
@@ -241,7 +256,7 @@ func buildSignedAPKDirect(projDir, baseName, runtimePath string) (string, error)
 	return finalAPK, nil
 }
 
-func runAPKOnAndroidDevice(apkPath string) {
+func runAPKOnAndroidDevice(apkPath string, streamLogs bool) {
 	sdk := findAndroidSDK()
 	if sdk == "" {
 		fmt.Println("Android SDK tidak ditemukan untuk menjalankan adb.")
@@ -281,10 +296,32 @@ func runAPKOnAndroidDevice(apkPath string) {
 		fmt.Printf("Gagal install APK: %v\n%s\n", err, string(out))
 		os.Exit(1)
 	}
+	appPkg := "id.garudaku.app"
+	baseName := strings.TrimSuffix(filepath.Base(apkPath), filepath.Ext(apkPath))
+	manifestPath := filepath.Join(filepath.Dir(apkPath), baseName+"-android", "app", "src", "main", "AndroidManifest.xml")
+	if mb, err := os.ReadFile(manifestPath); err == nil {
+		ms := string(mb)
+		if idx := strings.Index(ms, `package="`); idx != -1 {
+			rest := ms[idx+9:]
+			if end := strings.Index(rest, `"`); end != -1 && end > 0 {
+				appPkg = rest[:end]
+			}
+		}
+	}
+
 	fmt.Println("Menjalankan aplikasi Garudaku di perangkat Android...")
-	if out, err := exec.Command(adb, "shell", "am", "start", "-n", "id.garudaku.app/.MainActivity").CombinedOutput(); err != nil {
+	if out, err := exec.Command(adb, "shell", "am", "start", "-n", appPkg+"/id.garudaku.app.MainActivity").CombinedOutput(); err != nil {
 		fmt.Printf("Gagal membuka aplikasi: %v\n%s\n", err, string(out))
 		os.Exit(1)
 	}
 	fmt.Println("Aplikasi Garudaku berhasil dijalankan di Android!")
+	if streamLogs {
+		fmt.Println("Memantau log langsung dari perangkat (Tekan Ctrl+C untuk berhenti)...")
+		logCmd := exec.Command(adb, "logcat", "-s", "Garudaku:I", "AndroidRuntime:E")
+		logCmd.Stdout = os.Stdout
+		logCmd.Stderr = os.Stderr
+		_ = logCmd.Run()
+	} else {
+		fmt.Println("Pantau log langsung: garudaku run --android --logs")
+	}
 }

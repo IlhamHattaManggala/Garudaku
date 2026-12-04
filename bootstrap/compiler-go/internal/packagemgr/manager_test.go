@@ -27,10 +27,10 @@ func TestNewProjectCreation(t *testing.T) {
 		t.Fatalf("berkas paket.json tidak ditemukan di %s", manifestPath)
 	}
 
-	// Periksa keberadaan sumber/utama.gku
-	entryPath := filepath.Join(projectName, "sumber", "utama.gku")
+	// Periksa keberadaan utama.gku di root
+	entryPath := filepath.Join(projectName, "utama.gku")
 	if _, err := os.Stat(entryPath); os.IsNotExist(err) {
-		t.Fatalf("berkas sumber/utama.gku tidak ditemukan di %s", entryPath)
+		t.Fatalf("berkas utama.gku tidak ditemukan di %s", entryPath)
 	}
 
 	// Periksa README.md

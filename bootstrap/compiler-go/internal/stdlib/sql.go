@@ -75,6 +75,34 @@ func parseRemoteSQLDSN(raw string) (driver string, dsn string, isRemote bool) {
 	return "lokal", trimmed, false
 }
 
+func splitSQLTopLevelComma(s string) []string {
+	var parts []string
+	var cur strings.Builder
+	inSingleQuote := false
+	for i := 0; i < len(s); i++ {
+		ch := s[i]
+		if ch == '\'' {
+			if inSingleQuote && i+1 < len(s) && s[i+1] == '\'' {
+				cur.WriteByte('\'')
+				cur.WriteByte('\'')
+				i++
+				continue
+			}
+			inSingleQuote = !inSingleQuote
+			cur.WriteByte(ch)
+			continue
+		}
+		if ch == ',' && !inSingleQuote {
+			parts = append(parts, cur.String())
+			cur.Reset()
+			continue
+		}
+		cur.WriteByte(ch)
+	}
+	parts = append(parts, cur.String())
+	return parts
+}
+
 func convertQuestionToDollar(query string) string {
 	var sb strings.Builder
 	inSingleQuote := false
@@ -496,7 +524,7 @@ func executeSQLCommand(db *SQLDatabase, rawQuery string) (int64, error) {
 		}
 
 		var rawVals []string
-		for _, val := range strings.Split(valsPart, ",") {
+		for _, val := range splitSQLTopLevelComma(valsPart) {
 			rawVals = append(rawVals, parseSQLValue(val))
 		}
 
@@ -540,7 +568,7 @@ func executeSQLCommand(db *SQLDatabase, rawQuery string) (int64, error) {
 		}
 
 		updates := make(map[string]string)
-		for _, assign := range strings.Split(setPart, ",") {
+		for _, assign := range splitSQLTopLevelComma(setPart) {
 			kv := strings.SplitN(assign, "=", 2)
 			if len(kv) == 2 {
 				updates[strings.TrimSpace(kv[0])] = parseSQLValue(kv[1])

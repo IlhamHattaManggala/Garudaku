@@ -903,7 +903,7 @@ func resolveModulePath(name string) string {
 		}
 	}
 
-	searchRoots := []string{"sumber", "compiler", "pustaka", "lib", "../pustaka"}
+	searchRoots := []string{"model", "kendali", "layanan", "gerbang", "rute", "pasokan", "migrasi", "sumber", "compiler", "pustaka", "lib", "../pustaka"}
 	if exePath, err := os.Executable(); err == nil {
 		exeDir := filepath.Dir(exePath)
 		searchRoots = append(searchRoots,

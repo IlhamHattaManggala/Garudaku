@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -69,10 +70,59 @@ func findAndroidNDKClang() string {
 	return ""
 }
 
+func globalPustakaDirs() []string {
+	var dirs []string
+	if exe, err := os.Executable(); err == nil {
+		exeDir := filepath.Dir(exe)
+		dirs = append(dirs,
+			filepath.Join(exeDir, "pustaka"),
+			filepath.Join(exeDir, "..", "pustaka"),
+		)
+	}
+	if gHome := os.Getenv("GARUDAKU_HOME"); gHome != "" {
+		dirs = append(dirs, filepath.Join(gHome, "pustaka"))
+	}
+	if local := os.Getenv("LOCALAPPDATA"); local != "" {
+		dirs = append(dirs, filepath.Join(local, "Garudaku", "pustaka"))
+	}
+	return dirs
+}
+
+func findPrebuiltAndroidRuntime() string {
+	var cands []string
+	if exe, err := os.Executable(); err == nil {
+		exeDir := filepath.Dir(exe)
+		cands = append(cands,
+			filepath.Join(exeDir, "runtime", "android-arm64", "libgarudaku.so"),
+			filepath.Join(exeDir, "..", "bin", "runtime", "android-arm64", "libgarudaku.so"),
+			filepath.Join(exeDir, "..", "runtime", "android-arm64", "libgarudaku.so"),
+		)
+	}
+	if gHome := os.Getenv("GARUDAKU_HOME"); gHome != "" {
+		cands = append(cands, filepath.Join(gHome, "runtime", "android-arm64", "libgarudaku.so"))
+	}
+	if local := os.Getenv("LOCALAPPDATA"); local != "" {
+		cands = append(cands, filepath.Join(local, "Garudaku", "runtime", "android-arm64", "libgarudaku.so"))
+	}
+	for _, p := range cands {
+		if info, err := os.Stat(p); err == nil && !info.IsDir() {
+			return p
+		}
+	}
+	return ""
+}
+
 func buildAndroidArm64Runtime(outBinaryPath string) (string, error) {
 	compilerDir := findCompilerGoDir()
 	if compilerDir == "" {
-		return "", fmt.Errorf("folder sumber 'bootstrap/compiler-go' tidak ditemukan")
+		if prebuilt := findPrebuiltAndroidRuntime(); prebuilt != "" {
+			if data, err := os.ReadFile(prebuilt); err == nil {
+				if writeErr := os.WriteFile(outBinaryPath, data, 0755); writeErr == nil {
+					return "android/arm64 (prebuilt runtime)", nil
+				}
+			}
+		}
+		return "", fmt.Errorf("folder sumber 'bootstrap/compiler-go' dan runtime prebuilt tidak ditemukan")
 	}
 
 	cmd := exec.Command("go", "build", "-ldflags=-s -w", "-o", outBinaryPath, "./cmd/garudaku")
@@ -155,13 +205,29 @@ func runCrossPlatformBuild(program *ast.Program, filePath, outputDir, targetPlat
 		}
 		_ = os.WriteFile(filepath.Join(proyekAssetDir, "app.gku"), srcBytes, 0644)
 
-		for _, subDir := range []string{"pustaka", "sumber", "publik", "konfig", "migrasi", "pasokan", "tampilan"} {
-			if info, err := os.Stat(subDir); err == nil && info.IsDir() {
-				_ = filepath.Walk(subDir, func(p string, fi os.FileInfo, walkErr error) error {
+		for _, subDir := range []string{"pustaka", "sumber", "publik", "konfig", "migrasi", "pasokan", "tampilan", "gerbang", "kendali", "layanan", "model", "rute"} {
+			srcDir := subDir
+			info, err := os.Stat(srcDir)
+			if (err != nil || !info.IsDir()) && subDir == "pustaka" {
+				for _, cand := range globalPustakaDirs() {
+					if ci, cerr := os.Stat(cand); cerr == nil && ci.IsDir() {
+						srcDir = cand
+						info = ci
+						err = nil
+						break
+					}
+				}
+			}
+			if err == nil && info.IsDir() {
+				_ = filepath.Walk(srcDir, func(p string, fi os.FileInfo, walkErr error) error {
 					if walkErr != nil {
 						return nil
 					}
-					dest := filepath.Join(proyekAssetDir, p)
+					rel, relErr := filepath.Rel(srcDir, p)
+					if relErr != nil {
+						return nil
+					}
+					dest := filepath.Join(proyekAssetDir, subDir, rel)
 					if fi.IsDir() {
 						return os.MkdirAll(dest, 0755)
 					}
@@ -184,14 +250,81 @@ func runCrossPlatformBuild(program *ast.Program, filePath, outputDir, targetPlat
 		}
 
 		// 3. AndroidManifest.xml (izinkan localhost HTTP loopback untuk WebView <-> Garudaku)
+		appLabel := baseName
+		if appLabel == "utama" {
+			if wd, err := os.Getwd(); err == nil {
+				if dirName := filepath.Base(wd); dirName != "" && dirName != "." && dirName != string(filepath.Separator) {
+					appLabel = dirName
+				}
+			}
+		}
+		appPackage := ""
+		if pkgBytes, err := os.ReadFile("paket.json"); err == nil {
+			var pkg struct {
+				NamaAplikasi string `json:"nama_aplikasi"`
+				Nama         string `json:"nama"`
+				IdPaket      string `json:"id_paket"`
+			}
+			if json.Unmarshal(pkgBytes, &pkg) == nil {
+				if strings.TrimSpace(pkg.NamaAplikasi) != "" {
+					appLabel = strings.TrimSpace(pkg.NamaAplikasi)
+				} else if strings.TrimSpace(pkg.Nama) != "" {
+					appLabel = strings.TrimSpace(pkg.Nama)
+				}
+				appPackage = strings.TrimSpace(pkg.IdPaket)
+			}
+		}
+		if appPackage == "" {
+			var slug strings.Builder
+			for _, r := range strings.ToLower(appLabel) {
+				if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+					slug.WriteRune(r)
+				}
+			}
+			s := slug.String()
+			if s == "" || (s[0] >= '0' && s[0] <= '9') {
+				s = "app" + s
+			}
+			appPackage = "id.garudaku." + s
+		}
+
+		iconCands := []string{
+			filepath.Join("publik", "gambar", "ikon_android.png"),
+			filepath.Join("publik", "gambar", "icon.png"),
+			filepath.Join("publik", "gambar", "garudaku.png"),
+		}
+		if exe, err := os.Executable(); err == nil {
+			exeDir := filepath.Dir(exe)
+			iconCands = append(iconCands, filepath.Join(exeDir, "..", "dok", "aset", "garudaku.png"))
+		}
+		if gHome := os.Getenv("GARUDAKU_HOME"); gHome != "" {
+			iconCands = append(iconCands, filepath.Join(gHome, "garudaku.png"))
+		}
+		if local := os.Getenv("LOCALAPPDATA"); local != "" {
+			iconCands = append(iconCands, filepath.Join(local, "Garudaku", "garudaku.png"))
+		}
+
+		iconAttr := ""
+		for _, candIcon := range iconCands {
+			if b, err := os.ReadFile(candIcon); err == nil {
+				resIconDir := filepath.Join(outDir, "app", "src", "main", "res", "mipmap-xxxhdpi")
+				_ = os.MkdirAll(resIconDir, 0755)
+				_ = os.WriteFile(filepath.Join(resIconDir, "ic_launcher.png"), b, 0644)
+				iconAttr = "\n        android:icon=\"@mipmap/ic_launcher\""
+				break
+			}
+		}
+
 		manifestXML := `<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.garudaku.app">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="` + appPackage + `">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="` + baseName + `"
+        android:label="` + appLabel + `"` + iconAttr + `
+        android:extractNativeLibs="true"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name="id.garudaku.app.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -206,19 +339,79 @@ func runCrossPlatformBuild(program *ast.Program, filePath, outputDir, targetPlat
 		mainActivity := `package id.garudaku.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.provider.MediaStore;
+import android.webkit.JavascriptInterface;
+import android.webkit.JsResult;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
+    private static final int FILE_CHOOSER_REQ = 1001;
     private Process garudakuProcess;
     private WebView webView;
+    private ValueCallback<Uri[]> filePathCallback;
+
+    public class GarudakuBridge {
+        @JavascriptInterface
+        public String simpanBerkas(String fileName, String content, String mimeType) {
+            try {
+                byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) return "ERR:Gagal membuat file di Download";
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                        os.write(bytes);
+                    }
+                    return "OK:Download/" + fileName;
+                } else {
+                    File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!dir.exists()) dir.mkdirs();
+                    File outFile = new File(dir, fileName);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                    }
+                    return "OK:Download/" + fileName;
+                }
+            } catch (Exception e) {
+                return "ERR:" + e.getMessage();
+            }
+        }
+
+        @JavascriptInterface
+        public void cetakHalaman() {
+            runOnUiThread(() -> {
+                try {
+                    PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+                    if (pm != null && webView != null) {
+                        pm.print("Dokumen-Garudaku", webView.createPrintDocumentAdapter("Dokumen-Garudaku"), new PrintAttributes.Builder().build());
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -227,7 +420,52 @@ public class MainActivity extends Activity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        webView.setWebViewClient(new WebViewClient());
+        webView.addJavascriptInterface(new GarudakuBridge(), "GarudakuAndroid");
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                view.evaluateJavascript("window.print = function(){ if(window.GarudakuAndroid){ window.GarudakuAndroid.cetakHalaman(); } };", null);
+            }
+        });
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this)
+                    .setMessage(message)
+                    .setPositiveButton("OK", (d, w) -> result.confirm())
+                    .setOnCancelListener(d -> result.cancel())
+                    .show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this)
+                    .setMessage(message)
+                    .setPositiveButton("Ya", (d, w) -> result.confirm())
+                    .setNegativeButton("Batal", (d, w) -> result.cancel())
+                    .setOnCancelListener(d -> result.cancel())
+                    .show();
+                return true;
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                Intent intent = params.createIntent();
+                try {
+                    startActivityForResult(intent, FILE_CHOOSER_REQ);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         setContentView(webView);
 
         new Thread(() -> {
@@ -238,25 +476,48 @@ public class MainActivity extends Activity {
                 String runtimeBin = getApplicationInfo().nativeLibraryDir + "/libgarudaku.so";
                 ProcessBuilder pb = new ProcessBuilder(runtimeBin, "run", appFile.getAbsolutePath());
                 pb.directory(getFilesDir());
+                pb.redirectErrorStream(true);
                 pb.environment().put("GARUDAKU_UI_MODE", "web");
                 pb.environment().put("GARUDAKU_UI_PORT", "19450");
                 garudakuProcess = pb.start();
 
-                for (int i = 0; i < 50; i++) {
+                final StringBuilder logs = new StringBuilder();
+                new Thread(() -> {
+                    try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(garudakuProcess.getInputStream()))) {
+                        String line;
+                        while ((line = br.readLine()) != null) {
+                            android.util.Log.i("Garudaku", line);
+                            synchronized (logs) {
+                                if (logs.length() < 4000) logs.append(line).append("\n");
+                            }
+                        }
+                    } catch (Exception ignored) {}
+                }).start();
+
+                boolean ready = false;
+                for (int i = 0; i < 60; i++) {
                     try {
                         HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:19450/").openConnection();
                         conn.setConnectTimeout(150);
                         if (conn.getResponseCode() == 200) {
+                            ready = true;
                             break;
                         }
                     } catch (Exception ignored) {}
-                    Thread.sleep(120);
+                    Thread.sleep(150);
                 }
 
-                runOnUiThread(() -> webView.loadUrl("http://127.0.0.1:19450/"));
+                if (ready) {
+                    runOnUiThread(() -> webView.loadUrl("http://127.0.0.1:19450/"));
+                } else {
+                    String errOut;
+                    synchronized (logs) { errOut = logs.toString(); }
+                    final String html = "<html><body style='background:#0b0f19;color:#f8fafc;padding:24px;font-family:sans-serif;'><h3>Server Garudaku belum merespons</h3><pre style='white-space:pre-wrap;font-size:12px;'>" + errOut.replace("<", "&lt;") + "</pre></body></html>";
+                    runOnUiThread(() -> webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null));
+                }
             } catch (Exception e) {
-                final String msg = "Gagal memulai Garudaku: " + e.getMessage();
-                runOnUiThread(() -> webView.loadData("<html><body style='background:#0b0f19;color:#f8fafc;padding:24px;font-family:sans-serif;'><h3>" + msg + "</h3></body></html>", "text/html", "utf-8"));
+                final String html = "<html><body style='background:#0b0f19;color:#f8fafc;padding:24px;font-family:sans-serif;'><h3>Gagal memulai Garudaku: " + String.valueOf(e.getMessage()).replace("<", "&lt;") + "</h3></body></html>";
+                runOnUiThread(() -> webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null));
             }
         }).start();
     }
@@ -279,6 +540,26 @@ public class MainActivity extends Activity {
         for (String entry : entries) {
             copyAssetDir(assetPath + "/" + entry, new File(outDir, entry));
         }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_CHOOSER_REQ && filePathCallback != null) {
+            Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            filePathCallback.onReceiveValue(results);
+            filePathCallback = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+            return;
+        }
+        super.onBackPressed();
     }
 
     @Override

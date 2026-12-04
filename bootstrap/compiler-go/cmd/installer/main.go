@@ -39,6 +39,9 @@ var vsixData []byte
 //go:embed payload/pustaka/*.gku
 var pustakaFS embed.FS
 
+//go:embed payload/runtime/android-arm64/libgarudaku.so
+var androidRuntimeSO []byte
+
 const (
 	AppVersion = "1.0.0"
 
@@ -253,6 +256,12 @@ func runInstallation(w webview2.WebView, targetDir string, optPath, optAssoc, op
 
 	if len(logoPNG) > 0 {
 		_ = os.WriteFile(filepath.Join(targetDir, "garudaku.png"), logoPNG, 0644)
+	}
+
+	if len(androidRuntimeSO) > 0 {
+		rtDir := filepath.Join(targetDir, "runtime", "android-arm64")
+		_ = os.MkdirAll(rtDir, 0755)
+		_ = os.WriteFile(filepath.Join(rtDir, "libgarudaku.so"), androidRuntimeSO, 0755)
 	}
 
 	if optPath {
