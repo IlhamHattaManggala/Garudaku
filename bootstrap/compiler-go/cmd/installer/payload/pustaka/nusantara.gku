@@ -69,6 +69,27 @@ kelas Permintaan {
             kembalikan {}
         }
     }
+
+    fungsi formulir(kunci: Teks): Teks {
+        jika teks.panjang(ini.badan) == 0 {
+            kembalikan ""
+        }
+        tetapkan pasangan = teks.pisah(ini.badan, "&")
+        tetapkan i = 0
+        selama i < daftar.panjang(pasangan) {
+            tetapkan kv = teks.pisah(pasangan[i], "=")
+            jika daftar.panjang(kv) >= 2 && kv[0] == kunci {
+                tetapkan val = kv[1]
+                val = teks.ganti(val, "+", " ")
+                val = teks.ganti(val, "%40", "@")
+                val = teks.ganti(val, "%20", " ")
+                val = teks.ganti(val, "%2B", "+")
+                kembalikan val
+            }
+            i += 1
+        }
+        kembalikan ""
+    }
 }
 
 // Kelas Objek Tanggapan HTTP (Response)

@@ -243,6 +243,13 @@ func (a *Analyzer) analyzeClassDecl(c *ast.ClassDecl) {
 func resolveModulePath(name string) string {
 	candidates := []string{
 		name + ".gku",
+		filepath.Join("model", name+".gku"),
+		filepath.Join("kendali", name+".gku"),
+		filepath.Join("pasokan", name+".gku"),
+		filepath.Join("layanan", name+".gku"),
+		filepath.Join("gerbang", name+".gku"),
+		filepath.Join("migrasi", name+".gku"),
+		filepath.Join("rute", name+".gku"),
 		filepath.Join("sumber", name+".gku"),
 		filepath.Join("sumber", "model", name+".gku"),
 		filepath.Join("sumber", "kendali", name+".gku"),
@@ -293,7 +300,7 @@ func resolveModulePath(name string) string {
 		}
 	}
 
-	searchRoots := []string{"sumber", "compiler", "pustaka", "lib", "../pustaka"}
+	searchRoots := []string{"model", "kendali", "pasokan", "layanan", "gerbang", "migrasi", "rute", "sumber", "compiler", "pustaka", "lib", "../pustaka"}
 	if exePath, err := os.Executable(); err == nil {
 		exeDir := filepath.Dir(exePath)
 		searchRoots = append(searchRoots,

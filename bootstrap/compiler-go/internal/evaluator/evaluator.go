@@ -852,6 +852,13 @@ func (ev *Evaluator) evalMemberExpr(m *ast.MemberExpr, env *Environment) Value {
 func resolveModulePath(name string) string {
 	candidates := []string{
 		name + ".gku",
+		filepath.Join("model", name+".gku"),
+		filepath.Join("kendali", name+".gku"),
+		filepath.Join("pasokan", name+".gku"),
+		filepath.Join("layanan", name+".gku"),
+		filepath.Join("gerbang", name+".gku"),
+		filepath.Join("migrasi", name+".gku"),
+		filepath.Join("rute", name+".gku"),
 		filepath.Join("sumber", name+".gku"),
 		filepath.Join("sumber", "model", name+".gku"),
 		filepath.Join("sumber", "kendali", name+".gku"),

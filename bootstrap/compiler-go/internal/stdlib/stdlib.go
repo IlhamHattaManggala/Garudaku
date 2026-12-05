@@ -611,7 +611,10 @@ func initJaringan() {
 			if resMap, isMap := res.(map[string]interface{}); isMap {
 				status := http.StatusOK
 				if s, exists := resMap["status"]; exists {
-					status = int(toInt(s))
+					parsed := int(toInt(s))
+					if parsed >= 100 && parsed <= 599 {
+						status = parsed
+					}
 				}
 				tipeKonten := "application/json; charset=utf-8"
 				if ct, exists := resMap["tipe_konten"]; exists {
