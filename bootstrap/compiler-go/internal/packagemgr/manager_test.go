@@ -38,5 +38,18 @@ func TestNewProjectCreation(t *testing.T) {
 	if _, err := os.Stat(readmePath); os.IsNotExist(err) {
 		t.Fatalf("berkas README.md tidak ditemukan di %s", readmePath)
 	}
+
+	// Periksa berkas migrasi bawaan ala Laravel
+	for _, mig := range []string{
+		"0001_01_01_000001_buat_tabel_pengguna.gku",
+		"0001_01_01_000002_buat_tabel_reset_sandi.gku",
+		"0001_01_01_000003_buat_tabel_cache.gku",
+		"0001_01_01_000004_buat_tabel_pengaturan.gku",
+	} {
+		migPath := filepath.Join(projectName, "migrasi", mig)
+		if _, err := os.Stat(migPath); os.IsNotExist(err) {
+			t.Fatalf("berkas migrasi bawaan tidak ditemukan di %s", migPath)
+		}
+	}
 }
 

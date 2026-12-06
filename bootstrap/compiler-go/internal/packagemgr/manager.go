@@ -57,6 +57,72 @@ func (m *Manager) NewProject(projectName string) error {
 		_ = os.WriteFile(filepath.Join(dirPath, ".gitkeep"), []byte(""), 0644)
 	}
 
+	// Buat berkas migrasi bawaan ala Laravel (pengguna, reset_sandi, cache, pengaturan & sesi)
+	migrasiDir := filepath.Join(projectName, "migrasi")
+	defaultMigrations := map[string]string{
+		"0001_01_01_000001_buat_tabel_pengguna.gku": `// Migrasi bawaan: tabel pengguna
+gunakan sql
+
+fungsi naik(db) {
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS pengguna (id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT NOT NULL, email TEXT NOT NULL UNIQUE, sandi TEXT NOT NULL, dibuat_pada TEXT DEFAULT CURRENT_TIMESTAMP)")
+    tampilkan("  [MIGRASI NAIK] Tabel pengguna berhasil dibuat.")
+}
+
+fungsi turun(db) {
+    sql.eksekusi(db, "DROP TABLE IF EXISTS pengguna")
+    tampilkan("  [MIGRASI TURUN] Tabel pengguna berhasil dihapus.")
+}
+`,
+		"0001_01_01_000002_buat_tabel_reset_sandi.gku": `// Migrasi bawaan: tabel token reset kata sandi
+gunakan sql
+
+fungsi naik(db) {
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS reset_sandi (email TEXT PRIMARY KEY, token TEXT NOT NULL, dibuat_pada TEXT DEFAULT CURRENT_TIMESTAMP)")
+    tampilkan("  [MIGRASI NAIK] Tabel reset_sandi berhasil dibuat.")
+}
+
+fungsi turun(db) {
+    sql.eksekusi(db, "DROP TABLE IF EXISTS reset_sandi")
+    tampilkan("  [MIGRASI TURUN] Tabel reset_sandi berhasil dihapus.")
+}
+`,
+		"0001_01_01_000003_buat_tabel_cache.gku": `// Migrasi bawaan: tabel cache & cache_kunci
+gunakan sql
+
+fungsi naik(db) {
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS cache (kunci TEXT PRIMARY KEY, nilai TEXT NOT NULL, kedaluwarsa INTEGER NOT NULL)")
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS cache_kunci (kunci TEXT PRIMARY KEY, pemilik TEXT NOT NULL, kedaluwarsa INTEGER NOT NULL)")
+    tampilkan("  [MIGRASI NAIK] Tabel cache & cache_kunci berhasil dibuat.")
+}
+
+fungsi turun(db) {
+    sql.eksekusi(db, "DROP TABLE IF EXISTS cache_kunci")
+    sql.eksekusi(db, "DROP TABLE IF EXISTS cache")
+    tampilkan("  [MIGRASI TURUN] Tabel cache & cache_kunci berhasil dihapus.")
+}
+`,
+		"0001_01_01_000004_buat_tabel_pengaturan.gku": `// Migrasi bawaan: tabel pengaturan aplikasi & sesi
+gunakan sql
+
+fungsi naik(db) {
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS pengaturan (kunci TEXT PRIMARY KEY, nilai TEXT)")
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS sesi (id TEXT PRIMARY KEY, id_pengguna INTEGER, muatan TEXT, aktivitas_terakhir INTEGER)")
+    tampilkan("  [MIGRASI NAIK] Tabel pengaturan & sesi berhasil dibuat.")
+}
+
+fungsi turun(db) {
+    sql.eksekusi(db, "DROP TABLE IF EXISTS sesi")
+    sql.eksekusi(db, "DROP TABLE IF EXISTS pengaturan")
+    tampilkan("  [MIGRASI TURUN] Tabel pengaturan & sesi berhasil dihapus.")
+}
+`,
+	}
+	for migName, migContent := range defaultMigrations {
+		if err := os.WriteFile(filepath.Join(migrasiDir, migName), []byte(migContent), 0644); err != nil {
+			return fmt.Errorf("gagal membuat migrasi bawaan %s: %w", migName, err)
+		}
+	}
+
 	pubCssDir := filepath.Join(projectName, "publik", "css")
 	pubJsDir := filepath.Join(projectName, "publik", "js")
 	pubImgDir := filepath.Join(projectName, "publik", "gambar")
@@ -88,8 +154,34 @@ gunakan berkas
 gunakan templat_lanjut
 
 tetapkan dbWeb = sql.buka("aplikasi.db")
-sql.eksekusi(dbWeb, "CREATE TABLE IF NOT EXISTS pengguna (id INTEGER PRIMARY KEY, nama TEXT, email TEXT, sandi TEXT)")
-sql.eksekusi(dbWeb, "CREATE TABLE IF NOT EXISTS pengaturan (kunci TEXT PRIMARY KEY, nilai TEXT)")
+tetapkan dbSiap = salah
+
+fungsi tabel_ada(nama_tabel: Teks): Logika {
+    jika !berkas.apakah_ada("aplikasi.db") {
+        kembalikan salah
+    }
+    tetapkan isi = berkas.baca("aplikasi.db")
+    jika teks.panjang(isi) == 0 {
+        kembalikan salah
+    }
+    tetapkan skema = json.urai(isi)
+    jika skema == kosong {
+        kembalikan salah
+    }
+    kembalikan peta.apakah_ada(skema, nama_tabel)
+}
+
+fungsi cek_migrasi_belum(): Teks {
+    tetapkan wajib = ["cache", "pengguna", "reset_sandi", "pengaturan"]
+    tetapkan idx = 0
+    selama idx < daftar.panjang(wajib) {
+        jika !tabel_ada(wajib[idx]) {
+            kembalikan wajib[idx]
+        }
+        idx += 1
+    }
+    kembalikan ""
+}
 
 fungsi ambil_bahasa(): Teks {
     tetapkan row = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "bahasa").pertama()
@@ -180,7 +272,46 @@ fungsi kamus_bahasa(kode: Teks) {
             "pengaturan_sub": "Choose the display language used across all pages.",
             "lbl_bahasa": "Display Language",
             "btn_simpan": "Save Settings",
-            "pesan_tersimpan": "Settings saved successfully."
+            "pesan_tersimpan": "Settings saved successfully.",
+            "fitur_1_judul": "App, Main & Auth Layout",
+            "fitur_1_desk": "Clean separation of public, dashboard, and authentication layouts for easy scaling.",
+            "fitur_2_judul": "SQLite & Nusantara MVC",
+            "fitur_2_desk": "Clean routing, ready-to-use local queries, and cross-platform build support.",
+            "fitur_3_judul": "Multi-Language (8 Languages)",
+            "fitur_3_desk": "Switch the interface language anytime from the top bar or Settings page.",
+            "dok_judul": "Project Structure Guide",
+            "dok_sub": "This project uses 3 main layouts in tampilan/tata-letak/ and modular components in tampilan/komponen/.",
+            "dok_app_desk": "Public pages: /, /dokumentasi, /tentang.",
+            "dok_main_desk": "Authenticated area: /dasbor, /pengguna, /profil, /pengaturan.",
+            "dok_auth_desk": "Authentication: /masuk, /daftar, /lupa-password.",
+            "tentang_desk": "Built with the Garudaku Programming Language and Nusantara Framework. Designed for fast, structured, and lightweight web and Android development.",
+            "auth_aside_desk": "Integrated authentication with local SQLite database and 8-language support.",
+            "btn_lihat": "Show",
+            "btn_tutup": "Hide",
+            "btn_tutup_modal": "Close",
+            "ph_nama": "Full name",
+            "ph_email": "name@email.com",
+            "ph_sandi": "Min. 4 characters",
+            "ph_cari_pengguna": "Search users...",
+            "btn_ringkasan": "System Summary",
+            "dasbor_aktivitas": "Recent Activity",
+            "dasbor_sesi_aktif": "Active login session",
+            "dasbor_waktu_server": "Server time",
+            "dasbor_mesin_templat": "Template engine",
+            "dasbor_akses_cepat": "Quick Access",
+            "modal_info_judul": "System Information",
+            "modal_info_desk": "This application runs on the Nusantara Framework with a local SQLite database.",
+            "pengguna_total_lbl": "Total registered:",
+            "pengguna_tampil_lbl": "Showing",
+            "pengguna_unit_lbl": "users",
+            "lbl_halaman": "Page 1",
+            "profil_sub": "Account details currently active in this session.",
+            "err_login": "Invalid email or password.",
+            "err_daftar_wajib": "Name, email, and password (min. 4 characters) are required.",
+            "err_email_terdaftar": "Email is already registered.",
+            "err_email_tidak_ada": "Email not found.",
+            "err_pin_salah": "Invalid PIN code. Use demo PIN 123456.",
+            "err_sandi_min": "New password must be at least 4 characters."
         }
     }
     jika kode == "jv" {
@@ -223,7 +354,46 @@ fungsi kamus_bahasa(kode: Teks) {
             "pengaturan_sub": "Pilih basa tampilan sing digunakake ing kabeh kaca.",
             "lbl_bahasa": "Basa Tampilan",
             "btn_simpan": "Simpen Setelan",
-            "pesan_tersimpan": "Setelan wis disimpen."
+            "pesan_tersimpan": "Setelan wis disimpen.",
+            "fitur_1_judul": "Tata Letak App, Main & Auth",
+            "fitur_1_desk": "Pemisahan tata letak publik, dasbor, lan autentikasi supaya gampang dikembangake.",
+            "fitur_2_judul": "SQLite & Nusantara MVC",
+            "fitur_2_desk": "Rute resik, kueri lokal siap dienggo, lan dhukungan build lintas platform.",
+            "fitur_3_judul": "Multi-Basa (8 Basa)",
+            "fitur_3_desk": "Basa antarmuka bisa diganti kapan wae liwat bilah ndhuwur utawa kaca Setelan.",
+            "dok_judul": "Pandhuan Struktur Proyek",
+            "dok_sub": "Proyek iki nganggo 3 tata letak utama ing tampilan/tata-letak/ lan komponen ing tampilan/komponen/.",
+            "dok_app_desk": "Kaca publik: /, /dokumentasi, /tentang.",
+            "dok_main_desk": "Area mlebu: /dasbor, /pengguna, /profil, /pengaturan.",
+            "dok_auth_desk": "Autentikasi: /masuk, /daftar, /lupa-password.",
+            "tentang_desk": "Dibangun nganggo Basa Pemrograman Garudaku lan Framework Nusantara. Dirancang kanggo pangembangan aplikasi web lan Android sing cepet lan entheng.",
+            "auth_aside_desk": "Autentikasi terintegrasi karo basis data SQLite lokal lan dhukungan 8 basa.",
+            "btn_lihat": "Deleng",
+            "btn_tutup": "Tutup",
+            "btn_tutup_modal": "Tutup",
+            "ph_nama": "Jeneng lengkap",
+            "ph_email": "jeneng@email.com",
+            "ph_sandi": "Min. 4 karakter",
+            "ph_cari_pengguna": "Goleki panganggo...",
+            "btn_ringkasan": "Ringkesan Sistem",
+            "dasbor_aktivitas": "Aktivitas Paling Anyar",
+            "dasbor_sesi_aktif": "Sesi mlebu aktif",
+            "dasbor_waktu_server": "Wektu server",
+            "dasbor_mesin_templat": "Mesin templat",
+            "dasbor_akses_cepat": "Akses Cepet",
+            "modal_info_judul": "Informasi Sistem",
+            "modal_info_desk": "Aplikasi iki mlaku nganggo Framework Nusantara karo basis data SQLite lokal.",
+            "pengguna_total_lbl": "Total kadhaftar:",
+            "pengguna_tampil_lbl": "Nampilake",
+            "pengguna_unit_lbl": "panganggo",
+            "lbl_halaman": "Kaca 1",
+            "profil_sub": "Informasi akun sing lagi aktif ing sesi iki.",
+            "err_login": "Email utawa tembung sandi ora cocog.",
+            "err_daftar_wajib": "Jeneng, email, lan tembung sandi (min. 4 karakter) wajib diisi.",
+            "err_email_terdaftar": "Email wis kadhaftar.",
+            "err_email_tidak_ada": "Email ora ditemokake.",
+            "err_pin_salah": "Kode PIN salah. Gunakake PIN demo 123456.",
+            "err_sandi_min": "Tembung sandi anyar minimal 4 karakter."
         }
     }
     jika kode == "zh" {
@@ -266,7 +436,46 @@ fungsi kamus_bahasa(kode: Teks) {
             "pengaturan_sub": "选择在所有页面中使用的显示语言。",
             "lbl_bahasa": "显示语言",
             "btn_simpan": "保存设置",
-            "pesan_tersimpan": "设置已保存。"
+            "pesan_tersimpan": "设置已保存。",
+            "fitur_1_judul": "App、Main 与 Auth 布局",
+            "fitur_1_desk": "清晰分离公共页面、仪表盘与身份验证布局，便于扩展。",
+            "fitur_2_judul": "SQLite 与 Nusantara MVC",
+            "fitur_2_desk": "清晰的路由、开箱即用的本地查询以及跨平台构建支持。",
+            "fitur_3_judul": "多语言支持（8 种语言）",
+            "fitur_3_desk": "可随时通过顶部栏或设置页面切换界面语言。",
+            "dok_judul": "项目结构指南",
+            "dok_sub": "本项目在 tampilan/tata-letak/ 中使用 3 种主布局，并在 tampilan/komponen/ 中使用模块化组件。",
+            "dok_app_desk": "公共页面：/, /dokumentasi, /tentang。",
+            "dok_main_desk": "登录区域：/dasbor, /pengguna, /profil, /pengaturan。",
+            "dok_auth_desk": "身份验证：/masuk, /daftar, /lupa-password。",
+            "tentang_desk": "基于 Garudaku 编程语言与 Nusantara 框架构建，专为快速、结构化且轻量的 Web 与 Android 应用开发而设计。",
+            "auth_aside_desk": "集成的本地 SQLite 数据库身份验证与 8 种语言支持。",
+            "btn_lihat": "显示",
+            "btn_tutup": "隐藏",
+            "btn_tutup_modal": "关闭",
+            "ph_nama": "全名",
+            "ph_email": "name@email.com",
+            "ph_sandi": "至少 4 个字符",
+            "ph_cari_pengguna": "搜索用户...",
+            "btn_ringkasan": "系统摘要",
+            "dasbor_aktivitas": "最近活动",
+            "dasbor_sesi_aktif": "当前登录会话",
+            "dasbor_waktu_server": "服务器时间",
+            "dasbor_mesin_templat": "模板引擎",
+            "dasbor_akses_cepat": "快捷访问",
+            "modal_info_judul": "系统信息",
+            "modal_info_desk": "本应用基于 Nusantara 框架和本地 SQLite 数据库运行。",
+            "pengguna_total_lbl": "注册总数：",
+            "pengguna_tampil_lbl": "正在显示",
+            "pengguna_unit_lbl": "位用户",
+            "lbl_halaman": "第 1 页",
+            "profil_sub": "当前会话中活跃的账户信息。",
+            "err_login": "邮箱或密码不正确。",
+            "err_daftar_wajib": "姓名、邮箱和密码（至少 4 个字符）为必填项。",
+            "err_email_terdaftar": "该邮箱已注册。",
+            "err_email_tidak_ada": "未找到该邮箱。",
+            "err_pin_salah": "PIN 码错误，请使用演示 PIN 123456。",
+            "err_sandi_min": "新密码至少需要 4 个字符。"
         }
     }
     jika kode == "vi" {
@@ -309,7 +518,46 @@ fungsi kamus_bahasa(kode: Teks) {
             "pengaturan_sub": "Chọn ngôn ngữ hiển thị cho toàn bộ trang.",
             "lbl_bahasa": "Ngôn ngữ hiển thị",
             "btn_simpan": "Lưu cài đặt",
-            "pesan_tersimpan": "Đã lưu cài đặt thành công."
+            "pesan_tersimpan": "Đã lưu cài đặt thành công.",
+            "fitur_1_judul": "Bố cục App, Main & Auth",
+            "fitur_1_desk": "Tách biệt bố cục công khai, bảng điều khiển và xác thực để dễ dàng mở rộng.",
+            "fitur_2_judul": "SQLite & Nusantara MVC",
+            "fitur_2_desk": "Định tuyến rõ ràng, truy vấn cục bộ sẵn sàng và hỗ trợ build đa nền tảng.",
+            "fitur_3_judul": "Đa ngôn ngữ (8 ngôn ngữ)",
+            "fitur_3_desk": "Chuyển đổi ngôn ngữ giao diện bất kỳ lúc nào qua thanh trên hoặc trang Cài đặt.",
+            "dok_judul": "Hướng dẫn cấu trúc dự án",
+            "dok_sub": "Dự án sử dụng 3 bố cục chính trong tampilan/tata-letak/ và các thành phần tách biệt trong tampilan/komponen/.",
+            "dok_app_desk": "Trang công khai: /, /dokumentasi, /tentang.",
+            "dok_main_desk": "Khu vực đăng nhập: /dasbor, /pengguna, /profil, /pengaturan.",
+            "dok_auth_desk": "Xác thực: /masuk, /daftar, /lupa-password.",
+            "tentang_desk": "Được xây dựng bằng Ngôn ngữ lập trình Garudaku và Framework Nusantara. Thiết kế cho phát triển ứng dụng web và Android nhanh, gọn nhẹ.",
+            "auth_aside_desk": "Xác thực tích hợp với cơ sở dữ liệu SQLite cục bộ và hỗ trợ 8 ngôn ngữ.",
+            "btn_lihat": "Hiện",
+            "btn_tutup": "Ẩn",
+            "btn_tutup_modal": "Đóng",
+            "ph_nama": "Họ và tên",
+            "ph_email": "ten@email.com",
+            "ph_sandi": "Tối thiểu 4 ký tự",
+            "ph_cari_pengguna": "Tìm người dùng...",
+            "btn_ringkasan": "Tóm tắt hệ thống",
+            "dasbor_aktivitas": "Hoạt động gần đây",
+            "dasbor_sesi_aktif": "Phiên đăng nhập đang hoạt động",
+            "dasbor_waktu_server": "Thời gian máy chủ",
+            "dasbor_mesin_templat": "Bộ xử lý mẫu",
+            "dasbor_akses_cepat": "Truy cập nhanh",
+            "modal_info_judul": "Thông tin hệ thống",
+            "modal_info_desk": "Ứng dụng chạy trên Framework Nusantara với cơ sở dữ liệu SQLite cục bộ.",
+            "pengguna_total_lbl": "Tổng đã đăng ký:",
+            "pengguna_tampil_lbl": "Đang hiển thị",
+            "pengguna_unit_lbl": "người dùng",
+            "lbl_halaman": "Trang 1",
+            "profil_sub": "Thông tin tài khoản đang hoạt động trong phiên này.",
+            "err_login": "Email hoặc mật khẩu không đúng.",
+            "err_daftar_wajib": "Họ tên, email và mật khẩu (tối thiểu 4 ký tự) là bắt buộc.",
+            "err_email_terdaftar": "Email đã được đăng ký.",
+            "err_email_tidak_ada": "Không tìm thấy email.",
+            "err_pin_salah": "Mã PIN không đúng. Dùng mã PIN mẫu 123456.",
+            "err_sandi_min": "Mật khẩu mới phải có ít nhất 4 ký tự."
         }
     }
     jika kode == "ja" {
@@ -352,7 +600,46 @@ fungsi kamus_bahasa(kode: Teks) {
             "pengaturan_sub": "すべてのページで使用する表示言語を選択してください。",
             "lbl_bahasa": "表示言語",
             "btn_simpan": "設定を保存",
-            "pesan_tersimpan": "設定を保存しました。"
+            "pesan_tersimpan": "設定を保存しました。",
+            "fitur_1_judul": "App・Main・Auth レイアウト",
+            "fitur_1_desk": "公開ページ、ダッシュボード、認証レイアウトを明確に分離し、拡張しやすく設計。",
+            "fitur_2_judul": "SQLite & Nusantara MVC",
+            "fitur_2_desk": "クリーンなルーティング、即利用可能なローカルクエリ、クロスプラットフォームビルド対応。",
+            "fitur_3_judul": "多言語対応（8言語）",
+            "fitur_3_desk": "上部バーまたは設定ページからいつでも表示言語を切り替えられます。",
+            "dok_judul": "プロジェクト構成ガイド",
+            "dok_sub": "tampilan/tata-letak/ の3つの主要レイアウトと tampilan/komponen/ のコンポーネントで構成されています。",
+            "dok_app_desk": "公開ページ: /, /dokumentasi, /tentang",
+            "dok_main_desk": "ログイン後エリア: /dasbor, /pengguna, /profil, /pengaturan",
+            "dok_auth_desk": "認証: /masuk, /daftar, /lupa-password",
+            "tentang_desk": "Garudaku プログラミング言語と Nusantara フレームワークで構築。高速で構造化された軽量な Web・Android アプリ開発向けです。",
+            "auth_aside_desk": "ローカル SQLite データベース統合認証と 8 言語サポート。",
+            "btn_lihat": "表示",
+            "btn_tutup": "非表示",
+            "btn_tutup_modal": "閉じる",
+            "ph_nama": "氏名",
+            "ph_email": "name@email.com",
+            "ph_sandi": "4文字以上",
+            "ph_cari_pengguna": "ユーザーを検索...",
+            "btn_ringkasan": "システム概要",
+            "dasbor_aktivitas": "最近のアクティビティ",
+            "dasbor_sesi_aktif": "有効なログインセッション",
+            "dasbor_waktu_server": "サーバー時刻",
+            "dasbor_mesin_templat": "テンプレートエンジン",
+            "dasbor_akses_cepat": "クイックアクセス",
+            "modal_info_judul": "システム情報",
+            "modal_info_desk": "このアプリはローカル SQLite データベースを備えた Nusantara フレームワークで動作しています。",
+            "pengguna_total_lbl": "登録合計:",
+            "pengguna_tampil_lbl": "表示中",
+            "pengguna_unit_lbl": "人のユーザー",
+            "lbl_halaman": "1ページ目",
+            "profil_sub": "現在のセッションで有効なアカウント情報です。",
+            "err_login": "メールアドレスまたはパスワードが正しくありません。",
+            "err_daftar_wajib": "氏名、メール、パスワード（4文字以上）は必須です。",
+            "err_email_terdaftar": "このメールアドレスは既に登録されています。",
+            "err_email_tidak_ada": "メールアドレスが見つかりません。",
+            "err_pin_salah": "PINコードが正しくありません。デモPIN 123456 を使用してください。",
+            "err_sandi_min": "新しいパスワードは4文字以上必要です。"
         }
     }
     jika kode == "ko" {
@@ -395,7 +682,46 @@ fungsi kamus_bahasa(kode: Teks) {
             "pengaturan_sub": "모든 페이지에서 사용할 표시 언어를 선택하세요.",
             "lbl_bahasa": "표시 언어",
             "btn_simpan": "설정 저장",
-            "pesan_tersimpan": "설정이 저장되었습니다."
+            "pesan_tersimpan": "설정이 저장되었습니다.",
+            "fitur_1_judul": "App, Main & Auth 레이아웃",
+            "fitur_1_desk": "공개 페이지, 대시보드, 인증 레이아웃을 깔끔하게 분리하여 쉽게 확장할 수 있습니다.",
+            "fitur_2_judul": "SQLite & Nusantara MVC",
+            "fitur_2_desk": "깔끔한 라우팅, 즉시 사용 가능한 로컬 쿼리 및 크로스 플랫폼 빌드를 지원합니다.",
+            "fitur_3_judul": "다국어 지원 (8개 언어)",
+            "fitur_3_desk": "상단 바 또는 설정 페이지에서 언제든 인터페이스 언어를 변경할 수 있습니다.",
+            "dok_judul": "프로젝트 구조 안내",
+            "dok_sub": "tampilan/tata-letak/의 3가지 기본 레이아웃과 tampilan/komponen/의 분리된 컴포넌트를 사용합니다.",
+            "dok_app_desk": "공개 페이지: /, /dokumentasi, /tentang.",
+            "dok_main_desk": "로그인 영역: /dasbor, /pengguna, /profil, /pengaturan.",
+            "dok_auth_desk": "인증: /masuk, /daftar, /lupa-password.",
+            "tentang_desk": "Garudaku 프로그래밍 언어와 Nusantara 프레임워크로 구축되었으며, 빠르고 구조적이며 가벼운 웹 및 Android 앱 개발을 위해 설계되었습니다.",
+            "auth_aside_desk": "로컬 SQLite 데이터베이스와 8개 언어가 통합된 인증 시스템.",
+            "btn_lihat": "보기",
+            "btn_tutup": "숨기기",
+            "btn_tutup_modal": "닫기",
+            "ph_nama": "전체 이름",
+            "ph_email": "name@email.com",
+            "ph_sandi": "최소 4자",
+            "ph_cari_pengguna": "사용자 검색...",
+            "btn_ringkasan": "시스템 요약",
+            "dasbor_aktivitas": "최근 활동",
+            "dasbor_sesi_aktif": "활성 로그인 세션",
+            "dasbor_waktu_server": "서버 시간",
+            "dasbor_mesin_templat": "템플릿 엔진",
+            "dasbor_akses_cepat": "빠른 실행",
+            "modal_info_judul": "시스템 정보",
+            "modal_info_desk": "이 애플리케이션은 로컬 SQLite 데이터베이스와 Nusantara 프레임워크에서 실행됩니다.",
+            "pengguna_total_lbl": "총 등록 수:",
+            "pengguna_tampil_lbl": "표시 중",
+            "pengguna_unit_lbl": "명의 사용자",
+            "lbl_halaman": "1페이지",
+            "profil_sub": "현재 세션에서 활성화된 계정 정보입니다.",
+            "err_login": "이메일 또는 비밀번호가 올바르지 않습니다.",
+            "err_daftar_wajib": "이름, 이메일 및 비밀번호(최소 4자)는 필수입니다.",
+            "err_email_terdaftar": "이미 등록된 이메일입니다.",
+            "err_email_tidak_ada": "이메일을 찾을 수 없습니다.",
+            "err_pin_salah": "PIN 코드가 잘못되었습니다. 데모 PIN 123456을 사용하세요.",
+            "err_sandi_min": "새 비밀번호는 최소 4자 이상이어야 합니다."
         }
     }
     jika kode == "ar" {
@@ -438,7 +764,46 @@ fungsi kamus_bahasa(kode: Teks) {
             "pengaturan_sub": "اختر لغة العرض المستخدمة في جميع الصفحات.",
             "lbl_bahasa": "لغة العرض",
             "btn_simpan": "حفظ الإعدادات",
-            "pesan_tersimpan": "تم حفظ الإعدادات بنجاح."
+            "pesan_tersimpan": "تم حفظ الإعدادات بنجاح.",
+            "fitur_1_judul": "تخطيطات App و Main و Auth",
+            "fitur_1_desk": "فصل نظيف بين الصفحات العامة ولوحة التحكم والمصادقة لسهولة التطوير.",
+            "fitur_2_judul": "SQLite و Nusantara MVC",
+            "fitur_2_desk": "توجيه نظيف واستعلامات محلية جاهزة ودعم البناء عبر المنصات.",
+            "fitur_3_judul": "متعدد اللغات (8 لغات)",
+            "fitur_3_desk": "يمكنك تغيير لغة الواجهة في أي وقت من الشريط العلوي أو صفحة الإعدادات.",
+            "dok_judul": "دليل بنية المشروع",
+            "dok_sub": "يستخدم المشروع 3 تخطيطات رئيسية في tampilan/tata-letak/ ومكونات منفصلة في tampilan/komponen/.",
+            "dok_app_desk": "الصفحات العامة: /, /dokumentasi, /tentang.",
+            "dok_main_desk": "منطقة تسجيل الدخول: /dasbor, /pengguna, /profil, /pengaturan.",
+            "dok_auth_desk": "المصادقة: /masuk, /daftar, /lupa-password.",
+            "tentang_desk": "مبني بلغة برمجة Garudaku وإطار عمل Nusantara. مصمم لتطوير تطبيقات الويب وأندرويد بسرعة وخفة.",
+            "auth_aside_desk": "مصادقة متكاملة مع قاعدة بيانات SQLite المحلية ودعم 8 لغات.",
+            "btn_lihat": "إظهار",
+            "btn_tutup": "إخفاء",
+            "btn_tutup_modal": "إغلاق",
+            "ph_nama": "الاسم الكامل",
+            "ph_email": "name@email.com",
+            "ph_sandi": "4 أحرف على الأقل",
+            "ph_cari_pengguna": "ابحث عن مستخدم...",
+            "btn_ringkasan": "ملخص النظام",
+            "dasbor_aktivitas": "النشاط الأخير",
+            "dasbor_sesi_aktif": "جلسة تسجيل دخول نشطة",
+            "dasbor_waktu_server": "وقت الخادم",
+            "dasbor_mesin_templat": "محرك القوالب",
+            "dasbor_akses_cepat": "وصول سريع",
+            "modal_info_judul": "معلومات النظام",
+            "modal_info_desk": "يعمل هذا التطبيق على إطار عمل Nusantara مع قاعدة بيانات SQLite محلية.",
+            "pengguna_total_lbl": "إجمالي المسجلين:",
+            "pengguna_tampil_lbl": "عرض",
+            "pengguna_unit_lbl": "مستخدم",
+            "lbl_halaman": "الصفحة 1",
+            "profil_sub": "معلومات الحساب النشط حالياً في هذه الجلسة.",
+            "err_login": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+            "err_daftar_wajib": "الاسم والبريد الإلكتروني وكلمة المرور (4 أحرف على الأقل) مطلوبة.",
+            "err_email_terdaftar": "البريد الإلكتروني مسجل بالفعل.",
+            "err_email_tidak_ada": "لم يتم العثور على البريد الإلكتروني.",
+            "err_pin_salah": "رمز PIN غير صحيح. استخدم الرمز التجريبي 123456.",
+            "err_sandi_min": "يجب أن تتكون كلمة المرور الجديدة من 4 أحرف على الأقل."
         }
     }
     kembalikan {
@@ -488,7 +853,46 @@ fungsi kamus_bahasa(kode: Teks) {
         "pengaturan_sub": "Pilih bahasa tampilan yang digunakan di seluruh halaman.",
         "lbl_bahasa": "Bahasa Tampilan",
         "btn_simpan": "Simpan Pengaturan",
-        "pesan_tersimpan": "Pengaturan berhasil disimpan."
+        "pesan_tersimpan": "Pengaturan berhasil disimpan.",
+        "fitur_1_judul": "App, Main & Auth Layout",
+        "fitur_1_desk": "Pemisahan tata letak publik, dasbor, dan autentikasi agar mudah dikembangkan.",
+        "fitur_2_judul": "SQLite & Nusantara MVC",
+        "fitur_2_desk": "Rute bersih, kueri lokal siap pakai, dan dukungan build lintas platform.",
+        "fitur_3_judul": "Multi-Bahasa (8 Bahasa)",
+        "fitur_3_desk": "Bahasa antarmuka dapat diganti kapan saja melalui bilah atas atau Pengaturan.",
+        "dok_judul": "Panduan Struktur Proyek",
+        "dok_sub": "Proyek ini menggunakan 3 layout utama di tampilan/tata-letak/ dan komponen terpisah di tampilan/komponen/.",
+        "dok_app_desk": "Halaman publik: /, /dokumentasi, /tentang.",
+        "dok_main_desk": "Area login: /dasbor, /pengguna, /profil, /pengaturan.",
+        "dok_auth_desk": "Autentikasi: /masuk, /daftar, /lupa-password.",
+        "tentang_desk": "Dibangun dengan Bahasa Pemrograman Garudaku dan Framework Nusantara. Dirancang untuk pengembangan aplikasi web dan Android yang cepat, terstruktur, dan ringan.",
+        "auth_aside_desk": "Autentikasi terintegrasi dengan basis data SQLite lokal dan dukungan 8 bahasa.",
+        "btn_lihat": "Lihat",
+        "btn_tutup": "Tutup",
+        "btn_tutup_modal": "Tutup",
+        "ph_nama": "Nama lengkap",
+        "ph_email": "nama@email.com",
+        "ph_sandi": "Min. 4 karakter",
+        "ph_cari_pengguna": "Cari pengguna...",
+        "btn_ringkasan": "Ringkasan Sistem",
+        "dasbor_aktivitas": "Aktivitas Terbaru",
+        "dasbor_sesi_aktif": "Sesi masuk aktif",
+        "dasbor_waktu_server": "Waktu peladen",
+        "dasbor_mesin_templat": "Mesin templat",
+        "dasbor_akses_cepat": "Akses Cepat",
+        "modal_info_judul": "Informasi Sistem",
+        "modal_info_desk": "Aplikasi ini berjalan menggunakan Framework Nusantara dengan basis data SQLite lokal.",
+        "pengguna_total_lbl": "Total terdaftar:",
+        "pengguna_tampil_lbl": "Menampilkan",
+        "pengguna_unit_lbl": "pengguna",
+        "lbl_halaman": "Halaman 1",
+        "profil_sub": "Informasi akun yang sedang aktif pada sesi ini.",
+        "err_login": "Email atau kata sandi tidak sesuai.",
+        "err_daftar_wajib": "Nama, email, dan kata sandi (min. 4 karakter) wajib diisi.",
+        "err_email_terdaftar": "Email sudah terdaftar.",
+        "err_email_tidak_ada": "Email tidak ditemukan.",
+        "err_pin_salah": "Kode PIN salah. Gunakan PIN demo 123456.",
+        "err_sandi_min": "Kata sandi baru minimal 4 karakter."
     }
 }
 
@@ -510,6 +914,21 @@ fungsi sajikan_tata_letak(res, jenis_layout: Teks, jalur_konten: Teks, kode_baha
         tetapkan kunci = kl[i]
         data[kunci] = ekstra[kunci]
         i += 1
+    }
+    jika peta.apakah_ada(data, "judul_kunci") && data["judul_kunci"] != "" {
+        tetapkan jk = "" + data["judul_kunci"]
+        jika peta.apakah_ada(data, jk) {
+            data["judul_halaman"] = data[jk]
+            jika !peta.apakah_ada(data, "breadcrumb_aktif") {
+                data["breadcrumb_aktif"] = data[jk]
+            }
+        }
+    }
+    jika peta.apakah_ada(data, "galat_kunci") && data["galat_kunci"] != "" {
+        tetapkan gk = "" + data["galat_kunci"]
+        jika peta.apakah_ada(data, gk) {
+            data["galat"] = data[gk]
+        }
     }
 
     tetapkan sesiRow = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "sesi_email").pertama()
@@ -541,12 +960,39 @@ fungsi sajikan_tata_letak(res, jenis_layout: Teks, jalur_konten: Teks, kode_baha
 }
 
 fungsi rute_web(app) {
+    app.pakai(fungsi(req, res) {
+        tetapkan hilang = cek_migrasi_belum()
+        jika hilang != "" {
+            dbSiap = salah
+            tetapkan htmlGalat = "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Basis Data Belum Dimigrasi</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:32px 16px;display:flex;justify-content:center;align-items:center;min-height:100vh;box-sizing:border-box}.box{max-width:620px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.35)}.badge{display:inline-block;background:#7f1d1d;color:#fecaca;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.03em}h1{margin:14px 0 8px;font-size:22px;color:#f8fafc}p{margin:0 0 14px;color:#cbd5e1;line-height:1.6}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1220;border:1px solid #334155;border-radius:8px}code{padding:2px 6px;color:#fbbf24}pre{padding:14px 16px;color:#38bdf8;overflow-x:auto;margin:12px 0 18px}</style></head><body><div class=\"box\"><span class=\"badge\">503 · MIGRASI DIPERLUKAN</span><h1>Tabel <code>" + hilang + "</code> belum dimigrasi</h1><p>Website tidak dapat dibuka karena tabel sistem (<code>cache</code>, <code>pengguna</code>, <code>reset_sandi</code>, <code>pengaturan</code>) belum dibuat di <code>aplikasi.db</code>.</p><p>Jalankan perintah berikut di folder proyek, lalu muat ulang halaman ini:</p><pre>garudaku migrasi jalankan</pre><p style=\"font-size:13px;color:#94a3b8;margin-bottom:0\">Untuk memeriksa status migrasi: <code>garudaku migrasi status</code></p></div></body></html>"
+            res.kirim_html(htmlGalat, 503)
+        } selain {
+            jika !dbSiap {
+                dbWeb = sql.buka("aplikasi.db")
+                dbSiap = benar
+            }
+        }
+    })
+
+    app.dapatkan("/ganti-bahasa", fungsi(req, res) {
+        tetapkan kode = teks.pangkas("" + req.kueri("kode"))
+        jika kode != "id" && kode != "en" && kode != "jv" && kode != "zh" && kode != "vi" && kode != "ja" && kode != "ko" && kode != "ar" {
+            kode = "id"
+        }
+        simpan_bahasa(kode)
+        tetapkan kembali = teks.pangkas("" + req.kueri("kembali"))
+        jika teks.panjang(kembali) == 0 || !teks.diawali(kembali, "/") {
+            kembali = "/"
+        }
+        res.alihkan(kembali, 302)
+    })
+
     // === APP LAYOUT (Halaman Publik) ===
     app.dapatkan("/", fungsi(req, res) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "app", "komponen/app/beranda/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Beranda",
+            "judul_kunci": "nav_beranda",
             "waktu_sekarang": waktu.tanggal()
         })
     })
@@ -555,7 +1001,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "app", "komponen/app/dokumentasi/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Dokumentasi",
+            "judul_kunci": "nav_dokumentasi",
             "waktu_sekarang": waktu.tanggal()
         })
     })
@@ -564,7 +1010,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "app", "komponen/app/tentang/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Tentang",
+            "judul_kunci": "nav_tentang",
             "waktu_sekarang": waktu.tanggal()
         })
     })
@@ -574,7 +1020,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "auth", "komponen/auth/login/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Masuk",
+            "judul_kunci": "nav_masuk",
             "galat": ""
         })
     })
@@ -587,8 +1033,8 @@ fungsi rute_web(app) {
         jika user == kosong || ("" + user["sandi"]) != sandi {
             sajikan_tata_letak(res, "auth", "komponen/auth/login/index.html", b, {
                 "nama_aplikasi": "` + projectName + `",
-                "judul_halaman": "Masuk",
-                "galat": "Email atau kata sandi tidak sesuai."
+                "judul_kunci": "nav_masuk",
+                "galat_kunci": "err_login"
             })
             kembalikan kosong
         }
@@ -600,7 +1046,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "auth", "komponen/auth/register/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Daftar",
+            "judul_kunci": "nav_daftar",
             "galat": ""
         })
     })
@@ -613,8 +1059,8 @@ fungsi rute_web(app) {
         jika teks.panjang(nama) == 0 || teks.panjang(email) == 0 || teks.panjang(sandi) < 4 {
             sajikan_tata_letak(res, "auth", "komponen/auth/register/index.html", b, {
                 "nama_aplikasi": "` + projectName + `",
-                "judul_halaman": "Daftar",
-                "galat": "Nama, email, dan kata sandi (min. 4 karakter) wajib diisi."
+                "judul_kunci": "nav_daftar",
+                "galat_kunci": "err_daftar_wajib"
             })
             kembalikan kosong
         }
@@ -622,8 +1068,8 @@ fungsi rute_web(app) {
         jika ada != kosong {
             sajikan_tata_letak(res, "auth", "komponen/auth/register/index.html", b, {
                 "nama_aplikasi": "` + projectName + `",
-                "judul_halaman": "Daftar",
-                "galat": "Email sudah terdaftar."
+                "judul_kunci": "nav_daftar",
+                "galat_kunci": "err_email_terdaftar"
             })
             kembalikan kosong
         }
@@ -640,7 +1086,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "auth", "komponen/auth/lupa-password/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Lupa Kata Sandi",
+            "judul_kunci": "lupa_judul",
             "sukses": "",
             "galat": ""
         })
@@ -653,9 +1099,9 @@ fungsi rute_web(app) {
         jika user == kosong {
             sajikan_tata_letak(res, "auth", "komponen/auth/lupa-password/index.html", b, {
                 "nama_aplikasi": "` + projectName + `",
-                "judul_halaman": "Lupa Kata Sandi",
+                "judul_kunci": "lupa_judul",
                 "sukses": "",
-                "galat": "Email tidak ditemukan."
+                "galat_kunci": "err_email_tidak_ada"
             })
             kembalikan kosong
         }
@@ -672,7 +1118,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "auth", "komponen/auth/pin/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Verifikasi PIN",
+            "judul_kunci": "pin_judul",
             "galat": ""
         })
     })
@@ -683,8 +1129,8 @@ fungsi rute_web(app) {
         jika pin != "123456" {
             sajikan_tata_letak(res, "auth", "komponen/auth/pin/index.html", b, {
                 "nama_aplikasi": "` + projectName + `",
-                "judul_halaman": "Verifikasi PIN",
-                "galat": "Kode PIN salah. Gunakan PIN demo 123456."
+                "judul_kunci": "pin_judul",
+                "galat_kunci": "err_pin_salah"
             })
             kembalikan kosong
         }
@@ -695,7 +1141,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "auth", "komponen/auth/reset-password/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Reset Kata Sandi",
+            "judul_kunci": "reset_judul",
             "galat": ""
         })
     })
@@ -706,8 +1152,8 @@ fungsi rute_web(app) {
         jika teks.panjang(sandiBaru) < 4 {
             sajikan_tata_letak(res, "auth", "komponen/auth/reset-password/index.html", b, {
                 "nama_aplikasi": "` + projectName + `",
-                "judul_halaman": "Reset Kata Sandi",
-                "galat": "Kata sandi baru minimal 4 karakter."
+                "judul_kunci": "reset_judul",
+                "galat_kunci": "err_sandi_min"
             })
             kembalikan kosong
         }
@@ -731,8 +1177,7 @@ fungsi rute_web(app) {
         tetapkan daftarPengguna = kueri.tabel(dbWeb, "pengguna").semua()
         sajikan_tata_letak(res, "main", "komponen/main/dasbor/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Dasbor",
-            "breadcrumb_aktif": "Dasbor",
+            "judul_kunci": "nav_dasbor",
             "waktu_sekarang": waktu.tanggal(),
             "total_pengguna": daftar.panjang(daftarPengguna),
             "pengguna_nama": user["nama"],
@@ -757,8 +1202,7 @@ fungsi rute_web(app) {
         }
         sajikan_tata_letak(res, "main", "komponen/main/pengguna/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Pengguna",
-            "breadcrumb_aktif": "Pengguna",
+            "judul_kunci": "nav_pengguna",
             "baris_pengguna": barisHTML,
             "total_pengguna": daftar.panjang(daftarPengguna),
             "pengguna_nama": user["nama"],
@@ -775,8 +1219,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "main", "komponen/main/profil/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Profil",
-            "breadcrumb_aktif": "Profil",
+            "judul_kunci": "nav_profil",
             "pengguna_nama": user["nama"],
             "pengguna_email": user["email"]
         })
@@ -791,8 +1234,7 @@ fungsi rute_web(app) {
         tetapkan b = ambil_bahasa()
         sajikan_tata_letak(res, "main", "komponen/main/pengaturan/index.html", b, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Pengaturan",
-            "breadcrumb_aktif": "Pengaturan",
+            "judul_kunci": "nav_pengaturan",
             "pengguna_nama": user["nama"],
             "pengguna_email": user["email"],
             "sukses": ""
@@ -813,8 +1255,7 @@ fungsi rute_web(app) {
         tetapkan kamus = kamus_bahasa(bahasaBaru)
         sajikan_tata_letak(res, "main", "komponen/main/pengaturan/index.html", bahasaBaru, {
             "nama_aplikasi": "` + projectName + `",
-            "judul_halaman": "Pengaturan",
-            "breadcrumb_aktif": "Pengaturan",
+            "judul_kunci": "nav_pengaturan",
             "pengguna_nama": user["nama"],
             "pengguna_email": user["email"],
             "sukses": kamus["pesan_tersimpan"]
@@ -1270,6 +1711,20 @@ body.layout-auth {
 .auth-footer-links a { color: var(--gold); text-decoration: none; }
 
 
+
+.lang-select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-select:focus { outline: none; border-color: var(--gold); }
+
 /* === THEME TOGGLE SWITCH === */
 .theme-switch {
   display: inline-flex;
@@ -1388,6 +1843,7 @@ body.layout-auth {
 	}
 
 	jsContent := `document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".lang-select").forEach(function (sel) { sel.value = document.documentElement.lang || "id"; });
   var btnTema = document.getElementById("btn-tema");
   function syncTemaLabel() {
     if (!btnTema) return;
@@ -1402,7 +1858,7 @@ body.layout-auth {
       if (!inp) return;
       var show = inp.type === "password";
       inp.type = show ? "text" : "password";
-      btn.textContent = show ? "Tutup" : "Lihat";
+      btn.textContent = show ? (btn.getAttribute("data-tutup") || "Tutup") : (btn.getAttribute("data-lihat") || "Lihat");
     });
   });
   syncTemaLabel();
@@ -1536,7 +1992,17 @@ body.layout-auth {
 <body class="layout-auth">
   <div class="auth-topbar">
     <a href="/" class="btn-ghost btn-sm">&larr; {{ nav_beranda }}</a>
-    <button type="button" id="btn-tema" class="theme-switch" role="switch" aria-checked="false" aria-label="Ganti Tema">
+    <select class="lang-select" aria-label="Bahasa" onchange="location.href='/ganti-bahasa?kode='+encodeURIComponent(this.value)+'&kembali='+encodeURIComponent(location.pathname)">
+        <option value="id">ID</option>
+        <option value="en">EN</option>
+        <option value="jv">JV</option>
+        <option value="zh">ZH</option>
+        <option value="vi">VI</option>
+        <option value="ja">JA</option>
+        <option value="ko">KO</option>
+        <option value="ar">AR</option>
+      </select>
+      <button type="button" id="btn-tema" class="theme-switch" role="switch" aria-checked="false" aria-label="Ganti Tema">
         <span class="theme-switch-track"><span class="theme-switch-thumb"></span></span>
         <span class="theme-switch-label">Light</span>
       </button>
@@ -1546,7 +2012,7 @@ body.layout-auth {
       <img src="/publik/gambar/garudaku.svg" alt="Garudaku">
       <span class="badge-gold">Nusantara Auth</span>
       <h2>{{ nama_aplikasi }}</h2>
-      <p class="muted">Autentikasi terintegrasi dengan basis data SQLite lokal dan dukungan 8 bahasa.</p>
+      <p class="muted">{{ auth_aside_desk }}</p>
     </aside>
     <main class="auth-main">
       {{ app_content }}
@@ -1569,6 +2035,16 @@ body.layout-auth {
       <a href="/" class="nav-item">{{ nav_beranda }}</a>
       <a href="/dokumentasi" class="nav-item">{{ nav_dokumentasi }}</a>
       <a href="/tentang" class="nav-item">{{ nav_tentang }}</a>
+      <select class="lang-select" aria-label="Bahasa" onchange="location.href='/ganti-bahasa?kode='+encodeURIComponent(this.value)+'&kembali='+encodeURIComponent(location.pathname)">
+        <option value="id">ID</option>
+        <option value="en">EN</option>
+        <option value="jv">JV</option>
+        <option value="zh">ZH</option>
+        <option value="vi">VI</option>
+        <option value="ja">JA</option>
+        <option value="ko">KO</option>
+        <option value="ar">AR</option>
+      </select>
       <button type="button" id="btn-tema" class="theme-switch" role="switch" aria-checked="false" aria-label="Ganti Tema">
         <span class="theme-switch-track"><span class="theme-switch-thumb"></span></span>
         <span class="theme-switch-label">Light</span>
@@ -1615,16 +2091,16 @@ body.layout-auth {
 </section>
 <section class="features-strip">
   <div class="card">
-    <div class="card-title">App, Main &amp; Auth Layout</div>
-    <p class="muted">Pemisahan tata letak publik, dasbor, dan autentikasi agar mudah dikembangkan.</p>
+    <div class="card-title">{{ fitur_1_judul }}</div>
+    <p class="muted">{{ fitur_1_desk }}</p>
   </div>
   <div class="card">
-    <div class="card-title">SQLite &amp; Nusantara MVC</div>
-    <p class="muted">Rute bersih, kueri lokal siap pakai, dan dukungan build lintas platform.</p>
+    <div class="card-title">{{ fitur_2_judul }}</div>
+    <p class="muted">{{ fitur_2_desk }}</p>
   </div>
   <div class="card">
-    <div class="card-title">Multi-Bahasa (8 Bahasa)</div>
-    <p class="muted">Bahasa antarmuka dapat diganti kapan saja melalui halaman Pengaturan.</p>
+    <div class="card-title">{{ fitur_3_judul }}</div>
+    <p class="muted">{{ fitur_3_desk }}</p>
   </div>
 </section>
 `)
@@ -1632,13 +2108,13 @@ body.layout-auth {
 	_ = writeView(filepath.Join(kompAppDir, "dokumentasi", "index.html"), `<section class="dash-stack">
   <div class="card">
     <span class="badge-gold">{{ nav_dokumentasi }}</span>
-    <h1 style="margin-top:10px;font-size:24px;">Panduan Struktur Proyek {{ nama_aplikasi }}</h1>
-    <p class="muted" style="margin-top:6px;">Proyek ini menggunakan 3 layout utama di <code>tampilan/tata-letak/</code> dan komponen terpisah di <code>tampilan/komponen/</code>.</p>
+    <h1 style="margin-top:10px;font-size:24px;">{{ dok_judul }} {{ nama_aplikasi }}</h1>
+    <p class="muted" style="margin-top:6px;">{{ dok_sub }}</p>
   </div>
   <div class="features-strip">
-    <div class="card"><div class="card-title">app.layout.html</div><p class="muted">Halaman publik: <code>/</code>, <code>/dokumentasi</code>, <code>/tentang</code>.</p></div>
-    <div class="card"><div class="card-title">main.layout.html</div><p class="muted">Area login: <code>/dasbor</code>, <code>/pengguna</code>, <code>/profil</code>, <code>/pengaturan</code>.</p></div>
-    <div class="card"><div class="card-title">auth.layout.html</div><p class="muted">Autentikasi: <code>/masuk</code>, <code>/daftar</code>, <code>/lupa-password</code>.</p></div>
+    <div class="card"><div class="card-title">app.layout.html</div><p class="muted">{{ dok_app_desk }}</p></div>
+    <div class="card"><div class="card-title">main.layout.html</div><p class="muted">{{ dok_main_desk }}</p></div>
+    <div class="card"><div class="card-title">auth.layout.html</div><p class="muted">{{ dok_auth_desk }}</p></div>
   </div>
 </section>
 `)
@@ -1646,7 +2122,7 @@ body.layout-auth {
 	_ = writeView(filepath.Join(kompAppDir, "tentang", "index.html"), `<section class="card">
   <span class="badge-gold">{{ nav_tentang }}</span>
   <h1 style="margin-top:10px;font-size:24px;">{{ nama_aplikasi }}</h1>
-  <p class="muted" style="margin-top:8px;">Dibangun dengan Bahasa Pemrograman Garudaku dan Framework Nusantara. Dirancang untuk pengembangan aplikasi web dan Android yang cepat, terstruktur, dan ringan.</p>
+  <p class="muted" style="margin-top:8px;">{{ tentang_desk }}</p>
 </section>
 `)
 
@@ -1678,7 +2154,17 @@ body.layout-auth {
     </div>
   </div>
   <div class="topbar-right">
-    <button type="button" id="btn-tema" class="theme-switch" role="switch" aria-checked="false" aria-label="Ganti Tema">
+    <select class="lang-select" aria-label="Bahasa" onchange="location.href='/ganti-bahasa?kode='+encodeURIComponent(this.value)+'&kembali='+encodeURIComponent(location.pathname)">
+        <option value="id">ID</option>
+        <option value="en">EN</option>
+        <option value="jv">JV</option>
+        <option value="zh">ZH</option>
+        <option value="vi">VI</option>
+        <option value="ja">JA</option>
+        <option value="ko">KO</option>
+        <option value="ar">AR</option>
+      </select>
+      <button type="button" id="btn-tema" class="theme-switch" role="switch" aria-checked="false" aria-label="Ganti Tema">
         <span class="theme-switch-track"><span class="theme-switch-thumb"></span></span>
         <span class="theme-switch-label">Light</span>
       </button>
@@ -1703,7 +2189,7 @@ body.layout-auth {
       <h1>{{ dasbor_judul }}</h1>
       <p class="muted">{{ dasbor_salam }} <strong>{{ pengguna_nama }}</strong> ({{ pengguna_email }})</p>
     </div>
-    <button type="button" id="btn-open-modal" class="btn-gold btn-sm">Ringkasan Sistem</button>
+    <button type="button" id="btn-open-modal" class="btn-gold btn-sm">{{ btn_ringkasan }}</button>
   </div>
   <div class="stats-grid">
     <div class="card"><div class="muted">{{ dasbor_status }}</div><div class="stat-val">{{ dasbor_aktif }}</div></div>
@@ -1712,15 +2198,15 @@ body.layout-auth {
   </div>
   <div class="dash-split">
     <div class="card">
-      <div class="card-title">Aktivitas Terbaru</div>
+      <div class="card-title">{{ dasbor_aktivitas }}</div>
       <div class="activity-list">
-        <div class="activity-row"><span>Sesi masuk aktif</span><span class="badge-gold">{{ pengguna_email }}</span></div>
-        <div class="activity-row"><span>Waktu peladen</span><span class="muted">{{ waktu_sekarang }}</span></div>
-        <div class="activity-row"><span>Mesin templat</span><span class="muted">Nusantara 3-Layout</span></div>
+        <div class="activity-row"><span>{{ dasbor_sesi_aktif }}</span><span class="badge-gold">{{ pengguna_email }}</span></div>
+        <div class="activity-row"><span>{{ dasbor_waktu_server }}</span><span class="muted">{{ waktu_sekarang }}</span></div>
+        <div class="activity-row"><span>{{ dasbor_mesin_templat }}</span><span class="muted">Nusantara 3-Layout</span></div>
       </div>
     </div>
     <div class="card">
-      <div class="card-title">Akses Cepat</div>
+      <div class="card-title">{{ dasbor_akses_cepat }}</div>
       <div class="form-stack" style="margin-top:10px;">
         <a href="/pengguna" class="btn-outline btn-sm full-w">{{ nav_pengguna }}</a>
         <a href="/pengaturan" class="btn-outline btn-sm full-w">{{ nav_pengaturan }}</a>
@@ -1731,10 +2217,10 @@ body.layout-auth {
 <div id="app-modal" class="modal-backdrop" hidden>
   <div class="modal-card">
     <div class="modal-head">
-      <strong>Informasi Sistem</strong>
-      <button type="button" id="btn-close-modal" class="btn-outline btn-sm">Tutup</button>
+      <strong>{{ modal_info_judul }}</strong>
+      <button type="button" id="btn-close-modal" class="btn-outline btn-sm">{{ btn_tutup_modal }}</button>
     </div>
-    <p class="muted">Aplikasi <strong>{{ nama_aplikasi }}</strong> berjalan menggunakan Framework Nusantara dengan basis data SQLite lokal.</p>
+    <p class="muted"><strong>{{ nama_aplikasi }}</strong> — {{ modal_info_desk }}</p>
   </div>
 </div>
 `)
@@ -1743,9 +2229,9 @@ body.layout-auth {
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
     <div>
       <h1>{{ nav_pengguna }}</h1>
-      <p class="muted">Total terdaftar: {{ total_pengguna }}</p>
+      <p class="muted">{{ pengguna_total_lbl }} {{ total_pengguna }}</p>
     </div>
-    <input type="search" id="table-search" class="input" placeholder="Cari pengguna..." style="max-width:240px;">
+    <input type="search" id="table-search" class="input" placeholder="{{ ph_cari_pengguna }}" style="max-width:240px;">
   </div>
   <div class="table-wrap">
     <table class="table">
@@ -1754,15 +2240,15 @@ body.layout-auth {
     </table>
   </div>
   <div class="pagination">
-    <span>Menampilkan {{ total_pengguna }} pengguna</span>
-    <span class="badge-gold">Halaman 1</span>
+    <span>{{ pengguna_tampil_lbl }} {{ total_pengguna }} {{ pengguna_unit_lbl }}</span>
+    <span class="badge-gold">{{ lbl_halaman }}</span>
   </div>
 </section>
 `)
 
 	_ = writeView(filepath.Join(kompMainDir, "profil", "index.html"), `<section class="card" style="max-width:560px;">
   <h1>{{ nav_profil }}</h1>
-  <p class="muted" style="margin-bottom:16px;">Informasi akun yang sedang aktif pada sesi ini.</p>
+  <p class="muted" style="margin-bottom:16px;">{{ profil_sub }}</p>
   <div class="activity-list">
     <div class="activity-row"><span class="muted">{{ lbl_nama }}</span><strong>{{ pengguna_nama }}</strong></div>
     <div class="activity-row"><span class="muted">{{ lbl_email }}</span><strong>{{ pengguna_email }}</strong></div>
@@ -1805,13 +2291,13 @@ body.layout-auth {
   <form method="POST" action="/masuk" class="form-stack">
     <div class="field">
       <label for="email">{{ lbl_email }}</label>
-      <input type="email" id="email" name="email" required placeholder="nama@email.com">
+      <input type="email" id="email" name="email" required placeholder="{{ ph_email }}">
     </div>
     <div class="field">
       <label for="sandi">{{ lbl_sandi }}</label>
       <div class="pass-wrap">
         <input type="password" id="sandi" name="sandi" required placeholder="••••••••">
-        <button type="button" class="btn-eye-toggle" data-target="sandi" aria-label="Lihat sandi">Lihat</button>
+        <button type="button" class="btn-eye-toggle" data-target="sandi" data-lihat="{{ btn_lihat }}" data-tutup="{{ btn_tutup }}" aria-label="{{ btn_lihat }}">{{ btn_lihat }}</button>
       </div>
     </div>
     <button type="submit" class="btn-gold full-w">{{ btn_masuk }}</button>
@@ -1832,17 +2318,17 @@ body.layout-auth {
   <form method="POST" action="/daftar" class="form-stack">
     <div class="field">
       <label for="nama">{{ lbl_nama }}</label>
-      <input type="text" id="nama" name="nama" required placeholder="Ilham Hatta">
+      <input type="text" id="nama" name="nama" required placeholder="{{ ph_nama }}">
     </div>
     <div class="field">
       <label for="email">{{ lbl_email }}</label>
-      <input type="email" id="email" name="email" required placeholder="nama@email.com">
+      <input type="email" id="email" name="email" required placeholder="{{ ph_email }}">
     </div>
     <div class="field">
       <label for="sandi">{{ lbl_sandi }}</label>
       <div class="pass-wrap">
-        <input type="password" id="sandi" name="sandi" minlength="4" required placeholder="Min. 4 karakter">
-        <button type="button" class="btn-eye-toggle" data-target="sandi" aria-label="Lihat sandi">Lihat</button>
+        <input type="password" id="sandi" name="sandi" minlength="4" required placeholder="{{ ph_sandi }}">
+        <button type="button" class="btn-eye-toggle" data-target="sandi" data-lihat="{{ btn_lihat }}" data-tutup="{{ btn_tutup }}" aria-label="{{ btn_lihat }}">{{ btn_lihat }}</button>
       </div>
     </div>
     <button type="submit" class="btn-gold full-w">{{ btn_daftar }}</button>
@@ -1864,7 +2350,7 @@ body.layout-auth {
   <form method="POST" action="/lupa-password" class="form-stack">
     <div class="field">
       <label for="email">{{ lbl_email }}</label>
-      <input type="email" id="email" name="email" required placeholder="nama@email.com">
+      <input type="email" id="email" name="email" required placeholder="{{ ph_email }}">
     </div>
     <button type="submit" class="btn-gold full-w">{{ btn_lupa }}</button>
   </form>
@@ -1905,8 +2391,8 @@ body.layout-auth {
     <div class="field">
       <label for="sandi_baru">{{ lbl_sandi_baru }}</label>
       <div class="pass-wrap">
-        <input type="password" id="sandi_baru" name="sandi_baru" minlength="4" required placeholder="Min. 4 karakter">
-        <button type="button" class="btn-eye-toggle" data-target="sandi_baru" aria-label="Lihat sandi">Lihat</button>
+        <input type="password" id="sandi_baru" name="sandi_baru" minlength="4" required placeholder="{{ ph_sandi }}">
+        <button type="button" class="btn-eye-toggle" data-target="sandi_baru" data-lihat="{{ btn_lihat }}" data-tutup="{{ btn_tutup }}" aria-label="{{ btn_lihat }}">{{ btn_lihat }}</button>
       </div>
     </div>
     <button type="submit" class="btn-gold full-w">{{ btn_reset }}</button>

@@ -581,6 +581,33 @@ func initJaringan() {
 		}
 
 		mux := http.NewServeMux()
+		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && os.Getenv("GARUDAKU_LINGKUNGAN") != "produksi"
+		computeDevStamp := func() int64 {
+			var latest int64
+			for _, dir := range []string{"tampilan", "publik", filepath.Join("sumber", "tampilan")} {
+				if info, err := os.Stat(dir); err == nil && info.IsDir() {
+					_ = filepath.Walk(dir, func(p string, fi os.FileInfo, walkErr error) error {
+						if walkErr != nil || fi.IsDir() {
+							return nil
+						}
+						t := fi.ModTime().UnixNano()
+						if t > latest {
+							latest = t
+						}
+						return nil
+					})
+				}
+			}
+			return latest
+		}
+		if liveReloadAktif {
+			mux.HandleFunc("/__garudaku_livereload", func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				fmt.Fprintf(w, `{"v":"%d"}`, computeDevStamp())
+			})
+		}
+
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 			bodyBytes, _ := io.ReadAll(r.Body)
 			bodyStr := string(bodyBytes)
@@ -621,6 +648,9 @@ func initJaringan() {
 					tipeKonten = fmt.Sprint(ct)
 				}
 				w.Header().Set("Content-Type", tipeKonten)
+				if liveReloadAktif {
+					w.Header().Set("Cache-Control", "no-store")
+				}
 				if hMap, hasHeaders := resMap["header"].(map[string]interface{}); hasHeaders {
 					for hk, hv := range hMap {
 						w.Header().Set(hk, fmt.Sprint(hv))
@@ -632,6 +662,10 @@ func initJaringan() {
 					badan = fmt.Sprint(b)
 				} else if b, exists := resMap["isi"]; exists {
 					badan = fmt.Sprint(b)
+				}
+				if liveReloadAktif && status == http.StatusOK && strings.Contains(strings.ToLower(tipeKonten), "text/html") && strings.Contains(badan, "</body>") {
+					liveScript := `<script>(function(){var v=null;setInterval(function(){fetch("/__garudaku_livereload",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){if(v===null){v=d.v}else if(d.v&&d.v!==v){location.reload()}}).catch(function(){})},600);})();</script></body>`
+					badan = strings.Replace(badan, "</body>", liveScript, 1)
 				}
 				w.Write([]byte(badan))
 				return
@@ -712,6 +746,33 @@ func initJaringan() {
 		}
 
 		mux := http.NewServeMux()
+		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && os.Getenv("GARUDAKU_LINGKUNGAN") != "produksi"
+		computeDevStamp := func() int64 {
+			var latest int64
+			for _, dir := range []string{"tampilan", "publik", filepath.Join("sumber", "tampilan")} {
+				if info, err := os.Stat(dir); err == nil && info.IsDir() {
+					_ = filepath.Walk(dir, func(p string, fi os.FileInfo, walkErr error) error {
+						if walkErr != nil || fi.IsDir() {
+							return nil
+						}
+						t := fi.ModTime().UnixNano()
+						if t > latest {
+							latest = t
+						}
+						return nil
+					})
+				}
+			}
+			return latest
+		}
+		if liveReloadAktif {
+			mux.HandleFunc("/__garudaku_livereload", func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				fmt.Fprintf(w, `{"v":"%d"}`, computeDevStamp())
+			})
+		}
+
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 			bodyBytes, _ := io.ReadAll(r.Body)
 			bodyStr := string(bodyBytes)
@@ -769,6 +830,33 @@ func initJaringan() {
 		}
 
 		mux := http.NewServeMux()
+		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && os.Getenv("GARUDAKU_LINGKUNGAN") != "produksi"
+		computeDevStamp := func() int64 {
+			var latest int64
+			for _, dir := range []string{"tampilan", "publik", filepath.Join("sumber", "tampilan")} {
+				if info, err := os.Stat(dir); err == nil && info.IsDir() {
+					_ = filepath.Walk(dir, func(p string, fi os.FileInfo, walkErr error) error {
+						if walkErr != nil || fi.IsDir() {
+							return nil
+						}
+						t := fi.ModTime().UnixNano()
+						if t > latest {
+							latest = t
+						}
+						return nil
+					})
+				}
+			}
+			return latest
+		}
+		if liveReloadAktif {
+			mux.HandleFunc("/__garudaku_livereload", func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				fmt.Fprintf(w, `{"v":"%d"}`, computeDevStamp())
+			})
+		}
+
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 			if strings.ToLower(r.Header.Get("Upgrade")) != "websocket" {
 				http.Error(w, "Protokol harus WebSocket", http.StatusBadRequest)
