@@ -625,11 +625,19 @@ func initJaringan() {
 				}
 			}
 
+			headerMap := make(map[string]interface{})
+			for hk, hv := range r.Header {
+				if len(hv) > 0 {
+					headerMap[strings.ToLower(hk)] = strings.Join(hv, "; ")
+				}
+			}
+
 			reqMap := map[string]interface{}{
 				"rute":          r.URL.Path,
 				"metode":        r.Method,
 				"badan":         bodyStr,
 				"kueri":         kueriMap,
+				"header":        headerMap,
 				"jalur_lengkap": r.URL.RequestURI(),
 			}
 

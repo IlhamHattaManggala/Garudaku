@@ -440,6 +440,7 @@ func printUsage() {
 	fmt.Println("  buat:migrasi <nama>           Membuat berkas skema migrasi basis data berstempel waktu (sumber/migrasi/)")
 	fmt.Println("  rute   [jalur]                Menampilkan tabel seluruh endpoint rute terdaftar")
 	fmt.Println("  migrasi jalankan [<berkas>]   Mengeksekusi seluruh migrasi atau berkas tertentu [--pasokan]")
+	fmt.Println("  migrasi segar [--pasokan]     Mereset basis data dan menjalankan ulang seluruh migrasi")
 	fmt.Println("  migrasi kembali               Memutar balik (rollback) migrasi terakhir")
 	fmt.Println("  migrasi status                Menampilkan status seluruh berkas migrasi")
 	fmt.Println("  pasokan jalankan [<berkas>]   Memasok data awal ke basis data (seluruhnya atau 1 berkas)")
@@ -536,6 +537,7 @@ func runNewProject(name string) {
 	fmt.Printf("Proyek Garudaku '%s' berhasil dibuat (siap Docker)!\n\n", name)
 	fmt.Println("Langkah selanjutnya:")
 	fmt.Printf("  cd %s\n", name)
+	fmt.Println("  garudaku migrasi jalankan --pasokan")
 	fmt.Println("  garudaku jalankan")
 	fmt.Println("  Atau via Docker: docker compose up --build")
 	fmt.Println("  Buka peramban di http://localhost:8080")
@@ -636,6 +638,22 @@ func runMigration(args []string) {
 		}
 		if err := scaffold.RunMigrations(dbPath, targetFile, withSeeders); err != nil {
 			fmt.Printf("Kesalahan migrasi: %v\n", err)
+			os.Exit(1)
+		}
+
+	case "segar", "fresh":
+		withSeeders := false
+		for i := 1; i < len(args); i++ {
+			arg := args[i]
+			if arg == "--pasokan" || arg == "--seed" || arg == "-pasokan" || arg == "-seed" {
+				withSeeders = true
+			} else if (arg == "-db" || arg == "--db") && i+1 < len(args) {
+				dbPath = args[i+1]
+				i++
+			}
+		}
+		if err := scaffold.FreshMigrations(dbPath, withSeeders); err != nil {
+			fmt.Printf("Kesalahan migrasi segar: %v\n", err)
 			os.Exit(1)
 		}
 

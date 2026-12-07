@@ -327,6 +327,20 @@ func RunMigrations(dbPath string, targetFile string, withSeeders bool) error {
 	return nil
 }
 
+// FreshMigrations mereset basis data lalu menjalankan ulang seluruh migrasi dari awal.
+func FreshMigrations(dbPath string, withSeeders bool) error {
+	if dbPath == "" {
+		dbPath = GetDefaultDBPath()
+	}
+	if _, err := os.Stat(dbPath); err == nil {
+		if rmErr := os.Remove(dbPath); rmErr != nil {
+			return fmt.Errorf("gagal menghapus basis data '%s': %w", dbPath, rmErr)
+		}
+		fmt.Printf("Basis data '%s' berhasil direset.\n", dbPath)
+	}
+	return RunMigrations(dbPath, "", withSeeders)
+}
+
 // RollbackMigration memutar balik (rollback) satu migrasi terakhir yang telah diterapkan.
 func RollbackMigration(dbPath string) error {
 	if dbPath == "" {

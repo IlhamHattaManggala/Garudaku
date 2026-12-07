@@ -48,6 +48,7 @@ func (m *Manager) NewProject(projectName string) error {
 		"rute",
 		"sumber",
 		"tampilan",
+		"uji",
 	}
 	for _, sub := range nusantaraDirs {
 		dirPath := filepath.Join(projectName, sub)
@@ -123,6 +124,54 @@ fungsi turun(db) {
 		}
 	}
 
+	// Buat berkas pasokan data awal (seeder) untuk akun demo & pengaturan default
+	pasokanDir := filepath.Join(projectName, "pasokan")
+	seederContent := `// Pasokan data awal: akun demo & bahasa default
+gunakan sql
+gunakan kueri
+gunakan kripto
+
+fungsi pasokan(db) {
+    tetapkan adaAdmin = kueri.tabel(db, "pengguna").dimana_sama("email", "admin@garudaku.id").pertama()
+    jika adaAdmin == kosong {
+        tetapkan garam = kripto.acak_teks(16)
+        tetapkan sandiHash = "sha256$" + garam + "$" + kripto.sha256(garam + ":admin123")
+        kueri.tabel(db, "pengguna").tambah({
+            "nama": "Admin Garudaku",
+            "email": "admin@garudaku.id",
+            "sandi": sandiHash
+        })
+        tampilkan("  [PASOKAN] Akun demo admin@garudaku.id (sandi: admin123) ditambahkan.")
+    }
+    tetapkan adaBahasa = kueri.tabel(db, "pengaturan").dimana_sama("kunci", "bahasa").pertama()
+    jika adaBahasa == kosong {
+        kueri.tabel(db, "pengaturan").tambah({
+            "kunci": "bahasa",
+            "nilai": "id"
+        })
+    }
+}
+`
+	if err := os.WriteFile(filepath.Join(pasokanDir, "0001_pengguna_awal.gku"), []byte(seederContent), 0644); err != nil {
+		return fmt.Errorf("gagal membuat pasokan awal: %w", err)
+	}
+
+	// Buat berkas pengujian awal (garudaku uji)
+	ujiDir := filepath.Join(projectName, "uji")
+	ujiContent := `// Pengujian Unit Bawaan Proyek Garudaku
+gunakan berkas
+gunakan kripto
+gunakan teks
+
+tegaskan(berkas.apakah_ada("paket.json") == benar, "paket.json harus ada di root proyek")
+tegaskan(berkas.apakah_ada("migrasi/0001_01_01_000001_buat_tabel_pengguna.gku") == benar, "Migrasi tabel pengguna harus ada")
+tegaskan(berkas.apakah_ada("migrasi/0001_01_01_000003_buat_tabel_cache.gku") == benar, "Migrasi tabel cache harus ada")
+tegaskan(teks.panjang(kripto.sha256("garudaku")) == 64, "Hash SHA-256 harus sepanjang 64 karakter")
+`
+	if err := os.WriteFile(filepath.Join(ujiDir, "aplikasi_uji.gku"), []byte(ujiContent), 0644); err != nil {
+		return fmt.Errorf("gagal membuat berkas uji awal: %w", err)
+	}
+
 	pubCssDir := filepath.Join(projectName, "publik", "css")
 	pubJsDir := filepath.Join(projectName, "publik", "js")
 	pubImgDir := filepath.Join(projectName, "publik", "gambar")
@@ -151,16 +200,46 @@ gunakan kueri
 gunakan teks
 gunakan json
 gunakan berkas
+gunakan sistem
+gunakan kripto
 gunakan templat_lanjut
 
-tetapkan dbWeb = sql.buka("aplikasi.db")
+fungsi baca_env(kunci: Teks, bawaan: Teks): Teks {
+    tetapkan dariLing = sistem.lingkungan(kunci)
+    jika teks.panjang(dariLing) > 0 {
+        kembalikan dariLing
+    }
+    jika berkas.apakah_ada(".env") {
+        tetapkan isiEnv = berkas.baca(".env")
+        tetapkan baris = teks.pisahkan(isiEnv, "\n")
+        tetapkan idx = 0
+        selama idx < daftar.panjang(baris) {
+            tetapkan b = teks.pangkas(baris[idx])
+            jika teks.panjang(b) > 0 && !teks.awalan(b, "#") {
+                tetapkan eq = teks.indeks(b, "=")
+                jika eq > 0 {
+                    tetapkan k = teks.pangkas(teks.potong(b, 0, eq))
+                    jika k == kunci {
+                        kembalikan teks.pangkas(teks.potong(b, eq + 1, teks.panjang(b)))
+                    }
+                }
+            }
+            idx += 1
+        }
+    }
+    kembalikan bawaan
+}
+
+tetapkan jalurDbWeb = baca_env("BASIS_DATA", "aplikasi.db")
+tetapkan namaAppWeb = baca_env("NAMA_APLIKASI", "` + projectName + `")
+tetapkan dbWeb = sql.buka(jalurDbWeb)
 tetapkan dbSiap = salah
 
 fungsi tabel_ada(nama_tabel: Teks): Logika {
-    jika !berkas.apakah_ada("aplikasi.db") {
+    jika !berkas.apakah_ada(jalurDbWeb) {
         kembalikan salah
     }
-    tetapkan isi = berkas.baca("aplikasi.db")
+    tetapkan isi = berkas.baca(jalurDbWeb)
     jika teks.panjang(isi) == 0 {
         kembalikan salah
     }
@@ -172,7 +251,7 @@ fungsi tabel_ada(nama_tabel: Teks): Logika {
 }
 
 fungsi cek_migrasi_belum(): Teks {
-    tetapkan wajib = ["cache", "pengguna", "reset_sandi", "pengaturan"]
+    tetapkan wajib = ["cache", "pengguna", "reset_sandi", "pengaturan", "sesi"]
     tetapkan idx = 0
     selama idx < daftar.panjang(wajib) {
         jika !tabel_ada(wajib[idx]) {
@@ -183,18 +262,27 @@ fungsi cek_migrasi_belum(): Teks {
     kembalikan ""
 }
 
-fungsi ambil_bahasa(): Teks {
+fungsi bahasa_sah(kode: Teks): Logika {
+    kembalikan kode == "id" || kode == "en" || kode == "jv" || kode == "zh" || kode == "vi" || kode == "ja" || kode == "ko" || kode == "ar"
+}
+
+fungsi ambil_bahasa(req): Teks {
+    tetapkan dariKuki = req.kuki("garudaku_bahasa")
+    jika bahasa_sah(dariKuki) {
+        kembalikan dariKuki
+    }
     tetapkan row = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "bahasa").pertama()
     jika row != kosong && row["nilai"] != kosong {
         tetapkan b = "" + row["nilai"]
-        jika b == "id" || b == "en" || b == "jv" || b == "zh" || b == "vi" || b == "ja" || b == "ko" || b == "ar" {
+        jika bahasa_sah(b) {
             kembalikan b
         }
     }
     kembalikan "id"
 }
 
-fungsi simpan_bahasa(kode: Teks) {
+fungsi simpan_bahasa(res, kode: Teks) {
+    res.atur_header("Set-Cookie", "garudaku_bahasa=" + kode + "; Path=/; SameSite=Lax")
     tetapkan ada = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "bahasa").pertama()
     jika ada != kosong {
         kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "bahasa").ubah({ "nilai": kode })
@@ -203,24 +291,156 @@ fungsi simpan_bahasa(kode: Teks) {
     }
 }
 
-fungsi simpan_sesi(email: Teks) {
-    tetapkan ada = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "sesi_email").pertama()
+fungsi hash_sandi(sandi: Teks): Teks {
+    tetapkan garam = kripto.acak_teks(16)
+    kembalikan "sha256$" + garam + "$" + kripto.sha256(garam + ":" + sandi)
+}
+
+fungsi cocok_sandi(sandi: Teks, tersimpan: Teks): Logika {
+    jika teks.awalan(tersimpan, "sha256$") {
+        tetapkan bagian = teks.pisahkan(tersimpan, "$")
+        jika daftar.panjang(bagian) == 3 {
+            kembalikan kripto.sha256(bagian[1] + ":" + sandi) == bagian[2]
+        }
+        kembalikan salah
+    }
+    kembalikan sandi == tersimpan
+}
+
+fungsi cache_simpan(kunci: Teks, nilai: Teks, ttl_detik: Bilangan) {
+    tetapkan batas = waktu.sekarang_mili() + (ttl_detik * 1000)
+    tetapkan ada = kueri.tabel(dbWeb, "cache").dimana_sama("kunci", kunci).pertama()
     jika ada != kosong {
-        kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "sesi_email").ubah({ "nilai": email })
+        kueri.tabel(dbWeb, "cache").dimana_sama("kunci", kunci).ubah({ "nilai": nilai, "kedaluwarsa": batas })
     } selain {
-        kueri.tabel(dbWeb, "pengaturan").tambah({ "kunci": "sesi_email", "nilai": email })
+        kueri.tabel(dbWeb, "cache").tambah({ "kunci": kunci, "nilai": nilai, "kedaluwarsa": batas })
     }
 }
 
+fungsi cache_ambil(kunci: Teks): Teks {
+    tetapkan row = kueri.tabel(dbWeb, "cache").dimana_sama("kunci", kunci).pertama()
+    jika row == kosong {
+        kembalikan ""
+    }
+    jika row["kedaluwarsa"] != kosong && row["kedaluwarsa"] < waktu.sekarang_mili() {
+        kueri.tabel(dbWeb, "cache").dimana_sama("kunci", kunci).hapus()
+        kembalikan ""
+    }
+    jika row["nilai"] != kosong {
+        kembalikan "" + row["nilai"]
+    }
+    kembalikan ""
+}
+
+fungsi cache_hapus(kunci: Teks) {
+    kueri.tabel(dbWeb, "cache").dimana_sama("kunci", kunci).hapus()
+}
+
+fungsi kunci_cache_ambil(kunci: Teks, pemilik: Teks, ttl_detik: Bilangan): Logika {
+    tetapkan sekarang = waktu.sekarang_mili()
+    tetapkan batas = sekarang + (ttl_detik * 1000)
+    tetapkan row = kueri.tabel(dbWeb, "cache_kunci").dimana_sama("kunci", kunci).pertama()
+    jika row != kosong {
+        jika row["kedaluwarsa"] != kosong && row["kedaluwarsa"] >= sekarang && row["pemilik"] != pemilik {
+            kembalikan salah
+        }
+        kueri.tabel(dbWeb, "cache_kunci").dimana_sama("kunci", kunci).ubah({ "pemilik": pemilik, "kedaluwarsa": batas })
+        kembalikan benar
+    }
+    kueri.tabel(dbWeb, "cache_kunci").tambah({ "kunci": kunci, "pemilik": pemilik, "kedaluwarsa": batas })
+    kembalikan benar
+}
+
+fungsi kunci_cache_lepas(kunci: Teks, pemilik: Teks) {
+    tetapkan row = kueri.tabel(dbWeb, "cache_kunci").dimana_sama("kunci", kunci).pertama()
+    jika row != kosong && row["pemilik"] == pemilik {
+        kueri.tabel(dbWeb, "cache_kunci").dimana_sama("kunci", kunci).hapus()
+    }
+}
+
+fungsi kunci_flash(req, tipe: Teks): Teks {
+    tetapkan sid = req.kuki("garudaku_sesi")
+    jika teks.panjang(sid) == 0 {
+        sid = "anon"
+    }
+    kembalikan "flash:" + sid + ":" + tipe
+}
+
+fungsi setel_flash(req, tipe: Teks, pesan: Teks) {
+    cache_simpan(kunci_flash(req, tipe), pesan, 60)
+}
+
+fungsi ambil_flash(req, tipe: Teks): Teks {
+    tetapkan k = kunci_flash(req, tipe)
+    tetapkan pesan = cache_ambil(k)
+    jika teks.panjang(pesan) > 0 {
+        cache_hapus(k)
+    }
+    kembalikan pesan
+}
+
+fungsi ambil_atau_buat_csrf(): Teks {
+    tetapkan row = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "csrf_token").pertama()
+    jika row != kosong && row["nilai"] != kosong && teks.panjang("" + row["nilai"]) > 0 {
+        kembalikan "" + row["nilai"]
+    }
+    tetapkan tok = "csrf_" + waktu.sekarang_mili()
+    kueri.tabel(dbWeb, "pengaturan").tambah({ "kunci": "csrf_token", "nilai": tok })
+    kembalikan tok
+}
+
+fungsi cek_csrf(req): Logika {
+    tetapkan dikirim = teks.pangkas("" + req.formulir("_csrf"))
+    tetapkan tersimpan = ambil_atau_buat_csrf()
+    kembalikan teks.panjang(dikirim) > 0 && dikirim == tersimpan
+}
+
+fungsi simpan_sesi(res, email: Teks) {
+    tetapkan sid = "sid_" + waktu.sekarang_mili() + "_" + teks.panjang(email)
+    tetapkan u = kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
+    tetapkan uid = 0
+    jika u != kosong && u["id"] != kosong {
+        uid = u["id"]
+    }
+    kueri.tabel(dbWeb, "sesi").tambah({
+        "id": sid,
+        "id_pengguna": uid,
+        "muatan": email,
+        "aktivitas_terakhir": waktu.sekarang_mili()
+    })
+    res.atur_header("Set-Cookie", "garudaku_sesi=" + sid + "; Path=/; HttpOnly; SameSite=Lax")
+}
+
+fungsi hapus_sesi(req, res) {
+    tetapkan sid = req.kuki("garudaku_sesi")
+    jika teks.panjang(sid) > 0 {
+        kueri.tabel(dbWeb, "sesi").dimana_sama("id", sid).hapus()
+    }
+    res.atur_header("Set-Cookie", "garudaku_sesi=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
+}
+
 fungsi ambil_pengguna_sesi(req) {
-    tetapkan row = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "sesi_email").pertama()
-    jika row != kosong && row["nilai"] != kosong {
-        tetapkan email = "" + row["nilai"]
+    tetapkan sid = req.kuki("garudaku_sesi")
+    jika teks.panjang(sid) == 0 {
+        kembalikan kosong
+    }
+    tetapkan sRow = kueri.tabel(dbWeb, "sesi").dimana_sama("id", sid).pertama()
+    jika sRow != kosong && sRow["muatan"] != kosong {
+        tetapkan email = "" + sRow["muatan"]
         jika teks.panjang(email) > 0 {
             kembalikan kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
         }
     }
     kembalikan kosong
+}
+
+fungsi wajib_masuk(req, res) {
+    tetapkan user = ambil_pengguna_sesi(req)
+    jika user == kosong {
+        res.alihkan("/masuk", 302)
+        kembalikan kosong
+    }
+    kembalikan user
 }
 
 fungsi kamus_bahasa(kode: Teks) {
@@ -311,7 +531,13 @@ fungsi kamus_bahasa(kode: Teks) {
             "err_email_terdaftar": "Email is already registered.",
             "err_email_tidak_ada": "Email not found.",
             "err_pin_salah": "Invalid PIN code. Use demo PIN 123456.",
-            "err_sandi_min": "New password must be at least 4 characters."
+            "err_sandi_min": "New password must be at least 4 characters.",
+            "err_404_judul": "Page Not Found",
+            "err_404_desk": "The page you are looking for does not exist or has been moved.",
+            "btn_kembali_beranda": "Back to Home",
+            "err_csrf": "Invalid security token (CSRF). Please refresh and try again.",
+            "pesan_reset_berhasil": "Password updated successfully. Please sign in.",
+            "err_terlalu_banyak_coba": "Too many failed login attempts. Please wait 60 seconds."
         }
     }
     jika kode == "jv" {
@@ -393,7 +619,13 @@ fungsi kamus_bahasa(kode: Teks) {
             "err_email_terdaftar": "Email wis kadhaftar.",
             "err_email_tidak_ada": "Email ora ditemokake.",
             "err_pin_salah": "Kode PIN salah. Gunakake PIN demo 123456.",
-            "err_sandi_min": "Tembung sandi anyar minimal 4 karakter."
+            "err_sandi_min": "Tembung sandi anyar minimal 4 karakter.",
+            "err_404_judul": "Kaca Ora Ditemokake",
+            "err_404_desk": "Kaca sing sampeyan goleki ora ana utawa wis dipindhah.",
+            "btn_kembali_beranda": "Bali menyang Ngarep",
+            "err_csrf": "Token keamanan (CSRF) ora sah. Mangga muat ulang kaca.",
+            "pesan_reset_berhasil": "Tembung sandi wis dianyari. Mangga mlebu maneh.",
+            "err_terlalu_banyak_coba": "Kakehan nyoba mlebu sing gagal. Mangga ngenteni 60 detik."
         }
     }
     jika kode == "zh" {
@@ -475,7 +707,13 @@ fungsi kamus_bahasa(kode: Teks) {
             "err_email_terdaftar": "该邮箱已注册。",
             "err_email_tidak_ada": "未找到该邮箱。",
             "err_pin_salah": "PIN 码错误，请使用演示 PIN 123456。",
-            "err_sandi_min": "新密码至少需要 4 个字符。"
+            "err_sandi_min": "新密码至少需要 4 个字符。",
+            "err_404_judul": "页面未找到",
+            "err_404_desk": "您访问的页面不存在或已被移动。",
+            "btn_kembali_beranda": "返回首页",
+            "err_csrf": "安全令牌 (CSRF) 无效，请刷新页面后重试。",
+            "pesan_reset_berhasil": "密码已更新，请重新登录。",
+            "err_terlalu_banyak_coba": "登录失败次数过多，请等待 60 秒后再试。"
         }
     }
     jika kode == "vi" {
@@ -557,7 +795,13 @@ fungsi kamus_bahasa(kode: Teks) {
             "err_email_terdaftar": "Email đã được đăng ký.",
             "err_email_tidak_ada": "Không tìm thấy email.",
             "err_pin_salah": "Mã PIN không đúng. Dùng mã PIN mẫu 123456.",
-            "err_sandi_min": "Mật khẩu mới phải có ít nhất 4 ký tự."
+            "err_sandi_min": "Mật khẩu mới phải có ít nhất 4 ký tự.",
+            "err_404_judul": "Không tìm thấy trang",
+            "err_404_desk": "Trang bạn đang tìm kiếm không tồn tại hoặc đã được di chuyển.",
+            "btn_kembali_beranda": "Quay lại Trang chủ",
+            "err_csrf": "Mã bảo mật (CSRF) không hợp lệ. Vui lòng tải lại trang.",
+            "pesan_reset_berhasil": "Đã cập nhật mật khẩu thành công. Vui lòng đăng nhập.",
+            "err_terlalu_banyak_coba": "Quá nhiều lần đăng nhập thất bại. Vui lòng đợi 60 giây."
         }
     }
     jika kode == "ja" {
@@ -639,7 +883,13 @@ fungsi kamus_bahasa(kode: Teks) {
             "err_email_terdaftar": "このメールアドレスは既に登録されています。",
             "err_email_tidak_ada": "メールアドレスが見つかりません。",
             "err_pin_salah": "PINコードが正しくありません。デモPIN 123456 を使用してください。",
-            "err_sandi_min": "新しいパスワードは4文字以上必要です。"
+            "err_sandi_min": "新しいパスワードは4文字以上必要です。",
+            "err_404_judul": "ページが見つかりません",
+            "err_404_desk": "お探しのページは存在しないか、移動されました。",
+            "btn_kembali_beranda": "ホームに戻る",
+            "err_csrf": "セキュリティトークン (CSRF) が無効です。再読み込みしてお試しください。",
+            "pesan_reset_berhasil": "パスワードを更新しました。ログインしてください。",
+            "err_terlalu_banyak_coba": "ログインの失敗回数が多すぎます。60秒後に再試行してください。"
         }
     }
     jika kode == "ko" {
@@ -721,7 +971,13 @@ fungsi kamus_bahasa(kode: Teks) {
             "err_email_terdaftar": "이미 등록된 이메일입니다.",
             "err_email_tidak_ada": "이메일을 찾을 수 없습니다.",
             "err_pin_salah": "PIN 코드가 잘못되었습니다. 데모 PIN 123456을 사용하세요.",
-            "err_sandi_min": "새 비밀번호는 최소 4자 이상이어야 합니다."
+            "err_sandi_min": "새 비밀번호는 최소 4자 이상이어야 합니다.",
+            "err_404_judul": "페이지를 찾을 수 없습니다",
+            "err_404_desk": "요청하신 페이지가 존재하지 않거나 이동되었습니다.",
+            "btn_kembali_beranda": "홈으로 돌아가기",
+            "err_csrf": "보안 토큰(CSRF)이 유효하지 않습니다. 새로고침 후 다시 시도하세요.",
+            "pesan_reset_berhasil": "비밀번호가 업데이트되었습니다. 로그인해 주세요.",
+            "err_terlalu_banyak_coba": "로그인 실패 횟수가 너무 많습니다. 60초 후 다시 시도하세요."
         }
     }
     jika kode == "ar" {
@@ -803,7 +1059,13 @@ fungsi kamus_bahasa(kode: Teks) {
             "err_email_terdaftar": "البريد الإلكتروني مسجل بالفعل.",
             "err_email_tidak_ada": "لم يتم العثور على البريد الإلكتروني.",
             "err_pin_salah": "رمز PIN غير صحيح. استخدم الرمز التجريبي 123456.",
-            "err_sandi_min": "يجب أن تتكون كلمة المرور الجديدة من 4 أحرف على الأقل."
+            "err_sandi_min": "يجب أن تتكون كلمة المرور الجديدة من 4 أحرف على الأقل.",
+            "err_404_judul": "الصفحة غير موجودة",
+            "err_404_desk": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+            "btn_kembali_beranda": "العودة إلى الرئيسية",
+            "err_csrf": "رمز الأمان (CSRF) غير صالح. يرجى تحديث الصفحة والمحاولة مجدداً.",
+            "pesan_reset_berhasil": "تم تحديث كلمة المرور بنجاح. يرجى تسجيل الدخول.",
+            "err_terlalu_banyak_coba": "محاولات تسجيل دخول فاشلة كثيرة جداً. يرجى الانتظار 60 ثانية."
         }
     }
     kembalikan {
@@ -892,11 +1154,17 @@ fungsi kamus_bahasa(kode: Teks) {
         "err_email_terdaftar": "Email sudah terdaftar.",
         "err_email_tidak_ada": "Email tidak ditemukan.",
         "err_pin_salah": "Kode PIN salah. Gunakan PIN demo 123456.",
-        "err_sandi_min": "Kata sandi baru minimal 4 karakter."
+        "err_sandi_min": "Kata sandi baru minimal 4 karakter.",
+        "err_404_judul": "Halaman Tidak Ditemukan",
+        "err_404_desk": "Halaman yang Anda cari tidak tersedia atau telah dipindahkan.",
+        "btn_kembali_beranda": "Kembali ke Beranda",
+        "err_csrf": "Token keamanan (CSRF) tidak valid. Muat ulang halaman lalu coba lagi.",
+        "pesan_reset_berhasil": "Kata sandi berhasil diperbarui. Silakan masuk.",
+        "err_terlalu_banyak_coba": "Terlalu banyak percobaan masuk gagal. Tunggu 60 detik lalu coba lagi."
     }
 }
 
-fungsi sajikan_tata_letak(res, jenis_layout: Teks, jalur_konten: Teks, kode_bahasa: Teks, ekstra) {
+fungsi sajikan_tata_letak(req, res, jenis_layout: Teks, jalur_konten: Teks, kode_bahasa: Teks, ekstra) {
     tetapkan dasar = kamus_bahasa("id")
     tetapkan data = kamus_bahasa(kode_bahasa)
     tetapkan kDasar = peta.kunci(dasar)
@@ -931,9 +1199,16 @@ fungsi sajikan_tata_letak(res, jenis_layout: Teks, jalur_konten: Teks, kode_baha
         }
     }
 
-    tetapkan sesiRow = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "sesi_email").pertama()
-    tetapkan sudahMasuk = sesiRow != kosong && sesiRow["nilai"] != kosong && teks.panjang("" + sesiRow["nilai"]) > 0
+    tetapkan sudahMasuk = ambil_pengguna_sesi(req) != kosong
     data["sudah_masuk"] = sudahMasuk
+    data["arah_teks"] = "ltr"
+    jika kode_bahasa == "ar" {
+        data["arah_teks"] = "rtl"
+    }
+    data["csrf_token"] = ambil_atau_buat_csrf()
+    jika !peta.apakah_ada(data, "nama_aplikasi") {
+        data["nama_aplikasi"] = namaAppWeb
+    }
 
     tetapkan mesin = templat_lanjut.MesinTemplat()
     tetapkan kontenMentah = berkas.baca("tampilan/" + jalur_konten)
@@ -962,6 +1237,14 @@ fungsi sajikan_tata_letak(res, jenis_layout: Teks, jalur_konten: Teks, kode_baha
 fungsi rute_web(app) {
     app.pakai(fungsi(req, res) {
         tetapkan hilang = cek_migrasi_belum()
+        jika req.jalur == "/up" {
+            jika hilang != "" {
+                res.kirim_json({ "status": "belum_siap", "tabel_hilang": hilang }, 503)
+            } selain {
+                res.kirim_json({ "status": "sehat", "aplikasi": namaAppWeb, "basis_data": "siap" }, 200)
+            }
+            kembalikan kosong
+        }
         jika hilang != "" {
             dbSiap = salah
             tetapkan htmlGalat = "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Basis Data Belum Dimigrasi</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:32px 16px;display:flex;justify-content:center;align-items:center;min-height:100vh;box-sizing:border-box}.box{max-width:620px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.35)}.badge{display:inline-block;background:#7f1d1d;color:#fecaca;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.03em}h1{margin:14px 0 8px;font-size:22px;color:#f8fafc}p{margin:0 0 14px;color:#cbd5e1;line-height:1.6}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1220;border:1px solid #334155;border-radius:8px}code{padding:2px 6px;color:#fbbf24}pre{padding:14px 16px;color:#38bdf8;overflow-x:auto;margin:12px 0 18px}</style></head><body><div class=\"box\"><span class=\"badge\">503 · MIGRASI DIPERLUKAN</span><h1>Tabel <code>" + hilang + "</code> belum dimigrasi</h1><p>Website tidak dapat dibuka karena tabel sistem (<code>cache</code>, <code>pengguna</code>, <code>reset_sandi</code>, <code>pengaturan</code>) belum dibuat di <code>aplikasi.db</code>.</p><p>Jalankan perintah berikut di folder proyek, lalu muat ulang halaman ini:</p><pre>garudaku migrasi jalankan</pre><p style=\"font-size:13px;color:#94a3b8;margin-bottom:0\">Untuk memeriksa status migrasi: <code>garudaku migrasi status</code></p></div></body></html>"
@@ -979,9 +1262,9 @@ fungsi rute_web(app) {
         jika kode != "id" && kode != "en" && kode != "jv" && kode != "zh" && kode != "vi" && kode != "ja" && kode != "ko" && kode != "ar" {
             kode = "id"
         }
-        simpan_bahasa(kode)
+        simpan_bahasa(res, kode)
         tetapkan kembali = teks.pangkas("" + req.kueri("kembali"))
-        jika teks.panjang(kembali) == 0 || !teks.diawali(kembali, "/") {
+        jika teks.panjang(kembali) == 0 || !teks.awalan(kembali, "/") {
             kembali = "/"
         }
         res.alihkan(kembali, 302)
@@ -989,27 +1272,27 @@ fungsi rute_web(app) {
 
     // === APP LAYOUT (Halaman Publik) ===
     app.dapatkan("/", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "app", "komponen/app/beranda/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "app", "komponen/app/beranda/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_beranda",
             "waktu_sekarang": waktu.tanggal()
         })
     })
 
     app.dapatkan("/dokumentasi", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "app", "komponen/app/dokumentasi/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "app", "komponen/app/dokumentasi/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_dokumentasi",
             "waktu_sekarang": waktu.tanggal()
         })
     })
 
     app.dapatkan("/tentang", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "app", "komponen/app/tentang/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "app", "komponen/app/tentang/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_tentang",
             "waktu_sekarang": waktu.tanggal()
         })
@@ -1017,48 +1300,84 @@ fungsi rute_web(app) {
 
     // === AUTH LAYOUT (Masuk, Daftar, Lupa Sandi) ===
     app.dapatkan("/masuk", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "auth", "komponen/auth/login/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_masuk",
-            "galat": ""
+            "sukses": ambil_flash(req, "sukses"),
+            "galat": ambil_flash(req, "galat")
         })
     })
 
     app.kirim("/masuk", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
+        tetapkan b = ambil_bahasa(req)
+        jika !cek_csrf(req) {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
+                "judul_kunci": "nav_masuk",
+                "sukses": "",
+                "galat_kunci": "err_csrf"
+            })
+            kembalikan kosong
+        }
         tetapkan email = teks.pangkas("" + req.formulir("email"))
         tetapkan sandi = "" + req.formulir("sandi")
-        tetapkan user = kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
-        jika user == kosong || ("" + user["sandi"]) != sandi {
-            sajikan_tata_letak(res, "auth", "komponen/auth/login/index.html", b, {
-                "nama_aplikasi": "` + projectName + `",
+        tetapkan kunciRl = "rl_login:" + email
+        tetapkan percobaanStr = cache_ambil(kunciRl)
+        tetapkan percobaan = 0
+        jika teks.panjang(percobaanStr) > 0 {
+            percobaan = teks.ke_bilangan(percobaanStr)
+        }
+        jika percobaan >= 5 {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_masuk",
+                "sukses": "",
+                "galat_kunci": "err_terlalu_banyak_coba"
+            })
+            kembalikan kosong
+        }
+        tetapkan user = kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
+        jika user == kosong || !cocok_sandi(sandi, "" + user["sandi"]) {
+            cache_simpan(kunciRl, "" + (percobaan + 1), 60)
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
+                "judul_kunci": "nav_masuk",
+                "sukses": "",
                 "galat_kunci": "err_login"
             })
             kembalikan kosong
         }
-        simpan_sesi(email)
+        cache_hapus(kunciRl)
+        simpan_sesi(res, email)
         res.alihkan("/dasbor", 302)
     })
 
     app.dapatkan("/daftar", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "auth", "komponen/auth/register/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_daftar",
             "galat": ""
         })
     })
 
     app.kirim("/daftar", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
+        tetapkan b = ambil_bahasa(req)
+        jika !cek_csrf(req) {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
+                "judul_kunci": "nav_daftar",
+                "galat_kunci": "err_csrf"
+            })
+            kembalikan kosong
+        }
         tetapkan nama = teks.pangkas("" + req.formulir("nama"))
         tetapkan email = teks.pangkas("" + req.formulir("email"))
         tetapkan sandi = "" + req.formulir("sandi")
         jika teks.panjang(nama) == 0 || teks.panjang(email) == 0 || teks.panjang(sandi) < 4 {
-            sajikan_tata_letak(res, "auth", "komponen/auth/register/index.html", b, {
-                "nama_aplikasi": "` + projectName + `",
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_daftar",
                 "galat_kunci": "err_daftar_wajib"
             })
@@ -1066,8 +1385,8 @@ fungsi rute_web(app) {
         }
         tetapkan ada = kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
         jika ada != kosong {
-            sajikan_tata_letak(res, "auth", "komponen/auth/register/index.html", b, {
-                "nama_aplikasi": "` + projectName + `",
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_daftar",
                 "galat_kunci": "err_email_terdaftar"
             })
@@ -1076,16 +1395,17 @@ fungsi rute_web(app) {
         kueri.tabel(dbWeb, "pengguna").tambah({
             "nama": teks.ganti(nama, ",", ";"),
             "email": email,
-            "sandi": sandi
+            "sandi": hash_sandi(sandi)
         })
-        simpan_sesi(email)
+        cache_hapus("stat_total_pengguna")
+        simpan_sesi(res, email)
         res.alihkan("/dasbor", 302)
     })
 
     app.dapatkan("/lupa-password", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "auth", "komponen/auth/lupa-password/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "lupa_judul",
             "sukses": "",
             "galat": ""
@@ -1093,17 +1413,32 @@ fungsi rute_web(app) {
     })
 
     app.kirim("/lupa-password", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
+        tetapkan b = ambil_bahasa(req)
+        jika !cek_csrf(req) {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
+                "judul_kunci": "lupa_judul",
+                "sukses": "",
+                "galat_kunci": "err_csrf"
+            })
+            kembalikan kosong
+        }
         tetapkan email = teks.pangkas("" + req.formulir("email"))
         tetapkan user = kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
         jika user == kosong {
-            sajikan_tata_letak(res, "auth", "komponen/auth/lupa-password/index.html", b, {
-                "nama_aplikasi": "` + projectName + `",
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "lupa_judul",
                 "sukses": "",
                 "galat_kunci": "err_email_tidak_ada"
             })
             kembalikan kosong
+        }
+        tetapkan adaToken = kueri.tabel(dbWeb, "reset_sandi").dimana_sama("email", email).pertama()
+        jika adaToken != kosong {
+            kueri.tabel(dbWeb, "reset_sandi").dimana_sama("email", email).ubah({ "token": "123456", "dibuat_pada": waktu.tanggal() })
+        } selain {
+            kueri.tabel(dbWeb, "reset_sandi").tambah({ "email": email, "token": "123456", "dibuat_pada": waktu.tanggal() })
         }
         tetapkan adaR = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "reset_email").pertama()
         jika adaR != kosong {
@@ -1115,20 +1450,36 @@ fungsi rute_web(app) {
     })
 
     app.dapatkan("/pin", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "auth", "komponen/auth/pin/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "pin_judul",
             "galat": ""
         })
     })
 
     app.kirim("/pin", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
+        tetapkan b = ambil_bahasa(req)
+        jika !cek_csrf(req) {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
+                "judul_kunci": "pin_judul",
+                "galat_kunci": "err_csrf"
+            })
+            kembalikan kosong
+        }
         tetapkan pin = teks.pangkas("" + req.formulir("pin"))
-        jika pin != "123456" {
-            sajikan_tata_letak(res, "auth", "komponen/auth/pin/index.html", b, {
-                "nama_aplikasi": "` + projectName + `",
+        tetapkan rRow = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "reset_email").pertama()
+        tetapkan tokenSah = "123456"
+        jika rRow != kosong && rRow["nilai"] != kosong {
+            tetapkan tRow = kueri.tabel(dbWeb, "reset_sandi").dimana_sama("email", "" + rRow["nilai"]).pertama()
+            jika tRow != kosong && tRow["token"] != kosong {
+                tokenSah = "" + tRow["token"]
+            }
+        }
+        jika pin != tokenSah {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "pin_judul",
                 "galat_kunci": "err_pin_salah"
             })
@@ -1138,20 +1489,28 @@ fungsi rute_web(app) {
     })
 
     app.dapatkan("/reset-password", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "auth", "komponen/auth/reset-password/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "reset_judul",
             "galat": ""
         })
     })
 
     app.kirim("/reset-password", fungsi(req, res) {
-        tetapkan b = ambil_bahasa()
+        tetapkan b = ambil_bahasa(req)
+        jika !cek_csrf(req) {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
+                "judul_kunci": "reset_judul",
+                "galat_kunci": "err_csrf"
+            })
+            kembalikan kosong
+        }
         tetapkan sandiBaru = "" + req.formulir("sandi_baru")
         jika teks.panjang(sandiBaru) < 4 {
-            sajikan_tata_letak(res, "auth", "komponen/auth/reset-password/index.html", b, {
-                "nama_aplikasi": "` + projectName + `",
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.html", b, {
+                "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "reset_judul",
                 "galat_kunci": "err_sandi_min"
             })
@@ -1160,38 +1519,48 @@ fungsi rute_web(app) {
         tetapkan rRow = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "reset_email").pertama()
         jika rRow != kosong && rRow["nilai"] != kosong && teks.panjang("" + rRow["nilai"]) > 0 {
             tetapkan emailReset = "" + rRow["nilai"]
-            kueri.tabel(dbWeb, "pengguna").dimana_sama("email", emailReset).ubah({ "sandi": sandiBaru })
+            kueri.tabel(dbWeb, "pengguna").dimana_sama("email", emailReset).ubah({ "sandi": hash_sandi(sandiBaru) })
+            kueri.tabel(dbWeb, "reset_sandi").dimana_sama("email", emailReset).hapus()
             kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "reset_email").ubah({ "nilai": "" })
         }
+        tetapkan kReset = kamus_bahasa(b)
+        tetapkan kDasar = kamus_bahasa("id")
+        tetapkan msgReset = kDasar["pesan_reset_berhasil"]
+        jika peta.apakah_ada(kReset, "pesan_reset_berhasil") {
+            msgReset = kReset["pesan_reset_berhasil"]
+        }
+        setel_flash(req, "sukses", msgReset)
         res.alihkan("/masuk", 302)
     })
 
     // === MAIN LAYOUT (Dasbor, Pengaturan, Profil, Pengguna) ===
     app.dapatkan("/dasbor", fungsi(req, res) {
-        tetapkan user = ambil_pengguna_sesi(req)
-        jika user == kosong {
-            res.alihkan("/masuk", 302)
-            kembalikan kosong
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        tetapkan b = ambil_bahasa(req)
+        tetapkan totalStr = cache_ambil("stat_total_pengguna")
+        tetapkan totalPengguna = 0
+        jika teks.panjang(totalStr) > 0 {
+            totalPengguna = teks.ke_bilangan(totalStr)
+        } selain {
+            tetapkan daftarPengguna = kueri.tabel(dbWeb, "pengguna").semua()
+            totalPengguna = daftar.panjang(daftarPengguna)
+            cache_simpan("stat_total_pengguna", "" + totalPengguna, 30)
         }
-        tetapkan b = ambil_bahasa()
-        tetapkan daftarPengguna = kueri.tabel(dbWeb, "pengguna").semua()
-        sajikan_tata_letak(res, "main", "komponen/main/dasbor/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        sajikan_tata_letak(req, res, "main", "komponen/main/dasbor/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_dasbor",
             "waktu_sekarang": waktu.tanggal(),
-            "total_pengguna": daftar.panjang(daftarPengguna),
+            "total_pengguna": totalPengguna,
             "pengguna_nama": user["nama"],
             "pengguna_email": user["email"]
         })
     })
 
     app.dapatkan("/pengguna", fungsi(req, res) {
-        tetapkan user = ambil_pengguna_sesi(req)
-        jika user == kosong {
-            res.alihkan("/masuk", 302)
-            kembalikan kosong
-        }
-        tetapkan b = ambil_bahasa()
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        tetapkan b = ambil_bahasa(req)
         tetapkan daftarPengguna = kueri.tabel(dbWeb, "pengguna").semua()
         tetapkan barisHTML = ""
         tetapkan uIdx = 0
@@ -1200,8 +1569,8 @@ fungsi rute_web(app) {
             barisHTML += "<tr><td>#" + u["id"] + "</td><td><strong>" + u["nama"] + "</strong></td><td>" + u["email"] + "</td></tr>"
             uIdx += 1
         }
-        sajikan_tata_letak(res, "main", "komponen/main/pengguna/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        sajikan_tata_letak(req, res, "main", "komponen/main/pengguna/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_pengguna",
             "baris_pengguna": barisHTML,
             "total_pengguna": daftar.panjang(daftarPengguna),
@@ -1211,14 +1580,11 @@ fungsi rute_web(app) {
     })
 
     app.dapatkan("/profil", fungsi(req, res) {
-        tetapkan user = ambil_pengguna_sesi(req)
-        jika user == kosong {
-            res.alihkan("/masuk", 302)
-            kembalikan kosong
-        }
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "main", "komponen/main/profil/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "main", "komponen/main/profil/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_profil",
             "pengguna_nama": user["nama"],
             "pengguna_email": user["email"]
@@ -1226,45 +1592,67 @@ fungsi rute_web(app) {
     })
 
     app.dapatkan("/pengaturan", fungsi(req, res) {
-        tetapkan user = ambil_pengguna_sesi(req)
-        jika user == kosong {
-            res.alihkan("/masuk", 302)
-            kembalikan kosong
-        }
-        tetapkan b = ambil_bahasa()
-        sajikan_tata_letak(res, "main", "komponen/main/pengaturan/index.html", b, {
-            "nama_aplikasi": "` + projectName + `",
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "main", "komponen/main/pengaturan/index.html", b, {
+            "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_pengaturan",
             "pengguna_nama": user["nama"],
             "pengguna_email": user["email"],
-            "sukses": ""
+            "sukses": ambil_flash(req, "sukses")
         })
     })
 
     app.kirim("/pengaturan", fungsi(req, res) {
-        tetapkan user = ambil_pengguna_sesi(req)
-        jika user == kosong {
-            res.alihkan("/masuk", 302)
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        jika !cek_csrf(req) {
+            res.alihkan("/pengaturan", 302)
             kembalikan kosong
         }
         tetapkan bahasaBaru = "" + req.formulir("bahasa")
-        jika bahasaBaru != "id" && bahasaBaru != "en" && bahasaBaru != "jv" && bahasaBaru != "zh" && bahasaBaru != "vi" && bahasaBaru != "ja" && bahasaBaru != "ko" && bahasaBaru != "ar" {
+        jika !bahasa_sah(bahasaBaru) {
             bahasaBaru = "id"
         }
-        simpan_bahasa(bahasaBaru)
+        simpan_bahasa(res, bahasaBaru)
         tetapkan kamus = kamus_bahasa(bahasaBaru)
-        sajikan_tata_letak(res, "main", "komponen/main/pengaturan/index.html", bahasaBaru, {
-            "nama_aplikasi": "` + projectName + `",
-            "judul_kunci": "nav_pengaturan",
-            "pengguna_nama": user["nama"],
-            "pengguna_email": user["email"],
-            "sukses": kamus["pesan_tersimpan"]
-        })
+        tetapkan kDasar = kamus_bahasa("id")
+        tetapkan msgOk = kDasar["pesan_tersimpan"]
+        jika peta.apakah_ada(kamus, "pesan_tersimpan") {
+            msgOk = kamus["pesan_tersimpan"]
+        }
+        setel_flash(req, "sukses", msgOk)
+        res.alihkan("/pengaturan", 302)
     })
 
     app.dapatkan("/keluar", fungsi(req, res) {
-        simpan_sesi("")
+        hapus_sesi(req, res)
         res.alihkan("/", 302)
+    })
+
+    app.tidak_ditemukan(fungsi(req, res) {
+        jika teks.awalan(req.jalur, "/api/") {
+            res.kirim_json({
+                "galat": "Rute tidak ditemukan",
+                "jalur": req.jalur,
+                "metode": req.metode
+            }, 404)
+            kembalikan kosong
+        }
+        tetapkan b = ambil_bahasa(req)
+        tetapkan k = kamus_bahasa(b)
+        tetapkan dasar = kamus_bahasa("id")
+        tetapkan judul404 = dasar["err_404_judul"]
+        tetapkan desk404 = dasar["err_404_desk"]
+        tetapkan btnBeranda = dasar["btn_kembali_beranda"]
+        jika peta.apakah_ada(k, "err_404_judul") { judul404 = k["err_404_judul"] }
+        jika peta.apakah_ada(k, "err_404_desk") { desk404 = k["err_404_desk"] }
+        jika peta.apakah_ada(k, "btn_kembali_beranda") { btnBeranda = k["btn_kembali_beranda"] }
+        tetapkan arah = "ltr"
+        jika b == "ar" { arah = "rtl" }
+        tetapkan html404 = "<!DOCTYPE html><html lang=\"" + b + "\" dir=\"" + arah + "\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>404 — " + judul404 + "</title><script>(function(){try{var t=localStorage.getItem(\"garudaku_tema\")||\"light\";document.documentElement.setAttribute(\"data-tema\",t);}catch(e){}})();</script><link rel=\"stylesheet\" href=\"/publik/css/gaya.css\"></head><body class=\"layout-app\"><main class=\"container\" style=\"padding:64px 16px;text-align:center;\"><div class=\"card\" style=\"max-width:520px;margin:0 auto;\"><span class=\"badge-gold\">404</span><h1 style=\"margin:12px 0 8px;\">" + judul404 + "</h1><p class=\"muted\" style=\"margin-bottom:20px;\">" + desk404 + "</p><a href=\"/\" class=\"btn-gold\">" + btnBeranda + "</a></div></main></body></html>"
+        res.kirim_html(html404, 404)
     })
 }
 `
@@ -1302,7 +1690,8 @@ fungsi rute_api(app) {
 	_ = os.WriteFile(filepath.Join(srcDir, "rute", "api.gku"), []byte(ruteApi), 0644)
 
 	// 2. Buat .env dan .env.contoh
-	envContent := `PORT=8080
+	envContent := `NAMA_APLIKASI=` + projectName + `
+PORT=8080
 LINGKUNGAN=pengembangan
 BASIS_DATA=aplikasi.db
 KUNCI_APLIKASI=kunci_rahasia_garudaku
@@ -1938,7 +2327,7 @@ body.layout-auth {
 
 	// 3 Tata Letak Utama
 	_ = writeView(filepath.Join(tataLetakDir, "app.layout.html"), `<!DOCTYPE html>
-<html lang="{{ kode }}">
+<html lang="{{ kode }}" dir="{{ arah_teks }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1959,7 +2348,7 @@ body.layout-auth {
 `)
 
 	_ = writeView(filepath.Join(tataLetakDir, "main.layout.html"), `<!DOCTYPE html>
-<html lang="{{ kode }}">
+<html lang="{{ kode }}" dir="{{ arah_teks }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1980,7 +2369,7 @@ body.layout-auth {
 `)
 
 	_ = writeView(filepath.Join(tataLetakDir, "auth.layout.html"), `<!DOCTYPE html>
-<html lang="{{ kode }}">
+<html lang="{{ kode }}" dir="{{ arah_teks }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2262,6 +2651,7 @@ body.layout-auth {
   <p class="muted" style="margin:6px 0 16px;">{{ pengaturan_sub }}</p>
   {% jika sukses %}<div class="alert alert-ok" style="margin-bottom:14px;">{{ sukses }}</div>{% akhir_jika %}
   <form method="POST" action="/pengaturan" class="form-stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div class="field">
       <label for="bahasa">{{ lbl_bahasa }}</label>
       <select id="bahasa" name="bahasa">
@@ -2287,8 +2677,10 @@ body.layout-auth {
     <h1>{{ masuk_judul }}</h1>
     <p class="muted">{{ masuk_sub }}</p>
   </div>
+  {% jika sukses %}<div class="alert alert-ok">{{ sukses }}</div>{% akhir_jika %}
   {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
   <form method="POST" action="/masuk" class="form-stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div class="field">
       <label for="email">{{ lbl_email }}</label>
       <input type="email" id="email" name="email" required placeholder="{{ ph_email }}">
@@ -2316,6 +2708,7 @@ body.layout-auth {
   </div>
   {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
   <form method="POST" action="/daftar" class="form-stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div class="field">
       <label for="nama">{{ lbl_nama }}</label>
       <input type="text" id="nama" name="nama" required placeholder="{{ ph_nama }}">
@@ -2348,6 +2741,7 @@ body.layout-auth {
   {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
   {% jika sukses %}<div class="alert alert-ok">{{ sukses }}</div>{% akhir_jika %}
   <form method="POST" action="/lupa-password" class="form-stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div class="field">
       <label for="email">{{ lbl_email }}</label>
       <input type="email" id="email" name="email" required placeholder="{{ ph_email }}">
@@ -2368,6 +2762,7 @@ body.layout-auth {
   </div>
   {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
   <form method="POST" action="/pin" class="form-stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div class="field">
       <label for="pin">{{ lbl_pin }}</label>
       <input type="text" id="pin" name="pin" inputmode="numeric" maxlength="6" class="pin-input" required placeholder="123456">
@@ -2388,6 +2783,7 @@ body.layout-auth {
   </div>
   {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
   <form method="POST" action="/reset-password" class="form-stack">
+    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
     <div class="field">
       <label for="sandi_baru">{{ lbl_sandi_baru }}</label>
       <div class="pass-wrap">
@@ -2458,10 +2854,11 @@ app.layani_statis("/publik", "publik")
 rute_web(app)
 rute_api(app)
 
-// Ambil port dari GARUDAKU_UI_PORT (Android/Desktop) atau PORT, default 8080
+// Ambil port dari GARUDAKU_UI_PORT (Android/Desktop) atau PORT (.env / OS), default 8080
 tetapkan PORT = 8080
 tetapkan portUi = sistem.lingkungan("GARUDAKU_UI_PORT")
-tetapkan portEnv = sistem.lingkungan("PORT")
+tetapkan portEnv = baca_env("PORT", "8080")
+tetapkan namaApp = baca_env("NAMA_APLIKASI", "` + projectName + `")
 tetapkan portStr = portEnv
 jika teks.panjang(portUi) > 0 {
     portStr = portUi
@@ -2470,7 +2867,7 @@ jika teks.panjang(portStr) > 0 {
     PORT = teks.ke_bilangan(portStr)
 }
 
-tampilkan("Menjalankan peladen web ` + projectName + ` di http://localhost:" + PORT)
+tampilkan("Menjalankan peladen web " + namaApp + " di http://localhost:" + PORT)
 app.dengarkan(PORT)
 `
 	entryPath := filepath.Join(projectName, "utama.gku")
@@ -2486,21 +2883,23 @@ Aplikasi Web & REST API yang dibangun menggunakan **Bahasa Pemrograman Garudaku*
 
 ## Menjalankan Aplikasi
 
-Jalankan perintah berikut di dalam direktori proyek:
+1. Jalankan migrasi & pasokan data awal terlebih dahulu:
+
+` + "```bash" + `
+garudaku migrasi jalankan --pasokan
+` + "```" + `
+*(Membuat tabel ` + "`pengguna`, `reset_sandi`, `cache`, `cache_kunci`, `pengaturan`, `sesi`" + ` serta akun demo ` + "`admin@garudaku.id` / `admin123`" + `)*
+
+2. Jalankan peladen web (sudah mendukung auto live reload):
 
 ` + "```bash" + `
 garudaku jalankan
 ` + "```" + `
 *(Atau ` + "`" + `garudaku run` + "`" + `)*
 
-Untuk menjalankan dengan **pemantauan otomatis (Live Reload)** saat berkas diubah:
-
-` + "```bash" + `
-garudaku pantau
-` + "```" + `
-
 Peladen web otomatis aktif di:
 - **Halaman Web Utama**: http://localhost:8080/
+- **Health Check (` + "`/up`" + `)**: http://localhost:8080/up
 - **API Info**: http://localhost:8080/api/info
 - **API Parameter Dinamis**: http://localhost:8080/api/salam/kawan
 - **Aset Publik**: http://localhost:8080/publik/css/gaya.css
@@ -2524,15 +2923,17 @@ garudaku migrasi status                  # Memeriksa status berkas migrasi
 garudaku migrasi jalankan                # Mengeksekusi seluruh migrasi tertunda
 garudaku migrasi jalankan <berkas>       # Mengeksekusi satu berkas migrasi spesifik
 garudaku migrasi jalankan --pasokan      # Mengeksekusi migrasi sekaligus memasok data awal
+garudaku migrasi segar --pasokan         # Mereset basis data lalu migrasi ulang + pasokan awal
 garudaku migrasi kembali                 # Memutar balik (rollback) migrasi terakhir
 garudaku pasokan jalankan                # Memasok data awal ke basis data
 garudaku pasokan jalankan <berkas>       # Memasok satu berkas spesifik
 ` + "```" + `
 
-## Memeriksa Validitas Kode
+## Pengujian & Validitas Kode
 
 ` + "```bash" + `
-garudaku check
+garudaku uji     # Menjalankan pengujian otomatis di folder uji/
+garudaku check   # Memeriksa sintaks & keamanan tipe data
 ` + "```" + `
 `
 	readmePath := filepath.Join(projectName, "README.md")

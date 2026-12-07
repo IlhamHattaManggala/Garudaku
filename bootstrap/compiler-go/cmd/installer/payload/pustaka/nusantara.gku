@@ -59,6 +59,27 @@ kelas Permintaan {
         kembalikan ""
     }
 
+    fungsi kuki(nama: Teks): Teks {
+        tetapkan mentah = ini.header("cookie")
+        jika teks.panjang(mentah) == 0 {
+            kembalikan ""
+        }
+        tetapkan bagian = teks.pisahkan(mentah, ";")
+        tetapkan idx = 0
+        selama idx < daftar.panjang(bagian) {
+            tetapkan item = teks.pangkas(bagian[idx])
+            tetapkan eqIdx = teks.indeks(item, "=")
+            jika eqIdx > 0 {
+                tetapkan k = teks.pangkas(teks.potong(item, 0, eqIdx))
+                jika k == nama {
+                    kembalikan teks.pangkas(teks.potong(item, eqIdx + 1, teks.panjang(item)))
+                }
+            }
+            idx += 1
+        }
+        kembalikan ""
+    }
+
     fungsi badan_json(): Peta {
         jika teks.panjang(ini.badan) == 0 {
             kembalikan {}
@@ -197,14 +218,22 @@ kelas Aplikasi {
     tetapkan rute_daftar = []
     tetapkan middleware_daftar = []
     tetapkan statis_daftar = []
+    tetapkan tidak_ditemukan_fn = kosong
+    tetapkan _header_permintaan = {}
 
     bangun() {
         ini.rute_daftar = []
         ini.middleware_daftar = []
         ini.statis_daftar = []
+        ini.tidak_ditemukan_fn = kosong
+        ini._header_permintaan = {}
         jika berkas.apakah_ada("publik") {
             ini.layani_statis("/publik", "publik")
         }
+    }
+
+    fungsi tidak_ditemukan(fn) {
+        ini.tidak_ditemukan_fn = fn
     }
 
     // Melayani direktori aset statis (CSS, JS, gambar)
@@ -379,6 +408,7 @@ kelas Aplikasi {
         selama mIdx < numMw {
             tetapkan mwFn = ini.middleware_daftar[mIdx]
             tetapkan reqDummy = Permintaan(jalur_murni, metode, badan_teks, {}, kueri)
+            reqDummy.header_peta = ini._header_permintaan
             mwFn(reqDummy, res)
             jika res.selesai {
                 kembalikan {
@@ -449,6 +479,7 @@ kelas Aplikasi {
                 tetapkan hasilCocok = ini.cocokkan_rute(rute["pola"], jalur_murni)
                 jika hasilCocok["cocok"] == benar {
                     tetapkan req = Permintaan(jalur_murni, metode, badan_teks, hasilCocok["parameter"], kueri)
+                    req.header_peta = ini._header_permintaan
                     tetapkan penanganFn = rute["penangan"]
 
                     coba {
@@ -478,6 +509,24 @@ kelas Aplikasi {
         }
 
         // 3. Fallback 404 Tidak Ditemukan
+        jika ini.tidak_ditemukan_fn != kosong {
+            tetapkan req404 = Permintaan(jalur_murni, metode, badan_teks, {}, kueri)
+            req404.header_peta = ini._header_permintaan
+            tetapkan fn404 = ini.tidak_ditemukan_fn
+            coba {
+                fn404(req404, res)
+            } tangkap (e404) {}
+            jika res.selesai {
+                kembalikan {
+                    "status": res.kode_status,
+                    "tipe": res.tipe_konten,
+                    "tipe_konten": res.tipe_konten,
+                    "header": res.header_peta,
+                    "isi": res.isi,
+                    "badan": res.isi
+                }
+            }
+        }
         tetapkan pesan404 = json.susun({
             "galat": "Rute tidak ditemukan",
             "jalur": jalur_murni,
@@ -549,6 +598,11 @@ kelas Aplikasi {
             }
             jika peta.apakah_ada(req, "jalur_lengkap") {
                 jalur_lengkap = req["jalur_lengkap"]
+            }
+            jika peta.apakah_ada(req, "header") {
+                self._header_permintaan = req["header"]
+            } selain {
+                self._header_permintaan = {}
             }
 
             tetapkan respon = self.tangani_permintaan(jalur_lengkap, metode, badan)
