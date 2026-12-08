@@ -232,6 +232,7 @@ fungsi baca_env(kunci: Teks, bawaan: Teks): Teks {
 
 tetapkan jalurDbWeb = baca_env("BASIS_DATA", "aplikasi.db")
 tetapkan namaAppWeb = baca_env("NAMA_APLIKASI", "` + projectName + `")
+tetapkan lingkunganWeb = baca_env("LINGKUNGAN", "pengembangan")
 tetapkan dbWeb = sql.buka(jalurDbWeb)
 tetapkan dbSiap = salah
 
@@ -1247,7 +1248,13 @@ fungsi rute_web(app) {
         }
         jika hilang != "" {
             dbSiap = salah
-            tetapkan htmlGalat = "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Basis Data Belum Dimigrasi</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:32px 16px;display:flex;justify-content:center;align-items:center;min-height:100vh;box-sizing:border-box}.box{max-width:620px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.35)}.badge{display:inline-block;background:#7f1d1d;color:#fecaca;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.03em}h1{margin:14px 0 8px;font-size:22px;color:#f8fafc}p{margin:0 0 14px;color:#cbd5e1;line-height:1.6}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1220;border:1px solid #334155;border-radius:8px}code{padding:2px 6px;color:#fbbf24}pre{padding:14px 16px;color:#38bdf8;overflow-x:auto;margin:12px 0 18px}</style></head><body><div class=\"box\"><span class=\"badge\">503 · MIGRASI DIPERLUKAN</span><h1>Tabel <code>" + hilang + "</code> belum dimigrasi</h1><p>Website tidak dapat dibuka karena tabel sistem (<code>cache</code>, <code>pengguna</code>, <code>reset_sandi</code>, <code>pengaturan</code>) belum dibuat di <code>aplikasi.db</code>.</p><p>Jalankan perintah berikut di folder proyek, lalu muat ulang halaman ini:</p><pre>garudaku migrasi jalankan</pre><p style=\"font-size:13px;color:#94a3b8;margin-bottom:0\">Untuk memeriksa status migrasi: <code>garudaku migrasi status</code></p></div></body></html>"
+            tetapkan detailGalat = "<p>Website tidak dapat dibuka karena tabel sistem (<code>cache</code>, <code>pengguna</code>, <code>reset_sandi</code>, <code>pengaturan</code>) belum dibuat di <code>" + jalurDbWeb + "</code>.</p><p>Jalankan perintah berikut di folder proyek, lalu muat ulang halaman ini:</p><pre>garudaku migrasi jalankan</pre><p style=\"font-size:13px;color:#94a3b8;margin-bottom:0\">Untuk memeriksa status migrasi: <code>garudaku migrasi status</code></p>"
+            tetapkan judulGalat = "Tabel <code>" + hilang + "</code> belum dimigrasi"
+            jika lingkunganWeb == "produksi" {
+                judulGalat = "Layanan sedang dalam pemeliharaan"
+                detailGalat = "<p>Basis data aplikasi belum siap. Silakan hubungi administrator sistem.</p>"
+            }
+            tetapkan htmlGalat = "<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Basis Data Belum Dimigrasi</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:32px 16px;display:flex;justify-content:center;align-items:center;min-height:100vh;box-sizing:border-box}.box{max-width:620px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.35)}.badge{display:inline-block;background:#7f1d1d;color:#fecaca;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:.03em}h1{margin:14px 0 8px;font-size:22px;color:#f8fafc}p{margin:0 0 14px;color:#cbd5e1;line-height:1.6}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0b1220;border:1px solid #334155;border-radius:8px}code{padding:2px 6px;color:#fbbf24}pre{padding:14px 16px;color:#38bdf8;overflow-x:auto;margin:12px 0 18px}</style></head><body><div class=\"box\"><span class=\"badge\">503 · MIGRASI DIPERLUKAN</span><h1>" + judulGalat + "</h1>" + detailGalat + "</div></body></html>"
             res.kirim_html(htmlGalat, 503)
         } selain {
             jika !dbSiap {

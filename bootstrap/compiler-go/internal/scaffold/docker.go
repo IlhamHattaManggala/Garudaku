@@ -41,7 +41,8 @@ WORKDIR /app
 COPY --from=builder /out/garudaku /usr/local/bin/garudaku
 COPY . .
 EXPOSE 8080
-CMD ["garudaku", "run", "sumber/utama.gku"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO- http://127.0.0.1:8080/up || exit 1
+CMD ["sh", "-c", "garudaku migrasi jalankan --pasokan && garudaku run utama.gku"]
 `
 	} else {
 		dockerfile = `# Dockerfile — Proyek Aplikasi Garudaku & Framework Nusantara
@@ -58,7 +59,8 @@ COPY --from=builder /out/garudaku /usr/local/bin/garudaku
 COPY --from=builder /src/pustaka ./pustaka
 COPY . .
 EXPOSE 8080
-CMD ["garudaku", "run", "sumber/utama.gku"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO- http://127.0.0.1:8080/up || exit 1
+CMD ["sh", "-c", "garudaku migrasi jalankan --pasokan && garudaku run utama.gku"]
 `
 	}
 
@@ -70,6 +72,7 @@ CMD ["garudaku", "run", "sumber/utama.gku"]
       - "8080:8080"
     environment:
       - GARUDAKU_UI_MODE=web
+      - GARUDAKU_LINGKUNGAN=produksi
     restart: unless-stopped
 `, serviceName, serviceName)
 

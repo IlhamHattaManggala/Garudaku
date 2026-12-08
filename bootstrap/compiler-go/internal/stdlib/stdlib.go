@@ -581,7 +581,21 @@ func initJaringan() {
 		}
 
 		mux := http.NewServeMux()
-		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && os.Getenv("GARUDAKU_LINGKUNGAN") != "produksi"
+		isProduksi := strings.EqualFold(os.Getenv("GARUDAKU_LINGKUNGAN"), "produksi") || strings.EqualFold(os.Getenv("LINGKUNGAN"), "produksi")
+		if !isProduksi {
+			if envBytes, err := os.ReadFile(".env"); err == nil {
+				for _, line := range strings.Split(string(envBytes), "\n") {
+					trimmed := strings.TrimSpace(line)
+					if strings.HasPrefix(trimmed, "LINGKUNGAN=") {
+						val := strings.TrimSpace(strings.TrimPrefix(trimmed, "LINGKUNGAN="))
+						if strings.EqualFold(val, "produksi") {
+							isProduksi = true
+						}
+					}
+				}
+			}
+		}
+		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && !isProduksi
 		computeDevStamp := func() int64 {
 			var latest int64
 			for _, dir := range []string{"tampilan", "publik", filepath.Join("sumber", "tampilan")} {
@@ -754,7 +768,21 @@ func initJaringan() {
 		}
 
 		mux := http.NewServeMux()
-		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && os.Getenv("GARUDAKU_LINGKUNGAN") != "produksi"
+		isProduksi := strings.EqualFold(os.Getenv("GARUDAKU_LINGKUNGAN"), "produksi") || strings.EqualFold(os.Getenv("LINGKUNGAN"), "produksi")
+		if !isProduksi {
+			if envBytes, err := os.ReadFile(".env"); err == nil {
+				for _, line := range strings.Split(string(envBytes), "\n") {
+					trimmed := strings.TrimSpace(line)
+					if strings.HasPrefix(trimmed, "LINGKUNGAN=") {
+						val := strings.TrimSpace(strings.TrimPrefix(trimmed, "LINGKUNGAN="))
+						if strings.EqualFold(val, "produksi") {
+							isProduksi = true
+						}
+					}
+				}
+			}
+		}
+		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && !isProduksi
 		computeDevStamp := func() int64 {
 			var latest int64
 			for _, dir := range []string{"tampilan", "publik", filepath.Join("sumber", "tampilan")} {
@@ -838,7 +866,21 @@ func initJaringan() {
 		}
 
 		mux := http.NewServeMux()
-		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && os.Getenv("GARUDAKU_LINGKUNGAN") != "produksi"
+		isProduksi := strings.EqualFold(os.Getenv("GARUDAKU_LINGKUNGAN"), "produksi") || strings.EqualFold(os.Getenv("LINGKUNGAN"), "produksi")
+		if !isProduksi {
+			if envBytes, err := os.ReadFile(".env"); err == nil {
+				for _, line := range strings.Split(string(envBytes), "\n") {
+					trimmed := strings.TrimSpace(line)
+					if strings.HasPrefix(trimmed, "LINGKUNGAN=") {
+						val := strings.TrimSpace(strings.TrimPrefix(trimmed, "LINGKUNGAN="))
+						if strings.EqualFold(val, "produksi") {
+							isProduksi = true
+						}
+					}
+				}
+			}
+		}
+		liveReloadAktif := os.Getenv("GARUDAKU_UI_MODE") == "" && !isProduksi
 		computeDevStamp := func() int64 {
 			var latest int64
 			for _, dir := range []string{"tampilan", "publik", filepath.Join("sumber", "tampilan")} {

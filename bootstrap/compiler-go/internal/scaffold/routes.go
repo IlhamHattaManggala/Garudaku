@@ -35,21 +35,15 @@ func InspectRoutes(targetPath string) ([]RouteEntry, error) {
 			})
 		}
 	} else {
-		// Pindai sumber/ dan berkas utama.gku
-		candidates := []string{
-			filepath.Join("sumber", "utama.gku"),
-			"utama.gku",
-		}
-		for _, c := range candidates {
+		// Pindai utama.gku, rute/, dan sumber/
+		for _, c := range []string{filepath.Join("sumber", "utama.gku"), "utama.gku"} {
 			if fi, err := os.Stat(c); err == nil && !fi.IsDir() {
 				filesToScan = append(filesToScan, c)
-				break
 			}
 		}
-
-		if len(filesToScan) == 0 {
-			if fi, err := os.Stat("sumber"); err == nil && fi.IsDir() {
-				_ = filepath.Walk("sumber", func(path string, info os.FileInfo, err error) error {
+		for _, dir := range []string{"rute", "sumber"} {
+			if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
+				_ = filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 					if err == nil && !info.IsDir() && strings.HasSuffix(path, ".gku") {
 						filesToScan = append(filesToScan, path)
 					}
