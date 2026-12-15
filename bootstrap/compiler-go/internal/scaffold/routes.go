@@ -28,7 +28,7 @@ func InspectRoutes(targetPath string) ([]RouteEntry, error) {
 			filesToScan = append(filesToScan, targetPath)
 		} else if err == nil && fi.IsDir() {
 			_ = filepath.Walk(targetPath, func(path string, info os.FileInfo, err error) error {
-				if err == nil && !info.IsDir() && strings.HasSuffix(path, ".gku") {
+				if err == nil && !info.IsDir() && strings.HasSuffix(path, ".gku") && !strings.HasSuffix(path, ".nusa.gku") {
 					filesToScan = append(filesToScan, path)
 				}
 				return nil
@@ -44,7 +44,7 @@ func InspectRoutes(targetPath string) ([]RouteEntry, error) {
 		for _, dir := range []string{"rute", "sumber"} {
 			if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
 				_ = filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
-					if err == nil && !info.IsDir() && strings.HasSuffix(path, ".gku") {
+					if err == nil && !info.IsDir() && strings.HasSuffix(path, ".gku") && !strings.HasSuffix(path, ".nusa.gku") {
 						filesToScan = append(filesToScan, path)
 					}
 					return nil

@@ -189,7 +189,7 @@ tegaskan(teks.panjang(kripto.sha256("garudaku")) == 64, "Hash SHA-256 harus sepa
 	// Buat berkas rute awal di sumber/rute/
 	ruteWeb := `// ============================================================================
 // Rute Tampilan Web, Autentikasi, Dasbor & Multi-Bahasa (Framework Nusantara)
-// Arsitektur 3 Layout: app.layout.html, main.layout.html, auth.layout.html
+// Arsitektur 3 Layout: app.nusa.gku, main.nusa.gku, auth.nusa.gku
 // ============================================================================
 
 gunakan waktu
@@ -1216,22 +1216,22 @@ fungsi sajikan_tata_letak(req, res, jenis_layout: Teks, jalur_konten: Teks, kode
     data["app_content"] = mesin.render(kontenMentah, data)
 
     jika jenis_layout == "app" {
-        data["app_navbar"] = mesin.render(berkas.baca("tampilan/komponen/app/navbar.html"), data)
-        data["app_footer"] = mesin.render(berkas.baca("tampilan/komponen/app/footer.html"), data)
-        tetapkan hasil = mesin.render(berkas.baca("tampilan/tata-letak/app.layout.html"), data)
+        data["app_navbar"] = mesin.render(berkas.baca("tampilan/komponen/app/navbar.nusa.gku"), data)
+        data["app_footer"] = mesin.render(berkas.baca("tampilan/komponen/app/footer.nusa.gku"), data)
+        tetapkan hasil = mesin.render(berkas.baca("tampilan/tata-letak/app.nusa.gku"), data)
         res.kirim_html(hasil, 200)
         kembalikan kosong
     }
 
     jika jenis_layout == "main" {
-        data["main_sidebar"] = mesin.render(berkas.baca("tampilan/komponen/main/sidebar.html"), data)
-        data["main_topbar"] = mesin.render(berkas.baca("tampilan/komponen/main/topbar.html"), data)
-        tetapkan hasil = mesin.render(berkas.baca("tampilan/tata-letak/main.layout.html"), data)
+        data["main_sidebar"] = mesin.render(berkas.baca("tampilan/komponen/main/sidebar.nusa.gku"), data)
+        data["main_topbar"] = mesin.render(berkas.baca("tampilan/komponen/main/topbar.nusa.gku"), data)
+        tetapkan hasil = mesin.render(berkas.baca("tampilan/tata-letak/main.nusa.gku"), data)
         res.kirim_html(hasil, 200)
         kembalikan kosong
     }
 
-    tetapkan hasilAuth = mesin.render(berkas.baca("tampilan/tata-letak/auth.layout.html"), data)
+    tetapkan hasilAuth = mesin.render(berkas.baca("tampilan/tata-letak/auth.nusa.gku"), data)
     res.kirim_html(hasilAuth, 200)
 }
 
@@ -1280,7 +1280,7 @@ fungsi rute_web(app) {
     // === APP LAYOUT (Halaman Publik) ===
     app.dapatkan("/", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "app", "komponen/app/beranda/index.html", b, {
+        sajikan_tata_letak(req, res, "app", "komponen/app/beranda/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_beranda",
             "waktu_sekarang": waktu.tanggal()
@@ -1289,7 +1289,7 @@ fungsi rute_web(app) {
 
     app.dapatkan("/dokumentasi", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "app", "komponen/app/dokumentasi/index.html", b, {
+        sajikan_tata_letak(req, res, "app", "komponen/app/dokumentasi/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_dokumentasi",
             "waktu_sekarang": waktu.tanggal()
@@ -1298,7 +1298,7 @@ fungsi rute_web(app) {
 
     app.dapatkan("/tentang", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "app", "komponen/app/tentang/index.html", b, {
+        sajikan_tata_letak(req, res, "app", "komponen/app/tentang/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_tentang",
             "waktu_sekarang": waktu.tanggal()
@@ -1308,7 +1308,7 @@ fungsi rute_web(app) {
     // === AUTH LAYOUT (Masuk, Daftar, Lupa Sandi) ===
     app.dapatkan("/masuk", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.html", b, {
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_masuk",
             "sukses": ambil_flash(req, "sukses"),
@@ -1319,7 +1319,7 @@ fungsi rute_web(app) {
     app.kirim("/masuk", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
         jika !cek_csrf(req) {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_masuk",
                 "sukses": "",
@@ -1336,7 +1336,7 @@ fungsi rute_web(app) {
             percobaan = teks.ke_bilangan(percobaanStr)
         }
         jika percobaan >= 5 {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_masuk",
                 "sukses": "",
@@ -1347,7 +1347,7 @@ fungsi rute_web(app) {
         tetapkan user = kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
         jika user == kosong || !cocok_sandi(sandi, "" + user["sandi"]) {
             cache_simpan(kunciRl, "" + (percobaan + 1), 60)
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/login/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_masuk",
                 "sukses": "",
@@ -1362,7 +1362,7 @@ fungsi rute_web(app) {
 
     app.dapatkan("/daftar", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.html", b, {
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_daftar",
             "galat": ""
@@ -1372,7 +1372,7 @@ fungsi rute_web(app) {
     app.kirim("/daftar", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
         jika !cek_csrf(req) {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_daftar",
                 "galat_kunci": "err_csrf"
@@ -1383,7 +1383,7 @@ fungsi rute_web(app) {
         tetapkan email = teks.pangkas("" + req.formulir("email"))
         tetapkan sandi = "" + req.formulir("sandi")
         jika teks.panjang(nama) == 0 || teks.panjang(email) == 0 || teks.panjang(sandi) < 4 {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_daftar",
                 "galat_kunci": "err_daftar_wajib"
@@ -1392,7 +1392,7 @@ fungsi rute_web(app) {
         }
         tetapkan ada = kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
         jika ada != kosong {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/register/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "nav_daftar",
                 "galat_kunci": "err_email_terdaftar"
@@ -1411,7 +1411,7 @@ fungsi rute_web(app) {
 
     app.dapatkan("/lupa-password", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.html", b, {
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "lupa_judul",
             "sukses": "",
@@ -1422,7 +1422,7 @@ fungsi rute_web(app) {
     app.kirim("/lupa-password", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
         jika !cek_csrf(req) {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "lupa_judul",
                 "sukses": "",
@@ -1433,7 +1433,7 @@ fungsi rute_web(app) {
         tetapkan email = teks.pangkas("" + req.formulir("email"))
         tetapkan user = kueri.tabel(dbWeb, "pengguna").dimana_sama("email", email).pertama()
         jika user == kosong {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/lupa-password/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "lupa_judul",
                 "sukses": "",
@@ -1458,7 +1458,7 @@ fungsi rute_web(app) {
 
     app.dapatkan("/pin", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.html", b, {
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "pin_judul",
             "galat": ""
@@ -1468,7 +1468,7 @@ fungsi rute_web(app) {
     app.kirim("/pin", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
         jika !cek_csrf(req) {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "pin_judul",
                 "galat_kunci": "err_csrf"
@@ -1485,7 +1485,7 @@ fungsi rute_web(app) {
             }
         }
         jika pin != tokenSah {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/pin/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "pin_judul",
                 "galat_kunci": "err_pin_salah"
@@ -1497,7 +1497,7 @@ fungsi rute_web(app) {
 
     app.dapatkan("/reset-password", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.html", b, {
+        sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "reset_judul",
             "galat": ""
@@ -1507,7 +1507,7 @@ fungsi rute_web(app) {
     app.kirim("/reset-password", fungsi(req, res) {
         tetapkan b = ambil_bahasa(req)
         jika !cek_csrf(req) {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "reset_judul",
                 "galat_kunci": "err_csrf"
@@ -1516,7 +1516,7 @@ fungsi rute_web(app) {
         }
         tetapkan sandiBaru = "" + req.formulir("sandi_baru")
         jika teks.panjang(sandiBaru) < 4 {
-            sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.html", b, {
+            sajikan_tata_letak(req, res, "auth", "komponen/auth/reset-password/index.nusa.gku", b, {
                 "nama_aplikasi": namaAppWeb,
                 "judul_kunci": "reset_judul",
                 "galat_kunci": "err_sandi_min"
@@ -1554,7 +1554,7 @@ fungsi rute_web(app) {
             totalPengguna = daftar.panjang(daftarPengguna)
             cache_simpan("stat_total_pengguna", "" + totalPengguna, 30)
         }
-        sajikan_tata_letak(req, res, "main", "komponen/main/dasbor/index.html", b, {
+        sajikan_tata_letak(req, res, "main", "komponen/main/dasbor/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_dasbor",
             "waktu_sekarang": waktu.tanggal(),
@@ -1576,7 +1576,7 @@ fungsi rute_web(app) {
             barisHTML += "<tr><td>#" + u["id"] + "</td><td><strong>" + u["nama"] + "</strong></td><td>" + u["email"] + "</td></tr>"
             uIdx += 1
         }
-        sajikan_tata_letak(req, res, "main", "komponen/main/pengguna/index.html", b, {
+        sajikan_tata_letak(req, res, "main", "komponen/main/pengguna/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_pengguna",
             "baris_pengguna": barisHTML,
@@ -1590,7 +1590,7 @@ fungsi rute_web(app) {
         tetapkan user = wajib_masuk(req, res)
         jika user == kosong { kembalikan kosong }
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "main", "komponen/main/profil/index.html", b, {
+        sajikan_tata_letak(req, res, "main", "komponen/main/profil/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_profil",
             "pengguna_nama": user["nama"],
@@ -1602,7 +1602,7 @@ fungsi rute_web(app) {
         tetapkan user = wajib_masuk(req, res)
         jika user == kosong { kembalikan kosong }
         tetapkan b = ambil_bahasa(req)
-        sajikan_tata_letak(req, res, "main", "komponen/main/pengaturan/index.html", b, {
+        sajikan_tata_letak(req, res, "main", "komponen/main/pengaturan/index.nusa.gku", b, {
             "nama_aplikasi": namaAppWeb,
             "judul_kunci": "nav_pengaturan",
             "pengguna_nama": user["nama"],
@@ -2333,7 +2333,7 @@ body.layout-auth {
 	}
 
 	// 3 Tata Letak Utama
-	_ = writeView(filepath.Join(tataLetakDir, "app.layout.html"), `<!DOCTYPE html>
+	_ = writeView(filepath.Join(tataLetakDir, "app.nusa.gku"), `<!DOCTYPE html>
 <html lang="{{ kode }}" dir="{{ arah_teks }}">
 <head>
   <meta charset="UTF-8">
@@ -2354,7 +2354,7 @@ body.layout-auth {
 </html>
 `)
 
-	_ = writeView(filepath.Join(tataLetakDir, "main.layout.html"), `<!DOCTYPE html>
+	_ = writeView(filepath.Join(tataLetakDir, "main.nusa.gku"), `<!DOCTYPE html>
 <html lang="{{ kode }}" dir="{{ arah_teks }}">
 <head>
   <meta charset="UTF-8">
@@ -2375,7 +2375,7 @@ body.layout-auth {
 </html>
 `)
 
-	_ = writeView(filepath.Join(tataLetakDir, "auth.layout.html"), `<!DOCTYPE html>
+	_ = writeView(filepath.Join(tataLetakDir, "auth.nusa.gku"), `<!DOCTYPE html>
 <html lang="{{ kode }}" dir="{{ arah_teks }}">
 <head>
   <meta charset="UTF-8">
@@ -2420,7 +2420,7 @@ body.layout-auth {
 `)
 
 	// Komponen App (Publik)
-	_ = writeView(filepath.Join(kompAppDir, "navbar.html"), `<header class="app-navbar">
+	_ = writeView(filepath.Join(kompAppDir, "navbar.nusa.gku"), `<header class="app-navbar">
   <div class="container app-navbar-inner">
     <a href="/" class="brand-link">
       <img src="/publik/gambar/garudaku.svg" alt="Garudaku">
@@ -2445,18 +2445,18 @@ body.layout-auth {
         <span class="theme-switch-track"><span class="theme-switch-thumb"></span></span>
         <span class="theme-switch-label">Light</span>
       </button>
-      {% jika sudah_masuk %}
+      @jika (sudah_masuk)
         <a href="/dasbor" class="btn-gold btn-sm">{{ nav_dasbor }}</a>
-      {% selain %}
+      @selain
         <a href="/masuk" class="btn-outline btn-sm">{{ nav_masuk }}</a>
         <a href="/daftar" class="btn-gold btn-sm">{{ nav_daftar }}</a>
-      {% akhir_jika %}
+      @akhir_jika
     </nav>
   </div>
 </header>
 `)
 
-	_ = writeView(filepath.Join(kompAppDir, "footer.html"), `<footer class="app-footer">
+	_ = writeView(filepath.Join(kompAppDir, "footer.nusa.gku"), `<footer class="app-footer">
   <div class="container app-footer-inner">
     <span>&copy; 2026 <strong>{{ nama_aplikasi }}</strong> &middot; Garudaku &amp; Framework Nusantara</span>
     <div class="nav-links">
@@ -2468,7 +2468,7 @@ body.layout-auth {
 </footer>
 `)
 
-	_ = writeView(filepath.Join(kompAppDir, "beranda", "index.html"), `<section class="hero-grid">
+	_ = writeView(filepath.Join(kompAppDir, "beranda", "index.nusa.gku"), `<section class="hero-grid">
   <div>
     <span class="badge-gold">{{ hero_badge }}</span>
     <h1 class="hero-title">{{ hero_judul }}</h1>
@@ -2501,21 +2501,21 @@ body.layout-auth {
 </section>
 `)
 
-	_ = writeView(filepath.Join(kompAppDir, "dokumentasi", "index.html"), `<section class="dash-stack">
+	_ = writeView(filepath.Join(kompAppDir, "dokumentasi", "index.nusa.gku"), `<section class="dash-stack">
   <div class="card">
     <span class="badge-gold">{{ nav_dokumentasi }}</span>
     <h1 style="margin-top:10px;font-size:24px;">{{ dok_judul }} {{ nama_aplikasi }}</h1>
     <p class="muted" style="margin-top:6px;">{{ dok_sub }}</p>
   </div>
   <div class="features-strip">
-    <div class="card"><div class="card-title">app.layout.html</div><p class="muted">{{ dok_app_desk }}</p></div>
-    <div class="card"><div class="card-title">main.layout.html</div><p class="muted">{{ dok_main_desk }}</p></div>
-    <div class="card"><div class="card-title">auth.layout.html</div><p class="muted">{{ dok_auth_desk }}</p></div>
+    <div class="card"><div class="card-title">app.nusa.gku</div><p class="muted">{{ dok_app_desk }}</p></div>
+    <div class="card"><div class="card-title">main.nusa.gku</div><p class="muted">{{ dok_main_desk }}</p></div>
+    <div class="card"><div class="card-title">auth.nusa.gku</div><p class="muted">{{ dok_auth_desk }}</p></div>
   </div>
 </section>
 `)
 
-	_ = writeView(filepath.Join(kompAppDir, "tentang", "index.html"), `<section class="card">
+	_ = writeView(filepath.Join(kompAppDir, "tentang", "index.nusa.gku"), `<section class="card">
   <span class="badge-gold">{{ nav_tentang }}</span>
   <h1 style="margin-top:10px;font-size:24px;">{{ nama_aplikasi }}</h1>
   <p class="muted" style="margin-top:8px;">{{ tentang_desk }}</p>
@@ -2523,7 +2523,7 @@ body.layout-auth {
 `)
 
 	// Komponen Main (Dashboard)
-	_ = writeView(filepath.Join(kompMainDir, "sidebar.html"), `<aside id="main-sidebar" class="main-sidebar">
+	_ = writeView(filepath.Join(kompMainDir, "sidebar.nusa.gku"), `<aside id="main-sidebar" class="main-sidebar">
   <div>
     <a href="/" class="brand-link">
       <img src="/publik/gambar/garudaku.svg" alt="Garudaku">
@@ -2540,7 +2540,7 @@ body.layout-auth {
 </aside>
 `)
 
-	_ = writeView(filepath.Join(kompMainDir, "topbar.html"), `<header class="main-topbar">
+	_ = writeView(filepath.Join(kompMainDir, "topbar.nusa.gku"), `<header class="main-topbar">
   <div class="topbar-left">
     <button type="button" id="btn-sidebar-toggle" class="sidebar-toggle" aria-label="Menu">&#9776;</button>
     <div class="breadcrumb">
@@ -2579,7 +2579,7 @@ body.layout-auth {
 </header>
 `)
 
-	_ = writeView(filepath.Join(kompMainDir, "dasbor", "index.html"), `<section class="dash-stack">
+	_ = writeView(filepath.Join(kompMainDir, "dasbor", "index.nusa.gku"), `<section class="dash-stack">
   <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
     <div>
       <h1>{{ dasbor_judul }}</h1>
@@ -2621,7 +2621,7 @@ body.layout-auth {
 </div>
 `)
 
-	_ = writeView(filepath.Join(kompMainDir, "pengguna", "index.html"), `<section class="card">
+	_ = writeView(filepath.Join(kompMainDir, "pengguna", "index.nusa.gku"), `<section class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
     <div>
       <h1>{{ nav_pengguna }}</h1>
@@ -2642,7 +2642,7 @@ body.layout-auth {
 </section>
 `)
 
-	_ = writeView(filepath.Join(kompMainDir, "profil", "index.html"), `<section class="card" style="max-width:560px;">
+	_ = writeView(filepath.Join(kompMainDir, "profil", "index.nusa.gku"), `<section class="card" style="max-width:560px;">
   <h1>{{ nav_profil }}</h1>
   <p class="muted" style="margin-bottom:16px;">{{ profil_sub }}</p>
   <div class="activity-list">
@@ -2653,12 +2653,12 @@ body.layout-auth {
 </section>
 `)
 
-	_ = writeView(filepath.Join(kompMainDir, "pengaturan", "index.html"), `<section class="card" style="max-width:520px;">
+	_ = writeView(filepath.Join(kompMainDir, "pengaturan", "index.nusa.gku"), `<section class="card" style="max-width:520px;">
   <h1>{{ pengaturan_judul }}</h1>
   <p class="muted" style="margin:6px 0 16px;">{{ pengaturan_sub }}</p>
-  {% jika sukses %}<div class="alert alert-ok" style="margin-bottom:14px;">{{ sukses }}</div>{% akhir_jika %}
+  @jika (sukses)<div class="alert alert-ok" style="margin-bottom:14px;">{{ sukses }}</div>@akhir_jika
   <form method="POST" action="/pengaturan" class="form-stack">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    @csrf
     <div class="field">
       <label for="bahasa">{{ lbl_bahasa }}</label>
       <select id="bahasa" name="bahasa">
@@ -2679,15 +2679,15 @@ body.layout-auth {
 `)
 
 	// Komponen Auth (Login, Register, Lupa Password, PIN, Reset Password)
-	_ = writeView(filepath.Join(kompAuthDir, "login", "index.html"), `<div class="auth-form-box">
+	_ = writeView(filepath.Join(kompAuthDir, "login", "index.nusa.gku"), `<div class="auth-form-box">
   <div class="auth-head">
     <h1>{{ masuk_judul }}</h1>
     <p class="muted">{{ masuk_sub }}</p>
   </div>
-  {% jika sukses %}<div class="alert alert-ok">{{ sukses }}</div>{% akhir_jika %}
-  {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
+  @jika (sukses)<div class="alert alert-ok">{{ sukses }}</div>@akhir_jika
+  @jika (galat)<div class="alert alert-err">{{ galat }}</div>@akhir_jika
   <form method="POST" action="/masuk" class="form-stack">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    @csrf
     <div class="field">
       <label for="email">{{ lbl_email }}</label>
       <input type="email" id="email" name="email" required placeholder="{{ ph_email }}">
@@ -2708,14 +2708,14 @@ body.layout-auth {
 </div>
 `)
 
-	_ = writeView(filepath.Join(kompAuthDir, "register", "index.html"), `<div class="auth-form-box">
+	_ = writeView(filepath.Join(kompAuthDir, "register", "index.nusa.gku"), `<div class="auth-form-box">
   <div class="auth-head">
     <h1>{{ daftar_judul }}</h1>
     <p class="muted">{{ daftar_sub }}</p>
   </div>
-  {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
+  @jika (galat)<div class="alert alert-err">{{ galat }}</div>@akhir_jika
   <form method="POST" action="/daftar" class="form-stack">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    @csrf
     <div class="field">
       <label for="nama">{{ lbl_nama }}</label>
       <input type="text" id="nama" name="nama" required placeholder="{{ ph_nama }}">
@@ -2740,15 +2740,15 @@ body.layout-auth {
 </div>
 `)
 
-	_ = writeView(filepath.Join(kompAuthDir, "lupa-password", "index.html"), `<div class="auth-form-box">
+	_ = writeView(filepath.Join(kompAuthDir, "lupa-password", "index.nusa.gku"), `<div class="auth-form-box">
   <div class="auth-head">
     <h1>{{ lupa_judul }}</h1>
     <p class="muted">{{ lupa_sub }}</p>
   </div>
-  {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
-  {% jika sukses %}<div class="alert alert-ok">{{ sukses }}</div>{% akhir_jika %}
+  @jika (galat)<div class="alert alert-err">{{ galat }}</div>@akhir_jika
+  @jika (sukses)<div class="alert alert-ok">{{ sukses }}</div>@akhir_jika
   <form method="POST" action="/lupa-password" class="form-stack">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    @csrf
     <div class="field">
       <label for="email">{{ lbl_email }}</label>
       <input type="email" id="email" name="email" required placeholder="{{ ph_email }}">
@@ -2762,14 +2762,14 @@ body.layout-auth {
 </div>
 `)
 
-	_ = writeView(filepath.Join(kompAuthDir, "pin", "index.html"), `<div class="auth-form-box">
+	_ = writeView(filepath.Join(kompAuthDir, "pin", "index.nusa.gku"), `<div class="auth-form-box">
   <div class="auth-head">
     <h1>{{ pin_judul }}</h1>
     <p class="muted">{{ pin_sub }}</p>
   </div>
-  {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
+  @jika (galat)<div class="alert alert-err">{{ galat }}</div>@akhir_jika
   <form method="POST" action="/pin" class="form-stack">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    @csrf
     <div class="field">
       <label for="pin">{{ lbl_pin }}</label>
       <input type="text" id="pin" name="pin" inputmode="numeric" maxlength="6" class="pin-input" required placeholder="123456">
@@ -2783,14 +2783,14 @@ body.layout-auth {
 </div>
 `)
 
-	_ = writeView(filepath.Join(kompAuthDir, "reset-password", "index.html"), `<div class="auth-form-box">
+	_ = writeView(filepath.Join(kompAuthDir, "reset-password", "index.nusa.gku"), `<div class="auth-form-box">
   <div class="auth-head">
     <h1>{{ reset_judul }}</h1>
     <p class="muted">{{ reset_sub }}</p>
   </div>
-  {% jika galat %}<div class="alert alert-err">{{ galat }}</div>{% akhir_jika %}
+  @jika (galat)<div class="alert alert-err">{{ galat }}</div>@akhir_jika
   <form method="POST" action="/reset-password" class="form-stack">
-    <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+    @csrf
     <div class="field">
       <label for="sandi_baru">{{ lbl_sandi_baru }}</label>
       <div class="pass-wrap">

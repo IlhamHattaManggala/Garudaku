@@ -23,7 +23,7 @@ kelas MesinTemplat {
 
     // Melakukan render string templat dengan konteks data Peta
     fungsi render(templat: Teks, konteks: Peta): Teks {
-        tetapkan hasil = templat
+        tetapkan hasil = ini.pra_proses_nusa(templat)
 
         // 1. Proses Blok Perulangan: {% untuk ... %} ... {% akhir_untuk %}
         hasil = ini.proses_perulangan(hasil, konteks)
@@ -35,6 +35,74 @@ kelas MesinTemplat {
         hasil = ini.proses_variabel(hasil, konteks)
 
         kembalikan hasil
+    }
+
+    // Pra-pemrosesan direktif khusus Nusantara (.nusa.gku):
+    // {{!-- komentar --}}, @sisipkan("..."), @csrf, @jika(...), @selain, @akhir_jika, @untuk(...), @akhir_untuk, {!! var !!}
+    fungsi pra_proses_nusa(tmpl: Teks): Teks {
+        tetapkan out = tmpl
+
+        // 1. Hapus komentar templat {{!-- ... --}}
+        selama benar {
+            tetapkan kAwal = teks.indeks(out, "{{!--")
+            jika kAwal < 0 { berhenti }
+            tetapkan sisaK = teks.potong(out, kAwal + 5, teks.panjang(out))
+            tetapkan kAkhir = teks.indeks(sisaK, "--}}")
+            jika kAkhir < 0 { berhenti }
+            out = teks.potong(out, 0, kAwal) + teks.potong(sisaK, kAkhir + 4, teks.panjang(sisaK))
+        }
+
+        // 2. Ekspansi @sisipkan("jalur")
+        selama benar {
+            tetapkan sAwal = teks.indeks(out, "@sisipkan(\"")
+            jika sAwal < 0 { berhenti }
+            tetapkan sisaS = teks.potong(out, sAwal + 11, teks.panjang(out))
+            tetapkan sAkhir = teks.indeks(sisaS, "\")")
+            jika sAkhir < 0 { berhenti }
+            tetapkan target = teks.pangkas(teks.potong(sisaS, 0, sAkhir))
+            tetapkan isiSisip = ""
+            jika berkas.apakah_ada(target) {
+                isiSisip = berkas.baca(target)
+            } atau_jika berkas.apakah_ada("tampilan/" + target) {
+                isiSisip = berkas.baca("tampilan/" + target)
+            } atau_jika berkas.apakah_ada("tampilan/" + target + ".nusa.gku") {
+                isiSisip = berkas.baca("tampilan/" + target + ".nusa.gku")
+            }
+            out = teks.potong(out, 0, sAwal) + isiSisip + teks.potong(sisaS, sAkhir + 2, teks.panjang(sisaS))
+        }
+
+        // 3. Direktif @csrf dan tag raw {!! var !!}
+        out = teks.ganti(out, "@csrf", "<input type=\"hidden\" name=\"_csrf\" value=\"{{ csrf_token }}\">")
+        out = teks.ganti(out, "{!!", "{{")
+        out = teks.ganti(out, "!!}", "}}")
+
+        // 4. Direktif @jika (kondisi) dan @untuk (ekspresi)
+        out = ini.konversi_direktif_blok(out, "@jika", "jika")
+        out = ini.konversi_direktif_blok(out, "@untuk", "untuk")
+        out = teks.ganti(out, "@selain", "{% selain %}")
+        out = teks.ganti(out, "@akhir_jika", "{% akhir_jika %}")
+        out = teks.ganti(out, "@akhir_untuk", "{% akhir_untuk %}")
+
+        kembalikan out
+    }
+
+    fungsi konversi_direktif_blok(tmpl: Teks, direktif: Teks, kata: Teks): Teks {
+        tetapkan out = tmpl
+        tetapkan pjgDir = teks.panjang(direktif)
+        selama benar {
+            tetapkan idx = teks.indeks(out, direktif)
+            jika idx < 0 { berhenti }
+            tetapkan setelah = teks.potong(out, idx + pjgDir, teks.panjang(out))
+            tetapkan pBuka = teks.indeks(setelah, "(")
+            tetapkan pTutup = teks.indeks(setelah, ")")
+            jika pBuka < 0 || pTutup <= pBuka || pBuka > 4 {
+                out = teks.potong(out, 0, idx) + "{% " + kata + " %}" + setelah
+                lanjutkan
+            }
+            tetapkan isi = teks.pangkas(teks.potong(setelah, pBuka + 1, pTutup))
+            out = teks.potong(out, 0, idx) + "{% " + kata + " " + isi + " %}" + teks.potong(setelah, pTutup + 1, teks.panjang(setelah))
+        }
+        kembalikan out
     }
 
     // Memproses blok perulangan
