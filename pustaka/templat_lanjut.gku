@@ -86,7 +86,7 @@ kelas MesinTemplat {
                 tutupIdx = teks.indeks(tmpl, "{{ akhir_untuk }}")
                 lenTutup = 17
             } selain {
-                tutupIdx = teks.indeks(tmpl, "{ akhir_untuk }")
+                tutupIdx = teks.indeks(tmpl, "{" + " akhir_untuk }")
                 lenTutup = 15
             }
 
@@ -188,7 +188,7 @@ kelas MesinTemplat {
                 tutupIdx = teks.indeks(tmpl, "{{ akhir_jika }}")
                 lenTutup = 16
             } selain {
-                tutupIdx = teks.indeks(tmpl, "{ akhir_jika }")
+                tutupIdx = teks.indeks(tmpl, "{" + " akhir_jika }")
                 lenTutup = 14
             }
 

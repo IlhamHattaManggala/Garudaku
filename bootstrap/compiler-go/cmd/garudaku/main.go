@@ -777,6 +777,31 @@ func runBuild(filePath, outputPath, targetPlatform string, optLevel int) {
 		fmt.Printf("Optimasi AST (Level -O%d) berhasil diterapkan.\n", optLevel)
 	}
 
+	if targetPlatform == "go" || targetPlatform == "go-src" {
+		emitOnly := targetPlatform == "go-src"
+		if outputPath == "" {
+			base := strings.TrimSuffix(filePath, filepath.Ext(filePath))
+			if emitOnly {
+				outputPath = base + ".go"
+			} else if runtime.GOOS == "windows" {
+				outputPath = base + "_go.exe"
+			} else {
+				outputPath = base + "_go"
+			}
+		}
+		if err := codegen.BuildGoBinary(program, outputPath, emitOnly, filepath.Dir(filePath)); err != nil {
+			fmt.Printf("Gagal membangun target Go: %v\n", err)
+			os.Exit(1)
+		}
+		info, _ := os.Stat(outputPath)
+		sizeKB := int64(0)
+		if info != nil {
+			sizeKB = info.Size() / 1024
+		}
+		fmt.Printf("Berhasil mengompilasi target Go ke: %s (%d KB)\n", outputPath, sizeKB)
+		return
+	}
+
 	if runCrossPlatformBuild(program, filePath, outputPath, targetPlatform) {
 		return
 	}
