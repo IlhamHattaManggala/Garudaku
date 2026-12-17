@@ -117,6 +117,19 @@ fungsi turun(db) {
     tampilkan("  [MIGRASI TURUN] Tabel pengaturan & sesi berhasil dihapus.")
 }
 `,
+		"0001_01_01_000005_buat_tabel_media.gku": `// Migrasi bawaan: tabel media untuk Media Manager
+gunakan sql
+
+fungsi naik(db) {
+    sql.eksekusi(db, "CREATE TABLE IF NOT EXISTS media (id INTEGER PRIMARY KEY AUTOINCREMENT, namafile TEXT NOT NULL, path TEXT NOT NULL)")
+    tampilkan("  [MIGRASI NAIK] Tabel media berhasil dibuat.")
+}
+
+fungsi turun(db) {
+    sql.eksekusi(db, "DROP TABLE IF EXISTS media")
+    tampilkan("  [MIGRASI TURUN] Tabel media berhasil dihapus.")
+}
+`,
 	}
 	for migName, migContent := range defaultMigrations {
 		if err := os.WriteFile(filepath.Join(migrasiDir, migName), []byte(migContent), 0644); err != nil {
@@ -252,7 +265,7 @@ fungsi tabel_ada(nama_tabel: Teks): Logika {
 }
 
 fungsi cek_migrasi_belum(): Teks {
-    tetapkan wajib = ["cache", "pengguna", "reset_sandi", "pengaturan", "sesi"]
+    tetapkan wajib = ["cache", "pengguna", "reset_sandi", "pengaturan", "sesi", "media"]
     tetapkan idx = 0
     selama idx < daftar.panjang(wajib) {
         jika !tabel_ada(wajib[idx]) {
@@ -1623,6 +1636,197 @@ fungsi rute_web(app) {
         })
     })
 
+    tetapkan bersihkan_folder_media = fungsi(folder: Teks): Teks {
+        tetapkan f = teks.pangkas(folder)
+        f = teks.ganti(f, "\\", "/")
+        f = teks.ganti(f, "..", "")
+        selama teks.panjang(f) > 0 && teks.potong(f, 0, 1) == "/" {
+            f = teks.potong(f, 1, teks.panjang(f))
+        }
+        selama teks.panjang(f) > 0 && teks.potong(f, teks.panjang(f) - 1, teks.panjang(f)) == "/" {
+            f = teks.potong(f, 0, teks.panjang(f) - 1)
+        }
+        jika teks.panjang(f) == 0 {
+            kembalikan "publik/unggahan"
+        }
+        kembalikan f
+    }
+
+    tetapkan ambil_folder_media = fungsi(): Teks {
+        tetapkan row = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "folder_media").pertama()
+        jika row != kosong && row["nilai"] != kosong && teks.panjang("" + row["nilai"]) > 0 {
+            kembalikan bersihkan_folder_media("" + row["nilai"])
+        }
+        kembalikan "publik/unggahan"
+    }
+
+    app.dapatkan("/media", fungsi(req, res) {
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        tetapkan b = ambil_bahasa(req)
+        tetapkan folderAktif = ambil_folder_media()
+        tetapkan semuaMedia = sql.kueri(dbWeb, "SELECT id, namafile, path FROM media")
+        jika semuaMedia == kosong {
+            semuaMedia = []
+        }
+        tetapkan barisHTML = ""
+        tetapkan mIdx = daftar.panjang(semuaMedia) - 1
+        selama mIdx >= 0 {
+            tetapkan m = semuaMedia[mIdx]
+            tetapkan p = "" + m["path"]
+            tetapkan nf = "" + m["namafile"]
+            tetapkan idM = "" + m["id"]
+            tetapkan urlPub = "/" + p
+            tetapkan pratinjau = "<span class='badge-neutral'>Berkas</span>"
+            tetapkan pLow = teks.huruf_kecil(nf)
+            jika teks.apakah_mengandung(p, "publik/") && (teks.apakah_mengandung(pLow, ".png") || teks.apakah_mengandung(pLow, ".jpg") || teks.apakah_mengandung(pLow, ".jpeg") || teks.apakah_mengandung(pLow, ".svg") || teks.apakah_mengandung(pLow, ".webp") || teks.apakah_mengandung(pLow, ".gif")) {
+                pratinjau = "<img src='" + urlPub + "' alt='" + nf + "' style='width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--border);'>"
+            }
+            barisHTML += "<tr><td>#" + idM + "</td><td>" + pratinjau + "</td><td><strong>" + nf + "</strong></td><td><code>" + p + "</code></td><td style='display:flex;gap:8px;align-items:center;'><button type='button' class='btn-outline btn-sm' onclick=\"navigator.clipboard&&navigator.clipboard.writeText('" + urlPub + "')\">Salin URL</button><form method='POST' action='/media/hapus' style='margin:0;'><input type='hidden' name='_csrf' value='" + ambil_atau_buat_csrf() + "'><input type='hidden' name='id' value='" + idM + "'><button type='submit' class='btn-danger btn-sm'>Hapus</button></form></td></tr>"
+            mIdx -= 1
+        }
+        jika teks.panjang(barisHTML) == 0 {
+            barisHTML = "<tr><td colspan='5' class='muted' style='text-align:center;padding:24px;'>Belum ada berkas yang diunggah.</td></tr>"
+        }
+        sajikan_tata_letak(req, res, "main", "komponen/main/media/index.nusa.gku", b, {
+            "nama_aplikasi": namaAppWeb,
+            "judul_halaman": "Media Manager",
+            "breadcrumb_aktif": "Media Manager",
+            "folder_media": folderAktif,
+            "total_media": daftar.panjang(semuaMedia),
+            "baris_media": barisHTML,
+            "pengguna_nama": user["nama"],
+            "pengguna_email": user["email"],
+            "sukses": ambil_flash(req, "sukses"),
+            "galat": ambil_flash(req, "galat")
+        })
+    })
+
+    app.kirim("/media/pengaturan-folder", fungsi(req, res) {
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        jika !cek_csrf(req) {
+            res.alihkan("/media", 302)
+            kembalikan kosong
+        }
+        tetapkan folderBaru = bersihkan_folder_media(req.formulir("folder_media"))
+        berkas.buat_direktori(folderBaru)
+        tetapkan ada = kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "folder_media").pertama()
+        jika ada != kosong {
+            kueri.tabel(dbWeb, "pengaturan").dimana_sama("kunci", "folder_media").ubah({ "nilai": folderBaru })
+        } selain {
+            kueri.tabel(dbWeb, "pengaturan").tambah({ "kunci": "folder_media", "nilai": folderBaru })
+        }
+        atur_flash(res, "sukses", "Folder penyimpanan default diatur ke: " + folderBaru)
+        res.alihkan("/media", 302)
+    })
+
+    tetapkan simpan_berkas_media = fungsi(req) {
+        tetapkan folderInput = req.formulir("folder_simpan")
+        jika teks.panjang(teks.pangkas(folderInput)) == 0 {
+            folderInput = ambil_folder_media()
+        }
+        tetapkan folderTujuan = bersihkan_folder_media(folderInput)
+        tetapkan fileInfo = req.berkas("berkas")
+        jika fileInfo == kosong || fileInfo["namafile"] == kosong || teks.panjang("" + fileInfo["namafile"]) == 0 {
+            kembalikan { "ok": salah, "pesan": "Pilih berkas terlebih dahulu sebelum mengunggah." }
+        }
+        tetapkan namaAsli = teks.ganti("" + fileInfo["namafile"], "..", "")
+        namaAsli = teks.ganti(namaAsli, "/", "")
+        namaAsli = teks.ganti(namaAsli, "\\", "")
+        berkas.buat_direktori(folderTujuan)
+        tetapkan jalurSimpan = folderTujuan + "/" + namaAsli
+        tetapkan okTulis = berkas.tulis_base64(jalurSimpan, "" + fileInfo["konten_base64"])
+        jika !okTulis {
+            kembalikan { "ok": salah, "pesan": "Gagal menyimpan berkas ke " + jalurSimpan }
+        }
+        tetapkan adaMedia = sql.kueri(dbWeb, "SELECT id FROM media")
+        tetapkan nextId = 1
+        jika adaMedia != kosong && daftar.panjang(adaMedia) > 0 {
+            tetapkan mi = 0
+            selama mi < daftar.panjang(adaMedia) {
+                tetapkan curId = teks.ke_bilangan("" + adaMedia[mi]["id"])
+                jika curId >= nextId {
+                    nextId = curId + 1
+                }
+                mi += 1
+            }
+        }
+        sql.eksekusi(dbWeb, "INSERT INTO media (id, namafile, path) VALUES (?, ?, ?)", nextId, namaAsli, jalurSimpan)
+        kembalikan { "ok": benar, "id": nextId, "namafile": namaAsli, "path": jalurSimpan, "url": "/" + jalurSimpan }
+    }
+
+    app.kirim("/media/unggah", fungsi(req, res) {
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        jika !cek_csrf(req) {
+            res.alihkan("/media", 302)
+            kembalikan kosong
+        }
+        tetapkan hasilUnggah = simpan_berkas_media(req)
+        jika !hasilUnggah["ok"] {
+            atur_flash(res, "galat", "" + hasilUnggah["pesan"])
+            res.alihkan("/media", 302)
+            kembalikan kosong
+        }
+        atur_flash(res, "sukses", "Berkas '" + hasilUnggah["namafile"] + "' berhasil disimpan ke " + hasilUnggah["path"])
+        res.alihkan("/media", 302)
+    })
+
+    app.dapatkan("/api/media", fungsi(req, res) {
+        tetapkan user = ambil_pengguna_sesi(req)
+        jika user == kosong {
+            res.kirim_json({ "galat": "Unauthorized" }, 401)
+            kembalikan kosong
+        }
+        tetapkan semuaMedia = sql.kueri(dbWeb, "SELECT id, namafile, path FROM media")
+        jika semuaMedia == kosong {
+            semuaMedia = []
+        }
+        res.kirim_json({
+            "folder_default": ambil_folder_media(),
+            "media": semuaMedia
+        }, 200)
+    })
+
+    app.kirim("/api/media/unggah", fungsi(req, res) {
+        tetapkan user = ambil_pengguna_sesi(req)
+        jika user == kosong {
+            res.kirim_json({ "galat": "Unauthorized" }, 401)
+            kembalikan kosong
+        }
+        jika !cek_csrf(req) {
+            res.kirim_json({ "galat": "Token CSRF tidak valid" }, 403)
+            kembalikan kosong
+        }
+        tetapkan hasilUnggah = simpan_berkas_media(req)
+        jika !hasilUnggah["ok"] {
+            res.kirim_json({ "galat": hasilUnggah["pesan"] }, 400)
+            kembalikan kosong
+        }
+        res.kirim_json(hasilUnggah, 200)
+    })
+
+    app.kirim("/media/hapus", fungsi(req, res) {
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        jika !cek_csrf(req) {
+            res.alihkan("/media", 302)
+            kembalikan kosong
+        }
+        tetapkan idMedia = teks.ke_bilangan(req.formulir("id"))
+        tetapkan rows = sql.kueri(dbWeb, "SELECT id, path FROM media WHERE id = ?", idMedia)
+        jika rows != kosong && daftar.panjang(rows) > 0 {
+            tetapkan p = "" + rows[0]["path"]
+            jika berkas.apakah_ada(p) {
+                berkas.hapus(p)
+            }
+            sql.eksekusi(dbWeb, "DELETE FROM media WHERE id = ?", idMedia)
+            atur_flash(res, "sukses", "Media berhasil dihapus.")
+        }
+        res.alihkan("/media", 302)
+    })
+
     tetapkan ruteKomp = fungsi(jalur, judulHalaman, berkasView) {
         app.dapatkan(jalur, fungsi(req, res) {
             tetapkan user = wajib_masuk(req, res)
@@ -2656,6 +2860,98 @@ body.layout-auth {
       });
     }
   });
+  document.querySelectorAll("[data-media-picker]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var targetId = btn.getAttribute("data-media-picker");
+      var csrfToken = btn.getAttribute("data-csrf") || "";
+      var modal = document.getElementById("gku-media-picker-modal");
+      if (!modal) {
+        modal = document.createElement("div");
+        modal.id = "gku-media-picker-modal";
+        modal.className = "modal-backdrop";
+        modal.innerHTML = '<div class="modal-card" style="max-width:680px;max-height:85vh;overflow:auto;">' +
+          '<div class="modal-head"><strong>Pilih atau Unggah Media</strong><button type="button" class="btn-outline btn-sm" id="gku-mp-close">Tutup</button></div>' +
+          '<div class="tabs"><button type="button" class="tab-item aktif" id="gku-mp-tab-lib">Pustaka Media</button><button type="button" class="tab-item" id="gku-mp-tab-up">Unggah Baru</button></div>' +
+          '<div id="gku-mp-pane-lib" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding-top:6px;"></div>' +
+          '<form id="gku-mp-pane-up" hidden style="display:flex;flex-direction:column;gap:12px;padding-top:6px;">' +
+            '<div class="field"><label>Folder Penyimpanan</label><input type="text" id="gku-mp-folder" class="input" placeholder="publik/unggahan"></div>' +
+            '<div class="field"><label>Pilih Berkas</label><input type="file" id="gku-mp-file" required></div>' +
+            '<div id="gku-mp-status" class="muted"></div>' +
+            '<button type="submit" class="btn-gold">Unggah &amp; Gunakan</button>' +
+          '</form>' +
+        '</div>';
+        document.body.appendChild(modal);
+        modal.querySelector("#gku-mp-close").addEventListener("click", function () { modal.hidden = true; });
+        var tabLib = modal.querySelector("#gku-mp-tab-lib");
+        var tabUp = modal.querySelector("#gku-mp-tab-up");
+        var paneLib = modal.querySelector("#gku-mp-pane-lib");
+        var paneUp = modal.querySelector("#gku-mp-pane-up");
+        tabLib.addEventListener("click", function () {
+          tabLib.classList.add("aktif"); tabUp.classList.remove("aktif");
+          paneLib.hidden = false; paneUp.hidden = true;
+        });
+        tabUp.addEventListener("click", function () {
+          tabUp.classList.add("aktif"); tabLib.classList.remove("aktif");
+          paneLib.hidden = true; paneUp.hidden = false;
+        });
+        paneUp.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var fileInp = modal.querySelector("#gku-mp-file");
+          var folderInp = modal.querySelector("#gku-mp-folder");
+          var statusEl = modal.querySelector("#gku-mp-status");
+          if (!fileInp.files || !fileInp.files[0]) return;
+          var fd = new FormData();
+          fd.append("_csrf", modal.getAttribute("data-csrf") || "");
+          fd.append("folder_simpan", folderInp.value || "");
+          fd.append("berkas", fileInp.files[0]);
+          statusEl.textContent = "Mengunggah...";
+          fetch("/api/media/unggah", { method: "POST", body: fd }).then(function (r) { return r.json(); }).then(function (d) {
+            if (!d.ok) { statusEl.textContent = d.galat || "Gagal mengunggah"; return; }
+            var tid = modal.getAttribute("data-target");
+            var inp = document.getElementById(tid);
+            if (inp) inp.value = d.url || ("/" + d.path);
+            var prev = document.getElementById(tid + "-preview");
+            if (prev) { prev.src = d.url || ("/" + d.path); prev.hidden = false; }
+            statusEl.textContent = "";
+            modal.hidden = true;
+          }).catch(function () { statusEl.textContent = "Gagal mengunggah"; });
+        });
+      }
+      modal.setAttribute("data-target", targetId);
+      modal.setAttribute("data-csrf", csrfToken);
+      modal.hidden = false;
+      var paneLibEl = modal.querySelector("#gku-mp-pane-lib");
+      paneLibEl.innerHTML = "<span class='muted'>Memuat pustaka...</span>";
+      fetch("/api/media").then(function (r) { return r.json(); }).then(function (d) {
+        var fInp = modal.querySelector("#gku-mp-folder");
+        if (fInp && d.folder_default) fInp.value = d.folder_default;
+        var items = d.media || [];
+        if (items.length === 0) {
+          paneLibEl.innerHTML = "<span class='muted'>Belum ada media. Buka tab Unggah Baru.</span>";
+          return;
+        }
+        paneLibEl.innerHTML = "";
+        items.slice().reverse().forEach(function (m) {
+          var card = document.createElement("button");
+          card.type = "button";
+          card.className = "card";
+          card.style.cssText = "padding:8px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;";
+          var url = "/" + m.path;
+          var isImg = /\.(png|jpe?g|svg|webp|gif)$/i.test(m.namafile || "");
+          card.innerHTML = (isImg ? '<img src="' + url + '" style="width:100%;height:74px;object-fit:cover;border-radius:7px;">' : '<div style="height:74px;display:flex;align-items:center;justify-content:center;background:var(--surface-2);border-radius:7px;" class="muted">Berkas</div>') +
+            '<span style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + m.namafile + '</span>';
+          card.addEventListener("click", function () {
+            var inp = document.getElementById(modal.getAttribute("data-target"));
+            if (inp) inp.value = url;
+            var prev = document.getElementById(modal.getAttribute("data-target") + "-preview");
+            if (prev && isImg) { prev.src = url; prev.hidden = false; }
+            modal.hidden = true;
+          });
+          paneLibEl.appendChild(card);
+        });
+      });
+    });
+  });
   var btnTema = document.getElementById("btn-tema");
   function syncTemaLabel() {
     if (!btnTema) return;
@@ -2740,7 +3036,7 @@ body.layout-auth {
 		tataLetakDir,
 		kompUiDir,
 		kompAppDir, filepath.Join(kompAppDir, "beranda"), filepath.Join(kompAppDir, "dokumentasi"), filepath.Join(kompAppDir, "tentang"),
-		kompMainDir, filepath.Join(kompMainDir, "dasbor"), filepath.Join(kompMainDir, "pengaturan"), filepath.Join(kompMainDir, "profil"), filepath.Join(kompMainDir, "pengguna"), filepath.Join(kompMainDir, "dokumentasi"), filepath.Join(kompMainDir, "komponen"),
+		kompMainDir, filepath.Join(kompMainDir, "dasbor"), filepath.Join(kompMainDir, "pengaturan"), filepath.Join(kompMainDir, "profil"), filepath.Join(kompMainDir, "pengguna"), filepath.Join(kompMainDir, "media"), filepath.Join(kompMainDir, "dokumentasi"), filepath.Join(kompMainDir, "komponen"),
 		kompAuthDir, filepath.Join(kompAuthDir, "login"), filepath.Join(kompAuthDir, "register"), filepath.Join(kompAuthDir, "lupa-password"), filepath.Join(kompAuthDir, "pin"), filepath.Join(kompAuthDir, "reset-password"),
 	} {
 		_ = os.MkdirAll(d, 0755)
@@ -3460,6 +3756,15 @@ body.layout-auth {
   </div>
 </div>
 `)
+	_ = writeView(filepath.Join(kompUiDir, "pemilih_media.nusa.gku"), `<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <img id="{{ id }}-preview" src="@jika (nilai){{ nilai }}@akhir_jika" alt="Pratinjau" style="width:44px;height:44px;object-fit:cover;border-radius:9px;border:1px solid var(--border);" @jika (nilai)@selain hidden@akhir_jika>
+    <input type="text" id="{{ id }}" name="{{ nama }}" value="@jika (nilai){{ nilai }}@akhir_jika" placeholder="/publik/unggahan/gambar.png" style="flex:1;min-width:180px;">
+    <button type="button" class="btn-outline btn-sm" data-media-picker="{{ id }}" data-csrf="{{ csrf_token }}">Pilih / Unggah Media</button>
+  </div>
+</div>
+`)
 
 	_ = writeView(filepath.Join(kompAppDir, "tentang", "index.nusa.gku"), `<section class="card">
   <span class="badge-gold">{{ nav_tentang }}</span>
@@ -3485,6 +3790,51 @@ body.layout-auth {
 
 	tulisHalamanKomponen(kompMainDir)
 
+	_ = writeView(filepath.Join(kompMainDir, "media", "index.nusa.gku"), `<section class="dash-stack">
+  @komponen("ui/kepala_halaman", { "judul": "Media Manager", "subjudul": "Kelola unggahan gambar dan berkas dengan nama &amp; jalur asli serta pembuatan folder otomatis.", "aksi": "<span class='badge-gold'>{{ total_media }} Berkas</span>" })
+  @jika (sukses)<div class="alert alert-ok">{{ sukses }}</div>@akhir_jika
+  @jika (galat)<div class="alert alert-err">{{ galat }}</div>@akhir_jika
+
+  <div class="features-strip">
+    <div class="card">
+      <div class="card-title">Unggah Berkas Baru</div>
+      <p class="muted" style="margin-bottom:14px;">Jika folder tujuan belum ada, sistem otomatis membuatnya saat menyimpan.</p>
+      <form method="POST" action="/media/unggah" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;">
+        @csrf
+        <div class="field">
+          <label for="folder_simpan">Simpan ke Folder</label>
+          <input type="text" id="folder_simpan" name="folder_simpan" value="{{ folder_media }}" placeholder="publik/unggahan/produk" required>
+          <span class="field-hint">Contoh: <code>publik/unggahan</code> atau <code>publik/unggahan/banner</code></span>
+        </div>
+        @komponen("ui/unggah_berkas", { "id": "media-file", "nama": "berkas", "tombol": "Pilih Berkas", "judul": "Klik untuk memilih gambar atau dokumen", "petunjuk": "Nama berkas asli dipertahankan (tanpa hash)." })
+        <button type="submit" class="btn-gold">Unggah &amp; Simpan</button>
+      </form>
+    </div>
+
+    <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+      <div>
+        <div class="card-title">Pengaturan Folder Default</div>
+        <p class="muted" style="margin-bottom:14px;">Atur lokasi penyimpanan bawaan untuk seluruh unggahan baru.</p>
+        <form method="POST" action="/media/pengaturan-folder" style="display:flex;flex-direction:column;gap:12px;">
+          @csrf
+          <div class="field">
+            <label for="folder_media">Folder Default</label>
+            <input type="text" id="folder_media" name="folder_media" value="{{ folder_media }}" placeholder="publik/unggahan" required>
+          </div>
+          <button type="submit" class="btn-outline">Simpan Lokasi Default</button>
+        </form>
+      </div>
+      <div class="kv-list">
+        <div class="kv-row"><span class="kv-key">Tabel Basis Data</span><span class="kv-val"><code>media (id, namafile, path)</code></span></div>
+        <div class="kv-row"><span class="kv-key">Folder Aktif</span><span class="kv-val"><code>{{ folder_media }}</code></span></div>
+      </div>
+    </div>
+  </div>
+
+  @komponen("ui/tabel", { "id_tbody": "tabel-media", "kolom": "<th>ID</th><th>Pratinjau</th><th>Nama File</th><th>Path Tersimpan</th><th>Aksi</th>", "baris": "{{ baris_media }}", "footer_kiri": "Total {{ total_media }} berkas di tabel media", "footer_kanan": "Media Manager" })
+</section>
+`)
+
 	// Komponen Main (Dashboard)
 	_ = writeView(filepath.Join(kompMainDir, "sidebar.nusa.gku"), `<aside id="main-sidebar" class="main-sidebar">
   <div>
@@ -3497,6 +3847,7 @@ body.layout-auth {
       <a href="/pengguna" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>{{ nav_pengguna }}</span></a>
       <a href="/profil" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg><span>{{ nav_profil }}</span></a>
       <a href="/pengaturan" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>{{ nav_pengaturan }}</span></a>
+      <a href="/media" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Media Manager</span></a>
       <details class="sidebar-group">
         <summary class="sidebar-link">
           <span style="display:flex;align-items:center;gap:10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Komponen</span></span>

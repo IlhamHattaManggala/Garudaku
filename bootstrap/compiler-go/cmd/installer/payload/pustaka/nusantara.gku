@@ -25,6 +25,8 @@ kelas Permintaan {
     tetapkan parameter_peta = {}
     tetapkan kueri_peta = {}
     tetapkan header_peta = {}
+    tetapkan formulir_peta = {}
+    tetapkan berkas_peta = {}
     tetapkan alamat_klien = "127.0.0.1"
 
     bangun(j: Teks, m: Teks, b: Teks, p: Peta, q: Peta) {
@@ -34,6 +36,8 @@ kelas Permintaan {
         ini.parameter_peta = p
         ini.kueri_peta = q
         ini.header_peta = {}
+        ini.formulir_peta = {}
+        ini.berkas_peta = {}
         ini.alamat_klien = "127.0.0.1"
     }
 
@@ -92,6 +96,9 @@ kelas Permintaan {
     }
 
     fungsi formulir(kunci: Teks): Teks {
+        jika peta.apakah_ada(ini.formulir_peta, kunci) && ini.formulir_peta[kunci] != kosong {
+            kembalikan "" + ini.formulir_peta[kunci]
+        }
         jika teks.panjang(ini.badan) == 0 {
             kembalikan ""
         }
@@ -105,11 +112,20 @@ kelas Permintaan {
                 val = teks.ganti(val, "%40", "@")
                 val = teks.ganti(val, "%20", " ")
                 val = teks.ganti(val, "%2B", "+")
+                val = teks.ganti(val, "%2F", "/")
+                val = teks.ganti(val, "%5C", "/")
                 kembalikan val
             }
             i += 1
         }
         kembalikan ""
+    }
+
+    fungsi berkas(kunci: Teks) {
+        jika peta.apakah_ada(ini.berkas_peta, kunci) {
+            kembalikan ini.berkas_peta[kunci]
+        }
+        kembalikan kosong
     }
 }
 
@@ -220,6 +236,8 @@ kelas Aplikasi {
     tetapkan statis_daftar = []
     tetapkan tidak_ditemukan_fn = kosong
     tetapkan _header_permintaan = {}
+    tetapkan _formulir_permintaan = {}
+    tetapkan _berkas_permintaan = {}
 
     bangun() {
         ini.rute_daftar = []
@@ -227,6 +245,8 @@ kelas Aplikasi {
         ini.statis_daftar = []
         ini.tidak_ditemukan_fn = kosong
         ini._header_permintaan = {}
+        ini._formulir_permintaan = {}
+        ini._berkas_permintaan = {}
         jika berkas.apakah_ada("publik") {
             ini.layani_statis("/publik", "publik")
         }
@@ -480,6 +500,8 @@ kelas Aplikasi {
                 jika hasilCocok["cocok"] == benar {
                     tetapkan req = Permintaan(jalur_murni, metode, badan_teks, hasilCocok["parameter"], kueri)
                     req.header_peta = ini._header_permintaan
+                    req.formulir_peta = ini._formulir_permintaan
+                    req.berkas_peta = ini._berkas_permintaan
                     tetapkan penanganFn = rute["penangan"]
 
                     coba {
@@ -603,6 +625,16 @@ kelas Aplikasi {
                 self._header_permintaan = req["header"]
             } selain {
                 self._header_permintaan = {}
+            }
+            jika peta.apakah_ada(req, "formulir") {
+                self._formulir_permintaan = req["formulir"]
+            } selain {
+                self._formulir_permintaan = {}
+            }
+            jika peta.apakah_ada(req, "berkas") {
+                self._berkas_permintaan = req["berkas"]
+            } selain {
+                self._berkas_permintaan = {}
             }
 
             tetapkan respon = self.tangani_permintaan(jalur_lengkap, metode, badan)

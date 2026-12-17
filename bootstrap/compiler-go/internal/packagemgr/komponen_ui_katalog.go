@@ -271,6 +271,12 @@ func daftarHalamanKomponen() []kompPageSpec {
 			GuideTitle: "Daftar Katalog", GuideDesc: "Lebih nyaman dibaca daripada tabel ketika tiap baris punya judul, deskripsi, dan tombol aksi.",
 		},
 		{
+			Slug: "media-picker", Title: "Media Picker", Subtitle: "Pilih gambar dari pustaka Media Manager atau unggah berkas baru langsung dari formulir mana saja.", Badge: "ui/pemilih_media",
+			StageHTML: `@komponen("ui/pemilih_media", { "id": "mp-demo", "nama": "gambar", "label": "Gambar Konten / Banner", "nilai": "/publik/gambar/garudaku.svg" })`,
+			Code: `&#64;komponen("ui/pemilih_media", { "id": "gambar", "nama": "gambar", "label": "Gambar", "nilai": "" })`,
+			GuideTitle: "Pemilih Media Terpadu", GuideDesc: "Pasang komponen ini di halaman menu atau formulir mana saja. Pengguna dapat memilih gambar yang sudah ada di Media Manager atau langsung mengunggah gambar baru.",
+		},
+		{
 			Slug: "menubar", Title: "Menubar", Subtitle: "Bilah navigasi horizontal sekunder untuk sub-aplikasi.", Badge: "ui/bilah_menu",
 			StageHTML: `@komponen("ui/bilah_menu", { "kiri": "<strong>Nusantara</strong><a href='#m1' class='nav-item'>Beranda</a><a href='#m2' class='nav-item'>Laporan</a><a href='#m3' class='nav-item'>Pengguna</a>", "kanan": "<span class='badge-gold'>v1.0</span>" })`,
 			Code: `&#64;komponen("ui/bilah_menu", { "kiri": "...", "kanan": "..." })`,

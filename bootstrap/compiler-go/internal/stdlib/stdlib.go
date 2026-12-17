@@ -369,6 +369,32 @@ func initBerkas() {
 		return err == nil, err
 	})
 
+	m.Members["buat_direktori"] = BuiltinFunction(func(args []interface{}) (interface{}, error) {
+		if len(args) < 1 {
+			return false, fmt.Errorf("berkas.buat_direktori mengharapkan 1 argumen jalur")
+		}
+		err := os.MkdirAll(fmt.Sprint(args[0]), 0755)
+		return err == nil, err
+	})
+
+	m.Members["tulis_base64"] = BuiltinFunction(func(args []interface{}) (interface{}, error) {
+		if len(args) < 2 {
+			return false, fmt.Errorf("berkas.tulis_base64 mengharapkan 2 argumen (jalur, base64)")
+		}
+		path := fmt.Sprint(args[0])
+		data, err := base64.StdEncoding.DecodeString(fmt.Sprint(args[1]))
+		if err != nil {
+			return false, err
+		}
+		if dir := filepath.Dir(path); dir != "" && dir != "." {
+			if mkErr := os.MkdirAll(dir, 0755); mkErr != nil {
+				return false, mkErr
+			}
+		}
+		err = os.WriteFile(path, data, 0644)
+		return err == nil, err
+	})
+
 	registerModule(m)
 }
 
@@ -623,8 +649,36 @@ func initJaringan() {
 		}
 
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-			bodyBytes, _ := io.ReadAll(r.Body)
-			bodyStr := string(bodyBytes)
+			formulirMap := make(map[string]interface{})
+			berkasMap := make(map[string]interface{})
+			bodyStr := ""
+			ct := strings.ToLower(r.Header.Get("Content-Type"))
+			if strings.HasPrefix(ct, "multipart/form-data") {
+				if err := r.ParseMultipartForm(32 << 20); err == nil && r.MultipartForm != nil {
+					for k, vals := range r.MultipartForm.Value {
+						if len(vals) > 0 {
+							formulirMap[k] = vals[0]
+						}
+					}
+					for k, fhs := range r.MultipartForm.File {
+						if len(fhs) > 0 {
+							fh := fhs[0]
+							if f, err := fh.Open(); err == nil {
+								fBytes, _ := io.ReadAll(f)
+								_ = f.Close()
+								berkasMap[k] = map[string]interface{}{
+									"namafile":      filepath.Base(fh.Filename),
+									"ukuran":        fh.Size,
+									"konten_base64": base64.StdEncoding.EncodeToString(fBytes),
+								}
+							}
+						}
+					}
+				}
+			} else {
+				bodyBytes, _ := io.ReadAll(r.Body)
+				bodyStr = string(bodyBytes)
+			}
 
 			kueriMap := make(map[string]interface{})
 			for k, v := range r.URL.Query() {
@@ -652,6 +706,8 @@ func initJaringan() {
 				"badan":         bodyStr,
 				"kueri":         kueriMap,
 				"header":        headerMap,
+				"formulir":      formulirMap,
+				"berkas":        berkasMap,
 				"jalur_lengkap": r.URL.RequestURI(),
 			}
 
@@ -810,8 +866,36 @@ func initJaringan() {
 		}
 
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-			bodyBytes, _ := io.ReadAll(r.Body)
-			bodyStr := string(bodyBytes)
+			formulirMap := make(map[string]interface{})
+			berkasMap := make(map[string]interface{})
+			bodyStr := ""
+			ct := strings.ToLower(r.Header.Get("Content-Type"))
+			if strings.HasPrefix(ct, "multipart/form-data") {
+				if err := r.ParseMultipartForm(32 << 20); err == nil && r.MultipartForm != nil {
+					for k, vals := range r.MultipartForm.Value {
+						if len(vals) > 0 {
+							formulirMap[k] = vals[0]
+						}
+					}
+					for k, fhs := range r.MultipartForm.File {
+						if len(fhs) > 0 {
+							fh := fhs[0]
+							if f, err := fh.Open(); err == nil {
+								fBytes, _ := io.ReadAll(f)
+								_ = f.Close()
+								berkasMap[k] = map[string]interface{}{
+									"namafile":      filepath.Base(fh.Filename),
+									"ukuran":        fh.Size,
+									"konten_base64": base64.StdEncoding.EncodeToString(fBytes),
+								}
+							}
+						}
+					}
+				}
+			} else {
+				bodyBytes, _ := io.ReadAll(r.Body)
+				bodyStr = string(bodyBytes)
+			}
 			reqMap := map[string]interface{}{
 				"rute":          r.URL.Path,
 				"metode":        r.Method,
