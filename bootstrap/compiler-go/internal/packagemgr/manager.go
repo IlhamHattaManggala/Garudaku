@@ -1611,6 +1611,34 @@ fungsi rute_web(app) {
         })
     })
 
+    app.dapatkan("/dasbor/dokumentasi", fungsi(req, res) {
+        tetapkan user = wajib_masuk(req, res)
+        jika user == kosong { kembalikan kosong }
+        tetapkan b = ambil_bahasa(req)
+        sajikan_tata_letak(req, res, "main", "komponen/main/dokumentasi/index.nusa.gku", b, {
+            "nama_aplikasi": namaAppWeb,
+            "judul_kunci": "nav_dokumentasi",
+            "pengguna_nama": user["nama"],
+            "pengguna_email": user["email"]
+        })
+    })
+
+    tetapkan ruteKomp = fungsi(jalur, judulHalaman, berkasView) {
+        app.dapatkan(jalur, fungsi(req, res) {
+            tetapkan user = wajib_masuk(req, res)
+            jika user == kosong { kembalikan kosong }
+            tetapkan b = ambil_bahasa(req)
+            sajikan_tata_letak(req, res, "main", berkasView, b, {
+                "nama_aplikasi": namaAppWeb,
+                "judul_halaman": judulHalaman,
+                "breadcrumb_aktif": "Komponen / " + judulHalaman,
+                "pengguna_nama": user["nama"],
+                "pengguna_email": user["email"]
+            })
+        })
+    }
+` + bangunRuteKomponenGku() + `
+
     app.kirim("/pengaturan", fungsi(req, res) {
         tetapkan user = wajib_masuk(req, res)
         jika user == kosong { kembalikan kosong }
@@ -1848,58 +1876,108 @@ html[data-tema="dark"] {
 [hidden] { display: none !important; }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--ink);
   min-height: 100dvh;
   line-height: 1.55;
+  letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: background 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 
 /* === REUSABLE BUTTONS & INPUTS === */
-.btn, .btn-gold, .btn-outline, .btn-ghost {
+.btn, .btn-gold, .btn-outline, .btn-ghost, .btn-danger, .btn-secondary, .btn-success, .btn-info, .btn-warn, .btn-contrast {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   padding: 9px 16px;
-  border-radius: 9px;
+  border-radius: 10px;
   font-size: 13.5px;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
   text-decoration: none;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
 }
-.btn:active, .btn-gold:active, .btn-outline:active { transform: scale(0.98); }
-.btn-gold { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
-.btn-gold:hover { background: var(--gold-bright); border-color: var(--gold-bright); }
-.btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border); }
+.btn:hover, .btn-gold:hover, .btn-outline:hover, .btn-ghost:hover, .btn-danger:hover, .btn-secondary:hover, .btn-success:hover, .btn-info:hover, .btn-warn:hover, .btn-contrast:hover { transform: translateY(-1px); }
+.btn:active, .btn-gold:active, .btn-outline:active, .btn-ghost:active, .btn-danger:active, .btn-secondary:active, .btn-success:active, .btn-info:active, .btn-warn:active, .btn-contrast:active { transform: translateY(0) scale(0.98); }
+.btn-gold {
+  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+  color: #ffffff;
+  border-color: #b45309;
+  box-shadow: 0 1px 2px rgba(180, 83, 9, 0.25), 0 4px 12px -2px rgba(180, 83, 9, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+[data-tema="dark"] .btn-gold {
+  background: linear-gradient(180deg, #f5c542 0%, #d4af37 100%);
+  color: #0b0b0e;
+  border-color: #d4af37;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 14px -2px rgba(212, 175, 55, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.btn-gold:hover { filter: brightness(1.06); }
+.btn-outline {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 -1px 0 rgba(15, 23, 42, 0.03);
+}
 .btn-outline:hover { border-color: var(--gold-border); background: var(--surface-2); }
-.btn-ghost { background: transparent; color: var(--muted); }
-.btn-ghost:hover { color: var(--ink); background: var(--surface-2); }
-.btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 7px; }
+.btn-ghost { background: transparent; color: var(--ink); border-color: transparent; }
+.btn-ghost:hover { background: var(--surface-2); border-color: var(--border); }
+.btn-danger {
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  color: #ffffff;
+  border-color: #dc2626;
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.22), 0 4px 12px -2px rgba(220, 38, 38, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.btn-danger:hover { filter: brightness(1.06); }
+.btn-secondary { background: var(--surface-2); color: var(--ink); border-color: var(--border); }
+.btn-secondary:hover { background: var(--border); }
+.btn-success { background: linear-gradient(180deg, #10b981 0%, #059669 100%); color: #ffffff; border-color: #059669; box-shadow: 0 1px 2px rgba(5, 150, 105, 0.22), inset 0 1px 0 rgba(255,255,255,0.22); }
+.btn-info { background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%); color: #ffffff; border-color: #2563eb; box-shadow: 0 1px 2px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255,255,255,0.22); }
+.btn-warn { background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%); color: #ffffff; border-color: #d97706; box-shadow: 0 1px 2px rgba(217, 119, 6, 0.22), inset 0 1px 0 rgba(255,255,255,0.22); }
+.btn-contrast { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn-pill { border-radius: 999px !important; }
+.btn-icon { width: 38px; height: 38px; padding: 0 !important; }
+.btn-sm { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
+.btn-lg { padding: 11px 20px; font-size: 14.5px; border-radius: 11px; }
 .full-w { width: 100%; }
 
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field label { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.field label { font-size: 12.5px; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; }
 .input, .field input, .field select {
-  height: 42px;
+  height: 40px;
   padding: 8px 12px;
   border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink);
-  font-size: 14px;
+  font-size: 13.5px;
+  font-family: inherit;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
-.input:focus, .field input:focus, .field select:focus { outline: none; border-color: var(--gold); }
+.input:focus, .field input:focus, .field select:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
 
 /* === REUSABLE CARDS, BADGES, ALERTS === */
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-.card-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 6px 16px -6px rgba(15, 23, 42, 0.05);
+}
+[data-tema="dark"] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 4px; }
 .muted { font-size: 13px; color: var(--muted); }
 
 .badge-gold {
@@ -1913,10 +1991,200 @@ body {
   font-size: 11.5px;
   font-weight: 600;
 }
+.badge-ok { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: rgba(5, 150, 105, 0.12); border: 1px solid rgba(5, 150, 105, 0.3); color: var(--success); font-size: 11.5px; font-weight: 600; }
+.badge-err { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.3); color: var(--danger); font-size: 11.5px; font-weight: 600; }
+.badge-neutral { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-size: 11.5px; font-weight: 600; }
+.badge-info { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: rgba(37, 99, 235, 0.1); border: 1px solid rgba(37, 99, 235, 0.25); color: #2563eb; font-size: 11.5px; font-weight: 600; }
+.badge-warn { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: rgba(217, 119, 6, 0.12); border: 1px solid rgba(217, 119, 6, 0.28); color: #b45309; font-size: 11.5px; font-weight: 600; }
+[data-tema="dark"] .badge-info { color: #60a5fa; }
+[data-tema="dark"] .badge-warn { color: #fbbf24; }
 
-.alert { padding: 10px 13px; border-radius: 9px; font-size: 13px; }
+.alert { padding: 11px 14px; border-radius: 9px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
 .alert-err { background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.3); color: var(--danger); }
 .alert-ok { background: rgba(5, 150, 105, 0.1); border: 1px solid rgba(5, 150, 105, 0.3); color: var(--success); }
+.alert-warn { background: rgba(217, 119, 6, 0.1); border: 1px solid rgba(217, 119, 6, 0.3); color: #b45309; }
+.alert-info { background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.25); color: #1d4ed8; }
+[data-tema="dark"] .alert-warn { color: #fbbf24; }
+[data-tema="dark"] .alert-info { color: #60a5fa; }
+
+/* === UI KIT COMPONENTS === */
+.field textarea {
+  min-height: 92px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-family: inherit;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  resize: vertical;
+}
+.field textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+.field-hint { font-size: 12px; color: var(--muted); }
+.field-err { font-size: 12px; color: var(--danger); }
+.check-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 13.5px; color: var(--ink); padding: 8px 10px; border-radius: 9px; transition: background 0.14s ease; }
+.check-row:hover { background: var(--surface-2); }
+.check-row input { margin-top: 3px; accent-color: var(--gold); width: 16px; height: 16px; cursor: pointer; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.switch-input { position: relative; width: 42px; height: 24px; appearance: none; background: var(--border); border-radius: 999px; cursor: pointer; transition: background 0.2s cubic-bezier(0.22, 1, 0.36, 1); flex-shrink: 0; }
+.switch-input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.switch-input:checked { background: var(--gold); }
+.switch-input:checked::after { transform: translateX(18px); }
+.btn-group { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.btn-group > * { border-radius: 7px !important; box-shadow: none !important; }
+.btn-group > *:hover { transform: none !important; }
+.breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); }
+.breadcrumb a { color: var(--muted); text-decoration: none; }
+.breadcrumb a:hover { color: var(--ink); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tab-item { padding: 9px 14px; font-size: 13.5px; font-weight: 500; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tab-item:hover { color: var(--ink); }
+.tab-item.aktif { color: var(--gold); border-bottom-color: var(--gold); font-weight: 600; }
+.progress-wrap { display: flex; flex-direction: column; gap: 6px; }
+.progress-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+.progress-track { width: 100%; height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 999px; background: var(--gold); transition: width 0.25s ease; }
+.progress-fill.ok { background: var(--success); }
+.progress-fill.err { background: var(--danger); }
+.avatar { position: relative; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--gold-soft); border: 1px solid var(--gold-border); color: var(--gold); font-weight: 700; flex-shrink: 0; }
+.avatar-sm { width: 28px; height: 28px; font-size: 11px; }
+.avatar-md { width: 38px; height: 38px; font-size: 13px; }
+.avatar-lg { width: 52px; height: 52px; font-size: 17px; }
+.avatar-status { position: absolute; right: 0; bottom: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--success); border: 2px solid var(--surface); }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin: 12px 0; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.empty-state { text-align: center; padding: 32px 20px; border: 1px dashed var(--border); border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.skeleton { border-radius: 8px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: skel 1.4s ease infinite; }
+@keyframes skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.kv-list { display: flex; flex-direction: column; }
+.kv-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.kv-row:last-child { border-bottom: none; }
+.kv-key { color: var(--muted); font-weight: 500; }
+.kv-val { color: var(--ink); font-weight: 600; text-align: right; }
+.accordion { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.accordion summary { padding: 12px 14px; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.accordion summary::after { content: "+"; color: var(--muted); font-size: 16px; }
+.accordion[open] summary::after { content: "-"; }
+.accordion-body { padding: 0 14px 12px; font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.ui-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 20px -8px rgba(15, 23, 42, 0.06);
+}
+[data-tema="dark"] .ui-panel { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.ui-panel-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ui-stage {
+  padding: 28px 24px;
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.ui-code-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+}
+.ui-code-footer code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.code-box { background: var(--surface-2); border: 1px solid var(--border); color: var(--ink); padding: 12px 14px; border-radius: 9px; font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5; overflow-x: auto; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.toast { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); }
+.toast[hidden] { display: none; }
+/* === SAKAI-STYLE EXTENDED COMPONENTS === */
+.input-group { display: flex; align-items: stretch; }
+.input-group input { border-radius: 0; flex: 1; min-width: 0; }
+.input-group > *:first-child { border-top-left-radius: 9px; border-bottom-left-radius: 9px; }
+.input-group > *:last-child { border-top-right-radius: 9px; border-bottom-right-radius: 9px; }
+.input-addon { display: inline-flex; align-items: center; padding: 0 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-size: 13px; font-weight: 600; }
+.input-group .input-addon:first-child { border-right: none; }
+.input-group .input-addon:last-child { border-left: none; }
+.range-input { width: 100%; accent-color: var(--gold); cursor: pointer; }
+.rating-row { display: inline-flex; gap: 4px; font-size: 20px; color: var(--gold); }
+.fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; background: var(--surface); }
+.fieldset legend { padding: 0 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.dropzone { border: 2px dashed var(--border); border-radius: 14px; padding: 28px 20px; text-align: center; background: var(--surface); display: flex; flex-direction: column; align-items: center; gap: 8px; transition: border-color 0.18s ease, background 0.18s ease; }
+.dropzone:hover { border-color: var(--gold); background: var(--gold-soft); }
+.drawer-backdrop { position: fixed; inset: 0; z-index: 65; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(3px); display: flex; justify-content: flex-end; }
+.drawer-backdrop[hidden] { display: none !important; }
+.drawer-panel { width: 100%; max-width: 380px; height: 100%; background: var(--surface); border-left: 1px solid var(--border); padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: -12px 0 32px rgba(15, 23, 42, 0.15); }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.step-item { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.step-num { width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; }
+.step-item.aktif { color: var(--ink); }
+.step-item.aktif .step-num { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }
+.tree { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.tree details summary { padding: 7px 10px; border-radius: 8px; cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.tree details summary:hover { background: var(--surface-2); }
+.tree-children { padding-left: 20px; margin-left: 10px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+.tree-leaf { padding: 6px 10px; border-radius: 7px; color: var(--muted); }
+.tree-leaf:hover { background: var(--surface-2); color: var(--ink); }
+.timeline { display: flex; flex-direction: column; gap: 14px; padding-left: 14px; border-left: 2px solid var(--border); }
+.timeline-item { position: relative; padding-left: 14px; }
+.timeline-dot { position: absolute; left: -21px; top: 4px; width: 12px; height: 12px; border-radius: 999px; background: var(--gold); border: 2px solid var(--surface); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12.5px; font-weight: 500; }
+.spinner { width: 24px; height: 24px; border-radius: 999px; border: 3px solid var(--border); border-top-color: var(--gold); animation: spin 0.75s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.avatar-group { display: inline-flex; align-items: center; }
+.avatar-group .avatar { margin-left: -8px; border: 2px solid var(--surface); }
+.avatar-group .avatar:first-child { margin-left: 0; }
+.list-box { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.list-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.list-row:last-child { border-bottom: none; }
+.list-row:hover { background: var(--surface-2); }
+.chart-bars { display: flex; align-items: flex-end; gap: 12px; height: 150px; padding-top: 16px; border-bottom: 1px solid var(--border); }
+.chart-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.chart-bar { width: 100%; max-width: 36px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, var(--gold-bright), var(--gold)); transition: opacity 0.15s ease; }
+.chart-bar:hover { opacity: 0.85; }
+.search-wrap { position: relative; display: flex; align-items: center; }
+.search-wrap svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
+.search-wrap input { padding-left: 36px; width: 100%; }
+.otp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.otp-box { width: 42px; height: 46px; text-align: center; font-size: 16px; font-weight: 700; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+.otp-box:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+.multi-list { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); max-height: 150px; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.splitter { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.splitter-pane { padding: 18px; border-right: 1px solid var(--border); }
+.splitter-pane:last-child { border-right: none; }
+.callout { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; background: var(--gold-soft); border: 1px solid var(--gold-border); }
+.donut-wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.donut-ring { width: 124px; height: 124px; border-radius: 50%; background: conic-gradient(var(--gold) 0% 48%, var(--success) 48% 78%, var(--border) 78% 100%); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.donut-hole { width: 76px; height: 76px; border-radius: 50%; background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+.stacked-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--surface-2); }
+.tooltip-wrap { position: relative; display: inline-flex; }
+.tooltip-box { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); font-size: 12px; padding: 5px 10px; border-radius: 7px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; z-index: 40; }
+.tooltip-wrap:hover .tooltip-box { opacity: 1; }
+.terminal-box { background: #0f172a; color: #e2e8f0; border-radius: 12px; overflow: hidden; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; }
+.terminal-head { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.08); }
+.terminal-dot { width: 10px; height: 10px; border-radius: 50%; }
+.terminal-body { padding: 14px; line-height: 1.65; overflow-x: auto; }
+.menubar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.menu-card { width: 100%; max-width: 260px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.menu-item-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; color: var(--ink); text-decoration: none; }
+.menu-item-row:hover { background: var(--surface-2); }
+.carousel { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.carousel-slide { display: none; flex-direction: column; justify-content: center; background: var(--surface); }
+.carousel-slide.aktif { display: flex; }
+.carousel-img { width: 100%; height: 190px; object-fit: contain; padding: 20px; background: linear-gradient(135deg, var(--gold-soft), var(--surface-2)); border-bottom: 1px solid var(--border); display: block; }
+.carousel-caption { padding: 16px 20px; display: flex; flex-direction: column; gap: 4px; }
+.carousel-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.carousel-dots { display: flex; align-items: center; gap: 6px; }
+.carousel-dot { width: 8px; height: 8px; border-radius: 999px; border: none; background: var(--border); cursor: pointer; padding: 0; transition: width 0.16s ease, background 0.16s ease; }
+.carousel-dot.aktif { width: 20px; background: var(--gold); }
 
 /* === REUSABLE TABLE & PAGINATION === */
 .table-wrap { overflow-x: auto; }
@@ -1963,6 +2231,7 @@ body {
   justify-content: center;
   padding: 16px;
 }
+.modal-backdrop[hidden] { display: none; }
 .modal-card { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; }
 
@@ -1982,7 +2251,7 @@ body.layout-app { display: flex; flex-direction: column; }
 .app-navbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
 .brand-link { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: 15px; }
 .brand-link img { width: 28px; height: 28px; object-fit: contain; }
-.nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.nav-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .nav-item { text-decoration: none; color: var(--muted); font-size: 13.5px; font-weight: 500; padding: 7px 12px; border-radius: 8px; }
 .nav-item:hover { color: var(--ink); background: var(--surface-2); }
 
@@ -2023,8 +2292,13 @@ body.layout-main { display: flex; min-height: 100dvh; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 16px;
   padding: 18px 14px;
   flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
   transition: transform 0.22s ease;
 }
 
@@ -2043,26 +2317,34 @@ body.layout-main { display: flex; min-height: 100dvh; }
 }
 .sidebar-link:hover { background: var(--surface-2); color: var(--ink); }
 .sidebar-link.active { background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold-border); }
+.sidebar-group summary { list-style: none; cursor: pointer; justify-content: space-between; }
+.sidebar-group summary::-webkit-details-marker { display: none; }
+.sidebar-chevron { transition: transform 0.16s ease; }
+.sidebar-group[open] .sidebar-chevron { transform: rotate(90deg); }
+.sidebar-submenu { display: flex; flex-direction: column; gap: 2px; padding: 4px 0 4px 12px; margin: 2px 0 4px 16px; border-left: 1px solid var(--border); }
+.sidebar-sublink { display: block; padding: 7px 10px; border-radius: 7px; font-size: 13px; color: var(--muted); text-decoration: none; transition: background 0.14s ease, color 0.14s ease; }
+.sidebar-sublink:hover { background: var(--surface-2); color: var(--ink); }
+.sidebar-sublink.active { background: var(--gold-soft); color: var(--gold); font-weight: 600; }
 
 .main-shell { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
 .main-topbar {
-  height: 64px;
+  min-height: 64px;
   border-bottom: 1px solid var(--border);
   background: var(--nav-bg);
   backdrop-filter: blur(10px);
-  padding: 0 22px;
+  padding: 10px 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   position: sticky;
   top: 0;
   z-index: 25;
 }
 
-.topbar-left { display: flex; align-items: center; gap: 12px; }
-.topbar-right { display: flex; align-items: center; gap: 10px; }
+.topbar-left { display: flex; align-items: center; gap: 14px; }
+.topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sidebar-toggle { display: none; background: var(--surface-2); border: 1px solid var(--border); color: var(--ink); width: 38px; height: 38px; border-radius: 8px; cursor: pointer; }
 .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .breadcrumb strong { color: var(--ink); font-weight: 600; }
@@ -2082,13 +2364,47 @@ body.layout-main { display: flex; min-height: 100dvh; }
 }
 .avatar-dot { width: 24px; height: 24px; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 
-.main-content { flex: 1; padding: 24px 22px 40px; display: flex; flex-direction: column; gap: 18px; }
-.stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.stat-val { font-size: 22px; font-weight: 800; color: var(--gold); margin-top: 6px; font-variant-numeric: tabular-nums; }
-.dash-split { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 16px; }
-.activity-list { display: flex; flex-direction: column; }
-.activity-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
-.activity-row:last-child { border-bottom: none; }
+.main-content { flex: 1; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 24px; }
+.dash-stack { display: flex; flex-direction: column; gap: 24px; width: 100%; max-width: 1080px; }
+.form-stack { display: flex; flex-direction: column; gap: 14px; }
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+.page-title { font-size: 24px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; margin-bottom: 4px; }
+.stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.stat-card { padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; }
+.stat-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stat-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--gold-soft); border: 1px solid var(--gold-border); color: var(--gold); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stat-val { font-size: 26px; font-weight: 800; color: var(--gold); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.status-inline { display: inline-flex; align-items: center; gap: 8px; color: var(--success); font-size: 20px; font-weight: 700; }
+.status-dot { width: 9px; height: 9px; border-radius: 999px; background: var(--success); box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.14); }
+.dash-split { display: grid; grid-template-columns: 1.45fr 0.85fr; gap: 22px; align-items: start; }
+.quick-actions { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.action-btn { min-height: 46px; justify-content: space-between; padding: 10px 16px; }
+.activity-list { display: flex; flex-direction: column; margin-top: 8px; }
+.activity-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.activity-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.table-card { padding: 0; overflow: hidden; }
+.table-card .table th { padding: 13px 20px; }
+.table-card .table td { padding: 14px 20px; }
+.table-card .table tbody tr:hover { background: var(--surface-2); }
+.table-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: var(--surface-2); border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); }
+.search-wrap { position: relative; width: 100%; max-width: 280px; }
+.search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search-wrap .input { width: 100%; padding-left: 36px; }
+.profile-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; padding: 24px; }
+.profile-id { display: flex; align-items: center; gap: 16px; }
+.avatar-lg { width: 56px; height: 56px; border-radius: 14px; background: var(--gold-soft); border: 1px solid var(--gold-border); color: var(--gold); font-size: 22px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.settings-section { display: grid; grid-template-columns: 0.85fr 1.15fr; gap: 24px; align-items: start; padding: 24px 0; border-bottom: 1px solid var(--border); }
+.settings-section:last-child { border-bottom: none; padding-bottom: 0; }
+.settings-meta h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.sidebar-link svg { flex-shrink: 0; opacity: 0.85; }
 
 /* ==========================================================================
    3. AUTH LAYOUT (Masuk, Daftar, Lupa Sandi)
@@ -2225,7 +2541,10 @@ body.layout-auth {
 
 /* === RESPONSIVE === */
 @media (max-width: 860px) {
-  .hero-grid, .features-strip, .stats-grid, .dash-split { grid-template-columns: 1fr; }
+  .hero-grid, .features-strip, .stats-grid, .dash-split, .settings-section { grid-template-columns: 1fr; }
+  .search-wrap { max-width: 100%; }
+  .main-topbar { padding: 10px 16px; }
+  .main-content { padding: 20px 16px 40px; }
   .sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; }
   .main-sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 50; transform: translateX(-100%); }
   .main-sidebar.open { transform: translateX(0); }
@@ -2240,6 +2559,103 @@ body.layout-auth {
 
 	jsContent := `document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll(".lang-select").forEach(function (sel) { sel.value = document.documentElement.lang || "id"; });
+  var curPath = location.pathname;
+  document.querySelectorAll(".sidebar-link").forEach(function (link) {
+    if (link.getAttribute("href") === curPath) { link.classList.add("active"); }
+  });
+  document.querySelectorAll(".sidebar-sublink").forEach(function (link) {
+    if (link.getAttribute("href") === curPath) {
+      link.classList.add("active");
+      var grp = link.closest(".sidebar-group");
+      if (grp) grp.open = true;
+    }
+  });
+  document.querySelectorAll(".btn-copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var codeEl = btn.parentElement ? btn.parentElement.querySelector("code") : null;
+      if (!codeEl || !navigator.clipboard) return;
+      navigator.clipboard.writeText(codeEl.textContent || "").then(function () {
+        var old = btn.textContent;
+        btn.textContent = "Tersalin";
+        setTimeout(function () { btn.textContent = old; }, 1400);
+      });
+    });
+  });
+  document.querySelectorAll(".otp-row").forEach(function (row) {
+    var boxes = Array.prototype.slice.call(row.querySelectorAll(".otp-box"));
+    boxes.forEach(function (box, idx) {
+      box.addEventListener("input", function () {
+        if (box.value.length === 1 && idx + 1 < boxes.length) boxes[idx + 1].focus();
+      });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" && !box.value && idx > 0) boxes[idx - 1].focus();
+      });
+    });
+  });
+  document.querySelectorAll(".tabs").forEach(function (tabs) {
+    tabs.querySelectorAll(".tab-item").forEach(function (tab) {
+      tab.addEventListener("click", function (e) {
+        if ((tab.getAttribute("href") || "").indexOf("#") === 0) e.preventDefault();
+        tabs.querySelectorAll(".tab-item").forEach(function (t) { t.classList.remove("aktif"); });
+        tab.classList.add("aktif");
+      });
+    });
+  });
+  document.querySelectorAll(".btn-group").forEach(function (grp) {
+    var btns = grp.querySelectorAll("button");
+    if (btns.length < 2) return;
+    btns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.classList.contains("btn-danger")) return;
+        btns.forEach(function (x) {
+          if (x.classList.contains("btn-gold") || x.classList.contains("btn-ghost")) {
+            x.classList.remove("btn-gold");
+            x.classList.add("btn-ghost");
+          }
+        });
+        if (b.classList.contains("btn-ghost")) {
+          b.classList.remove("btn-ghost");
+          b.classList.add("btn-gold");
+        }
+      });
+    });
+  });
+  document.querySelectorAll(".carousel").forEach(function (car) {
+    var slides = Array.prototype.slice.call(car.querySelectorAll(".carousel-slide"));
+    if (slides.length < 2) return;
+    var cur = 0;
+    var dotsWrap = car.querySelector(".carousel-dots");
+    var dots = [];
+    function showSlide(next) {
+      cur = (next + slides.length) % slides.length;
+      slides.forEach(function (s, i) { s.classList.toggle("aktif", i === cur); });
+      dots.forEach(function (d, i) { d.classList.toggle("aktif", i === cur); });
+    }
+    if (dotsWrap) {
+      slides.forEach(function (_, i) {
+        var dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "carousel-dot" + (i === 0 ? " aktif" : "");
+        dot.setAttribute("aria-label", "Slide " + (i + 1));
+        dot.addEventListener("click", function () { showSlide(i); });
+        dotsWrap.appendChild(dot);
+        dots.push(dot);
+      });
+    }
+    var prev = car.querySelector(".carousel-prev");
+    var nextBtn = car.querySelector(".carousel-next");
+    if (prev) prev.addEventListener("click", function () { showSlide(cur - 1); });
+    if (nextBtn) nextBtn.addEventListener("click", function () { showSlide(cur + 1); });
+    var delayMs = parseInt(car.getAttribute("data-delay") || "0", 10);
+    if (delayMs > 0) {
+      var timer = setInterval(function () { showSlide(cur + 1); }, delayMs);
+      car.addEventListener("mouseenter", function () { clearInterval(timer); });
+      car.addEventListener("mouseleave", function () {
+        clearInterval(timer);
+        timer = setInterval(function () { showSlide(cur + 1); }, delayMs);
+      });
+    }
+  });
   var btnTema = document.getElementById("btn-tema");
   function syncTemaLabel() {
     if (!btnTema) return;
@@ -2318,11 +2734,13 @@ body.layout-auth {
 	kompAppDir := filepath.Join(viewsDir, "komponen", "app")
 	kompMainDir := filepath.Join(viewsDir, "komponen", "main")
 	kompAuthDir := filepath.Join(viewsDir, "komponen", "auth")
+	kompUiDir := filepath.Join(viewsDir, "komponen", "ui")
 
 	for _, d := range []string{
 		tataLetakDir,
+		kompUiDir,
 		kompAppDir, filepath.Join(kompAppDir, "beranda"), filepath.Join(kompAppDir, "dokumentasi"), filepath.Join(kompAppDir, "tentang"),
-		kompMainDir, filepath.Join(kompMainDir, "dasbor"), filepath.Join(kompMainDir, "pengaturan"), filepath.Join(kompMainDir, "profil"), filepath.Join(kompMainDir, "pengguna"),
+		kompMainDir, filepath.Join(kompMainDir, "dasbor"), filepath.Join(kompMainDir, "pengaturan"), filepath.Join(kompMainDir, "profil"), filepath.Join(kompMainDir, "pengguna"), filepath.Join(kompMainDir, "dokumentasi"), filepath.Join(kompMainDir, "komponen"),
 		kompAuthDir, filepath.Join(kompAuthDir, "login"), filepath.Join(kompAuthDir, "register"), filepath.Join(kompAuthDir, "lupa-password"), filepath.Join(kompAuthDir, "pin"), filepath.Join(kompAuthDir, "reset-password"),
 	} {
 		_ = os.MkdirAll(d, 0755)
@@ -2339,6 +2757,9 @@ body.layout-auth {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ judul_halaman }} — {{ nama_aplikasi }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>(function(){try{var t=localStorage.getItem("garudaku_tema")||"light";document.documentElement.setAttribute("data-tema",t);}catch(e){}})();</script>
   <link rel="stylesheet" href="/publik/css/tailwind.css">
   <link rel="stylesheet" href="/publik/css/gaya.css">
@@ -2360,6 +2781,9 @@ body.layout-auth {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ judul_halaman }} — {{ nama_aplikasi }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>(function(){try{var t=localStorage.getItem("garudaku_tema")||"light";document.documentElement.setAttribute("data-tema",t);}catch(e){}})();</script>
   <link rel="stylesheet" href="/publik/css/tailwind.css">
   <link rel="stylesheet" href="/publik/css/gaya.css">
@@ -2381,6 +2805,9 @@ body.layout-auth {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ judul_halaman }} — {{ nama_aplikasi }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script>(function(){try{var t=localStorage.getItem("garudaku_tema")||"light";document.documentElement.setAttribute("data-tema",t);}catch(e){}})();</script>
   <link rel="stylesheet" href="/publik/css/tailwind.css">
   <link rel="stylesheet" href="/publik/css/gaya.css">
@@ -2512,7 +2939,526 @@ body.layout-auth {
     <div class="card"><div class="card-title">main.nusa.gku</div><p class="muted">{{ dok_main_desk }}</p></div>
     <div class="card"><div class="card-title">auth.nusa.gku</div><p class="muted">{{ dok_auth_desk }}</p></div>
   </div>
+
+  <div class="card">
+    @komponen("ui/kepala_halaman", { "judul": "Katalog Komponen UI (27 Siap Pakai)", "subjudul": "Semua komponen berada di tampilan/komponen/ui/*.nusa.gku dan dipanggil dengan direktif &#64;komponen.", "aksi": "<span class='badge-gold'>Nusa UI Kit</span>" })
+  </div>
+
+  <div class="card">
+    <div class="card-title">1. Tombol, Tautan, Grup Tombol &amp; Lencana</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+      @komponen("ui/tombol", { "teks": "Tombol Emas", "varian": "btn-gold", "tipe": "button" })
+      @komponen("ui/tombol", { "teks": "Tombol Garis", "varian": "btn-outline", "tipe": "button" })
+      @komponen("ui/tombol", { "teks": "Tombol Hapus", "varian": "btn-danger", "tipe": "button" })
+      @komponen("ui/tautan_tombol", { "href": "/masuk", "teks": "Tautan Tombol", "varian": "btn-ghost" })
+      @komponen("ui/lencana", { "teks": "Lencana Siap Pakai", "varian": "badge-gold" })
+      @komponen("ui/lencana", { "teks": "Aktif", "varian": "badge-ok" })
+      @komponen("ui/lencana", { "teks": "Galat", "varian": "badge-err" })
+      @komponen("ui/lencana", { "teks": "Netral", "varian": "badge-neutral" })
+    </div>
+    <div style="margin-top:14px;">
+      @komponen("ui/grup_tombol", { "isi": "<button type='button' class='btn-outline btn-sm'>Harian</button><button type='button' class='btn-outline btn-sm'>Mingguan</button><button type='button' class='btn-gold btn-sm'>Bulanan</button>" })
+    </div>
+  </div>
+
+  <div class="features-strip">
+    @komponen("ui/kartu_statistik", { "label": "Komponen UI", "nilai": "27", "tren": "+18 baru", "varian_tren": "badge-ok" })
+    @komponen("ui/kartu_statistik", { "label": "Tata Letak", "nilai": "3", "tren": "App / Main / Auth", "varian_tren": "badge-gold" })
+    @komponen("ui/kartu_statistik", { "label": "Bahasa Bawaan", "nilai": "8", "tren": "Multi-Bahasa", "varian_tren": "badge-neutral" })
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="card-title">2. Peringatan, Progres, Avatar &amp; Toast</div>
+    @komponen("ui/peringatan", { "varian": "alert-ok", "judul": "Berhasil", "pesan": "Komponen UI Garudaku siap digunakan langsung di halaman mana saja." })
+    @komponen("ui/peringatan", { "varian": "alert-warn", "judul": "Perhatian", "pesan": "Pastikan menjalankan migrasi sebelum membuka halaman yang memakai basis data." })
+    @komponen("ui/progres", { "label": "Kesiapan Proyek", "persen": "85", "varian": "" })
+    <div style="display:flex;gap:12px;align-items:center;">
+      @komponen("ui/avatar", { "inisial": "GR", "ukuran": "avatar-sm", "status": "1" })
+      @komponen("ui/avatar", { "inisial": "NS", "ukuran": "avatar-md", "status": "1" })
+      @komponen("ui/avatar", { "inisial": "ID", "ukuran": "avatar-lg", "status": "" })
+    </div>
+    @komponen("ui/toast", { "id": "contoh-toast", "judul": "Notifikasi Toast", "pesan": "Contoh pesan mengambang/inline siap pakai.", "tutup": "Tutup" })
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="card-title">3. Formulir &amp; Kontrol Input</div>
+    <div class="features-strip">
+      @komponen("ui/input", { "id": "demo-nama", "nama": "nama", "tipe": "text", "label": "Input Teks", "placeholder": "Masukkan nama...", "petunjuk": "Mendukung teks, email, sandi, dan angka." })
+      @komponen("ui/pilihan", { "id": "demo-peran", "nama": "peran", "label": "Pilihan Dropdown", "opsi": "<option value='admin'>Administrator</option><option value='pengguna'>Pengguna</option>", "petunjuk": "Pilih salah satu peran." })
+    </div>
+    @komponen("ui/area_teks", { "id": "demo-catatan", "nama": "catatan", "label": "Area Teks", "baris": "3", "placeholder": "Tulis deskripsi singkat...", "petunjuk": "Mendukung multi-baris." })
+    @komponen("ui/kotak_centang", { "id": "demo-setuju", "nama": "setuju", "label": "Kotak Centang", "deskripsi": "Aktifkan opsi ini untuk menerima pembaruan." })
+    @komponen("ui/radio", { "id": "demo-radio", "nama": "mode", "nilai": "cepat", "label": "Tombol Radio", "deskripsi": "Mode kompilasi native cepat." })
+    @komponen("ui/saklar", { "id": "demo-saklar", "nama": "notifikasi", "label": "Saklar (Switch)", "deskripsi": "Aktifkan notifikasi otomatis." })
+  </div>
+
+  <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+    <div class="card-title">4. Navigasi, Akordeon, Daftar Kunci-Nilai &amp; Kerangka</div>
+    @komponen("ui/roti_remah", { "item": "<a href='/'>Beranda</a><span>/</span><a href='/dokumentasi'>Dokumentasi</a><span>/</span><strong>Komponen UI</strong>" })
+    @komponen("ui/tab", { "item": "<a href='#ringkasan' class='tab-item aktif'>Ringkasan</a><a href='#properti' class='tab-item'>Properti</a><a href='#contoh' class='tab-item'>Contoh</a>" })
+    @komponen("ui/daftar_kunci_nilai", { "baris": "<div class='kv-row'><span class='kv-key'>Mesin Templat</span><span class='kv-val'>Nusa (.nusa.gku)</span></div><div class='kv-row'><span class='kv-key'>Direktif</span><span class='kv-val'>@komponen(\"ui/...\", { ... })</span></div>" })
+    @komponen("ui/akordeon", { "judul": "Bagaimana cara memakai komponen UI ini?", "isi": "Panggil <code>&#64;komponen(\"ui/nama_komponen\", { \"kunci\": \"nilai\" })</code> di file .nusa.gku mana saja." })
+    @komponen("ui/pemisah", { "teks": "Contoh Tabel &amp; Modal" })
+    @komponen("ui/tabel", { "id_tbody": "demo-tabel", "kolom": "<th>Komponen</th><th>Berkas</th><th>Status</th>", "baris": "<tr><td>Tombol</td><td><code>ui/tombol.nusa.gku</code></td><td><span class='badge-ok'>Siap</span></td></tr><tr><td>Tabel</td><td><code>ui/tabel.nusa.gku</code></td><td><span class='badge-ok'>Siap</span></td></tr>", "footer_kiri": "Menampilkan 2 dari 27 komponen", "footer_kanan": "ui/tabel" })
+    @komponen("ui/paginasi", { "info": "Halaman 1 dari 3", "sebelum_href": "#prev", "sebelum_teks": "Sebelumnya", "berikut_href": "#next", "berikut_teks": "Berikutnya" })
+    @komponen("ui/kosong", { "judul": "Belum Ada Data Tambahan", "deskripsi": "Komponen ui/kosong berguna saat daftar atau pencarian belum memiliki hasil.", "aksi_teks": "Buka Modal Contoh", "aksi_href": "#demo-modal" })
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('demo-modal').hidden=false">Buka Modal Contoh</button>
+      <div style="flex:1;">@komponen("ui/kerangka", { "tinggi": "16px", "lebar": "100%" })</div>
+    </div>
+    @komponen("ui/modal", { "id": "demo-modal", "judul": "Contoh Dialog Modal", "isi": "Ini adalah komponen ui/modal.nusa.gku bawaan Garudaku.", "tutup": "Tutup" })
+  </div>
 </section>
+`)
+
+	// 27 Komponen UI siap pakai di tampilan/komponen/ui/*.nusa.gku
+	_ = writeView(filepath.Join(kompUiDir, "tombol.nusa.gku"), `<button type="{{ tipe }}" class="{{ varian }}">{{ teks }}</button>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tautan_tombol.nusa.gku"), `<a href="{{ href }}" class="{{ varian }}">{{ teks }}</a>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "grup_tombol.nusa.gku"), `<div class="btn-group">{{ isi }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "lencana.nusa.gku"), `<span class="{{ varian }}">{{ teks }}</span>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "peringatan.nusa.gku"), `<div class="alert {{ varian }}">
+  @jika (judul)<strong>{{ judul }}</strong>@akhir_jika
+  <span>{{ pesan }}</span>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kartu.nusa.gku"), `<div class="card">
+  @jika (judul)<div class="card-title">{{ judul }}</div>@akhir_jika
+  @jika (subjudul)<p class="muted" style="margin-bottom:10px;">{{ subjudul }}</p>@akhir_jika
+  <div>{{ isi }}</div>
+  @jika (footer)<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">{{ footer }}</div>@akhir_jika
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kartu_statistik.nusa.gku"), `<div class="card stat-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <span class="muted">{{ label }}</span>
+    @jika (tren)<span class="{{ varian_tren }}">{{ tren }}</span>@akhir_jika
+  </div>
+  <div class="stat-val">{{ nilai }}</div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kepala_halaman.nusa.gku"), `<div class="page-header">
+  <div>
+    <h2 style="font-size:20px;margin:0;">{{ judul }}</h2>
+    @jika (subjudul)<p class="muted" style="margin-top:4px;">{{ subjudul }}</p>@akhir_jika
+  </div>
+  @jika (aksi)<div>{{ aksi }}</div>@akhir_jika
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "input.nusa.gku"), `<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <input type="{{ tipe }}" id="{{ id }}" name="{{ nama }}" placeholder="{{ placeholder }}">
+  @jika (petunjuk)<span class="field-hint">{{ petunjuk }}</span>@akhir_jika
+  @jika (galat)<span class="field-err">{{ galat }}</span>@akhir_jika
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "area_teks.nusa.gku"), `<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <textarea id="{{ id }}" name="{{ nama }}" rows="{{ baris }}" placeholder="{{ placeholder }}">@jika (nilai){{ nilai }}@akhir_jika</textarea>
+  @jika (petunjuk)<span class="field-hint">{{ petunjuk }}</span>@akhir_jika
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "pilihan.nusa.gku"), `<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <select id="{{ id }}" name="{{ nama }}">{{ opsi }}</select>
+  @jika (petunjuk)<span class="field-hint">{{ petunjuk }}</span>@akhir_jika
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kotak_centang.nusa.gku"), `<label class="check-row" for="{{ id }}">
+  <input type="checkbox" id="{{ id }}" name="{{ nama }}">
+  <span>
+    <strong>{{ label }}</strong>
+    @jika (deskripsi)<span class="muted" style="display:block;font-size:12px;">{{ deskripsi }}</span>@akhir_jika
+  </span>
+</label>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "radio.nusa.gku"), `<label class="check-row" for="{{ id }}">
+  <input type="radio" id="{{ id }}" name="{{ nama }}" value="{{ nilai }}">
+  <span>
+    <strong>{{ label }}</strong>
+    @jika (deskripsi)<span class="muted" style="display:block;font-size:12px;">{{ deskripsi }}</span>@akhir_jika
+  </span>
+</label>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "saklar.nusa.gku"), `<div class="switch-row">
+  <div>
+    <label for="{{ id }}" style="font-size:13.5px;font-weight:600;cursor:pointer;">{{ label }}</label>
+    @jika (deskripsi)<p class="muted" style="font-size:12px;">{{ deskripsi }}</p>@akhir_jika
+  </div>
+  <input type="checkbox" id="{{ id }}" name="{{ nama }}" class="switch-input" role="switch">
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tabel.nusa.gku"), `<div class="card table-card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>{{ kolom }}</tr></thead>
+      <tbody id="{{ id_tbody }}">{{ baris }}</tbody>
+    </table>
+  </div>
+  @jika (footer_kiri)
+  <div class="table-footer">
+    <span>{{ footer_kiri }}</span>
+    <span class="badge-gold">{{ footer_kanan }}</span>
+  </div>
+  @akhir_jika
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "paginasi.nusa.gku"), `<div class="pagination">
+  <span>{{ info }}</span>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ sebelum_href }}" class="btn-outline btn-sm">{{ sebelum_teks }}</a>
+    <a href="{{ berikut_href }}" class="btn-outline btn-sm">{{ berikut_teks }}</a>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "roti_remah.nusa.gku"), `<nav class="breadcrumb" aria-label="Breadcrumb">{{ item }}</nav>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tab.nusa.gku"), `<nav class="tabs" role="tablist">{{ item }}</nav>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "progres.nusa.gku"), `<div class="progress-wrap">
+  <div class="progress-head">
+    <span>{{ label }}</span>
+    <strong>{{ persen }}%</strong>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill {{ varian }}" style="width:{{ persen }}%;"></div>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "avatar.nusa.gku"), `<span class="avatar {{ ukuran }}">
+  {{ inisial }}
+  @jika (status)<span class="avatar-status"></span>@akhir_jika
+</span>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "pemisah.nusa.gku"), `<div class="divider">@jika (teks)<span>{{ teks }}</span>@akhir_jika</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "daftar_kunci_nilai.nusa.gku"), `<div class="kv-list">{{ baris }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "akordeon.nusa.gku"), `<details class="accordion">
+  <summary>{{ judul }}</summary>
+  <div class="accordion-body">{{ isi }}</div>
+</details>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kosong.nusa.gku"), `<div class="empty-state">
+  <strong>{{ judul }}</strong>
+  <p class="muted" style="max-width:420px;">{{ deskripsi }}</p>
+  @jika (aksi_teks)<a href="{{ aksi_href }}" class="btn-outline btn-sm" style="margin-top:4px;">{{ aksi_teks }}</a>@akhir_jika
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kerangka.nusa.gku"), `<div class="skeleton" style="height:{{ tinggi }};width:{{ lebar }};"></div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "toast.nusa.gku"), `<div id="{{ id }}" class="toast" role="status">
+  <div>
+    <strong style="font-size:13.5px;">{{ judul }}</strong>
+    <p class="muted" style="font-size:12.5px;margin-top:2px;">{{ pesan }}</p>
+  </div>
+  <button type="button" class="btn-ghost btn-sm" onclick="document.getElementById('{{ id }}').hidden=true">{{ tutup }}</button>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "modal.nusa.gku"), `<div id="{{ id }}" class="modal-backdrop" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <strong>{{ judul }}</strong>
+      <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('{{ id }}').hidden=true">{{ tutup }}</button>
+    </div>
+    <p class="muted">{{ isi }}</p>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "grup_input.nusa.gku"), `<div class="field">
+  @jika (label)<label for="{{ id }}">{{ label }}</label>@akhir_jika
+  <div class="input-group">
+    @jika (awalan)<span class="input-addon">{{ awalan }}</span>@akhir_jika
+    <input type="{{ tipe }}" id="{{ id }}" name="{{ nama }}" placeholder="{{ placeholder }}">
+    @jika (akhiran)<span class="input-addon">{{ akhiran }}</span>@akhir_jika
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "rentang.nusa.gku"), `<div class="field">
+  <div style="display:flex;justify-content:space-between;font-size:12.5px;">
+    <label for="{{ id }}">{{ label }}</label>
+    <span class="badge-neutral">{{ nilai }}</span>
+  </div>
+  <input type="range" id="{{ id }}" name="{{ nama }}" min="{{ min }}" max="{{ maks }}" value="{{ nilai }}" class="range-input" oninput="this.previousElementSibling.lastElementChild.textContent=this.value">
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "peringkat.nusa.gku"), `<div class="field">
+  @jika (label)<label>{{ label }}</label>@akhir_jika
+  <div class="rating-row" aria-label="Peringkat">{{ bintang }}</div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tanggal.nusa.gku"), `<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <input type="date" id="{{ id }}" name="{{ nama }}" value="{{ nilai }}">
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "unggah_berkas.nusa.gku"), `<label class="dropzone" for="{{ id }}">
+  <span class="badge-gold">{{ tombol }}</span>
+  <strong>{{ judul }}</strong>
+  <span class="muted">{{ petunjuk }}</span>
+  <input type="file" id="{{ id }}" name="{{ nama }}" hidden onchange="if(this.files&&this.files[0]){this.previousElementSibling.textContent='Dipilih: '+this.files[0].name;}">
+</label>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "fieldset.nusa.gku"), `<fieldset class="fieldset">
+  <legend>{{ judul }}</legend>
+  <div>{{ isi }}</div>
+</fieldset>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "laci.nusa.gku"), `<div id="{{ id }}" class="drawer-backdrop" hidden>
+  <div class="drawer-panel">
+    <div class="modal-head">
+      <strong>{{ judul }}</strong>
+      <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('{{ id }}').hidden=true">{{ tutup }}</button>
+    </div>
+    <div class="muted">{{ isi }}</div>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "langkah.nusa.gku"), `<div class="stepper">{{ item }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "pohon.nusa.gku"), `<div class="tree">{{ item }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "lini_masa.nusa.gku"), `<div class="timeline">{{ item }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "cip.nusa.gku"), `<span class="chip">{{ teks }}</span>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "pemintal.nusa.gku"), `<div style="display:inline-flex;align-items:center;gap:10px;">
+  <span class="spinner" role="status" aria-label="Memuat"></span>
+  @jika (label)<span class="muted">{{ label }}</span>@akhir_jika
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "bagan_batang.nusa.gku"), `<div class="card">
+  @jika (judul)<div class="card-title" style="margin-bottom:8px;">{{ judul }}</div>@akhir_jika
+  <div class="chart-bars">{{ batang }}</div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "daftar_item.nusa.gku"), `<div class="list-box">{{ baris }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kata_sandi.nusa.gku"), `<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <div style="display:flex;gap:8px;">
+    <input type="password" id="{{ id }}" name="{{ nama }}" placeholder="{{ placeholder }}" style="flex:1;">
+    <button type="button" class="btn-outline btn-sm btn-eye-toggle" data-target="{{ id }}" data-lihat="Lihat" data-tutup="Tutup">Lihat</button>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "pencarian.nusa.gku"), `<div class="field">
+  @jika (label)<label for="{{ id }}">{{ label }}</label>@akhir_jika
+  <div class="search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input type="search" id="{{ id }}" name="{{ nama }}" placeholder="{{ placeholder }}" class="input">
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "warna.nusa.gku"), `<div class="field">
+  <label for="{{ id }}">{{ label }}</label>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <input type="color" id="{{ id }}" name="{{ nama }}" value="{{ nilai }}" style="width:44px;height:38px;padding:2px;border-radius:8px;cursor:pointer;">
+    <span class="muted">{{ nilai }}</span>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "otp.nusa.gku"), `<div class="field">
+  @jika (label)<label>{{ label }}</label>@akhir_jika
+  <div class="otp-row">
+    <input type="text" maxlength="1" class="otp-box" aria-label="Digit 1">
+    <input type="text" maxlength="1" class="otp-box" aria-label="Digit 2">
+    <input type="text" maxlength="1" class="otp-box" aria-label="Digit 3">
+    <input type="text" maxlength="1" class="otp-box" aria-label="Digit 4">
+    <input type="text" maxlength="1" class="otp-box" aria-label="Digit 5">
+    <input type="text" maxlength="1" class="otp-box" aria-label="Digit 6">
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tombol_pilih.nusa.gku"), `<div class="btn-group">{{ opsi }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "daftar_pilih.nusa.gku"), `<div class="field">
+  @jika (label)<label>{{ label }}</label>@akhir_jika
+  <div class="multi-list">{{ opsi }}</div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tombol_pisah.nusa.gku"), `<div class="btn-group">
+  <button type="button" class="{{ varian }}">{{ teks }}</button>
+  <button type="button" class="{{ varian }}" aria-label="Opsi lainnya">&#9662;</button>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "bilah_menu.nusa.gku"), `<nav class="menubar" aria-label="Menubar">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">{{ kiri }}</div>
+  <div style="display:flex;align-items:center;gap:8px;">{{ kanan }}</div>
+</nav>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "menu_konteks.nusa.gku"), `<div class="menu-card">{{ item }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tombol_mengambang.nusa.gku"), `<button type="button" class="btn-gold btn-pill btn-icon" title="{{ judul }}" aria-label="{{ judul }}">{{ ikon }}</button>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "bilah_alat.nusa.gku"), `<div class="toolbar">
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">{{ kiri }}</div>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">{{ kanan }}</div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "pembagi_panel.nusa.gku"), `<div class="splitter">
+  <div class="splitter-pane">{{ kiri }}</div>
+  <div class="splitter-pane">{{ kanan }}</div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "gulir_atas.nusa.gku"), `<button type="button" class="btn-outline btn-sm btn-pill" onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8593; {{ teks }}</button>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kotak_info.nusa.gku"), `<div class="callout">
+  <span class="badge-gold">{{ label }}</span>
+  <div style="flex:1;">
+    <strong style="font-size:13.5px;">{{ judul }}</strong>
+    <p class="muted" style="margin-top:2px;">{{ pesan }}</p>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kartu_profil.nusa.gku"), `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <span class="avatar avatar-md">{{ inisial }}</span>
+    <div>
+      <strong style="font-size:14px;">{{ nama }}</strong>
+      <div class="muted">{{ peran }}</div>
+    </div>
+  </div>
+  <span class="badge-ok">{{ status }}</span>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "bagan_donat.nusa.gku"), `<div class="card">
+  @jika (judul)<div class="card-title" style="margin-bottom:12px;">{{ judul }}</div>@akhir_jika
+  <div class="donut-wrap">
+    <div class="donut-ring"><div class="donut-hole">{{ total }}</div></div>
+    <div style="display:flex;flex-direction:column;gap:6px;">{{ legenda }}</div>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "bagan_garis.nusa.gku"), `<div class="card">
+  @jika (judul)<div class="card-title" style="margin-bottom:12px;">{{ judul }}</div>@akhir_jika
+  <svg viewBox="0 0 320 110" style="width:100%;height:120px;overflow:visible;">
+    <defs>
+      <linearGradient id="gkuLineGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--gold)" stop-opacity="0.28"/>
+        <stop offset="100%" stop-color="var(--gold)" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <line x1="0" y1="20" x2="320" y2="20" stroke="var(--border)" stroke-dasharray="3 3"/>
+    <line x1="0" y1="55" x2="320" y2="55" stroke="var(--border)" stroke-dasharray="3 3"/>
+    <line x1="0" y1="90" x2="320" y2="90" stroke="var(--border)"/>
+    <polygon fill="url(#gkuLineGrad)" points="0,78 53,58 106,66 160,32 213,44 266,18 320,26 320,90 0,90"/>
+    <polyline fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="0,78 53,58 106,66 160,32 213,44 266,18 320,26"/>
+    <circle cx="53" cy="58" r="3.5" fill="var(--surface)" stroke="var(--gold)" stroke-width="2"/>
+    <circle cx="160" cy="32" r="3.5" fill="var(--surface)" stroke="var(--gold)" stroke-width="2"/>
+    <circle cx="266" cy="18" r="3.5" fill="var(--surface)" stroke="var(--gold)" stroke-width="2"/>
+  </svg>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "bagan_progres_ganda.nusa.gku"), `<div class="card" style="display:flex;flex-direction:column;gap:8px;">
+  <div style="display:flex;justify-content:space-between;font-size:13px;">
+    <strong>{{ judul }}</strong>
+    <span class="muted">{{ ringkasan }}</span>
+  </div>
+  <div class="stacked-bar">
+    <div style="width:52%;background:var(--gold);"></div>
+    <div style="width:28%;background:var(--success);"></div>
+    <div style="width:20%;background:var(--border);"></div>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "konfirmasi.nusa.gku"), `<div id="{{ id }}" class="modal-backdrop" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <strong>{{ judul }}</strong>
+      <button type="button" class="btn-ghost btn-sm" onclick="document.getElementById('{{ id }}').hidden=true">&times;</button>
+    </div>
+    <p class="muted">{{ pesan }}</p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+      <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('{{ id }}').hidden=true">{{ batal }}</button>
+      <button type="button" class="btn-danger btn-sm" onclick="document.getElementById('{{ id }}').hidden=true">{{ setuju }}</button>
+    </div>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tooltip.nusa.gku"), `<span class="tooltip-wrap">
+  <span class="btn-outline btn-sm">{{ teks }}</span>
+  <span class="tooltip-box">{{ petunjuk }}</span>
+</span>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "terminal.nusa.gku"), `<div class="terminal-box">
+  <div class="terminal-head">
+    <span class="terminal-dot" style="background:#ef4444;"></span>
+    <span class="terminal-dot" style="background:#f59e0b;"></span>
+    <span class="terminal-dot" style="background:#10b981;"></span>
+    <span style="margin-left:8px;font-size:11.5px;color:#94a3b8;">{{ judul }}</span>
+  </div>
+  <pre class="terminal-body">{{ isi }}</pre>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tombol_ikon.nusa.gku"), `<button type="{{ tipe }}" class="{{ varian }} btn-icon" title="{{ judul }}" aria-label="{{ judul }}">{{ ikon }}</button>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "galeri.nusa.gku"), `<div class="features-strip">{{ item }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kartu_media.nusa.gku"), `<div class="card" style="padding:0;overflow:hidden;">
+  <div style="height:130px;background:linear-gradient(135deg,var(--gold-soft),var(--surface-2));display:flex;align-items:center;justify-content:center;border-bottom:1px solid var(--border);">{{ media }}</div>
+  <div style="padding:16px;">
+    <div class="card-title">{{ judul }}</div>
+    <p class="muted">{{ deskripsi }}</p>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kartu_harga.nusa.gku"), `<div class="card" style="display:flex;flex-direction:column;gap:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <strong>{{ paket }}</strong>
+    @jika (lencana)<span class="badge-gold">{{ lencana }}</span>@akhir_jika
+  </div>
+  <div style="font-size:26px;font-weight:800;">{{ harga }} <span class="muted" style="font-size:13px;font-weight:500;">{{ periode }}</span></div>
+  <div class="muted" style="font-size:13px;display:flex;flex-direction:column;gap:6px;">{{ fitur }}</div>
+  <a href="{{ href }}" class="{{ varian_tombol }} full-w">{{ tombol }}</a>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kartu_produk.nusa.gku"), `<div class="card" style="display:flex;flex-direction:column;gap:10px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <span class="badge-neutral">{{ kategori }}</span>
+    <span class="badge-ok">{{ stok }}</span>
+  </div>
+  <div class="card-title">{{ nama }}</div>
+  <p class="muted">{{ deskripsi }}</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+    <strong style="font-size:16px;color:var(--gold);">{{ harga }}</strong>
+    <button type="button" class="btn-gold btn-sm">{{ tombol }}</button>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "faktur.nusa.gku"), `<div class="card" style="display:flex;flex-direction:column;gap:12px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">
+    <div><strong>{{ nomor }}</strong><div class="muted">{{ tanggal }}</div></div>
+    <span class="badge-ok">{{ status }}</span>
+  </div>
+  <div class="kv-list">{{ item }}</div>
+  <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:10px;font-weight:700;">
+    <span>Total</span><span>{{ total }}</span>
+  </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "kekuatan_sandi.nusa.gku"), `<div class="card" style="display:flex;flex-direction:column;gap:8px;">
+  <div style="display:flex;justify-content:space-between;font-size:13px;">
+    <strong>Kekuatan Kata Sandi</strong>
+    <span class="badge-ok">{{ label }}</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill ok" style="width:{{ persen }}%;"></div></div>
+  <span class="muted">{{ catatan }}</span>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "daftar_sesi.nusa.gku"), `<div class="list-box">{{ baris }}</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "karusel.nusa.gku"), `<div id="{{ id }}" class="carousel" data-delay="@jika (delay){{ delay }}@akhir_jika">
+  <div>{{ slide }}</div>
+  <div class="carousel-controls">
+    <button type="button" class="btn-outline btn-sm carousel-prev">&larr; Sebelumnya</button>
+    <div class="carousel-dots"></div>
+    <button type="button" class="btn-outline btn-sm carousel-next">Berikutnya &rarr;</button>
+  </div>
+</div>
 `)
 
 	_ = writeView(filepath.Join(kompAppDir, "tentang", "index.nusa.gku"), `<section class="card">
@@ -2522,6 +3468,23 @@ body.layout-auth {
 </section>
 `)
 
+	_ = writeView(filepath.Join(kompMainDir, "dokumentasi", "index.nusa.gku"), `<section class="dash-stack">
+  @komponen("ui/kepala_halaman", { "judul": "Dokumentasi Nusantara &amp; Nusa UI", "subjudul": "Panduan praktis membangun halaman web, dasbor, dan 71 komponen antarmuka siap pakai di proyek Garudaku.", "aksi": "<span class='badge-gold'>71 Komponen</span>" })
+  <div class="features-strip">
+    <div class="card"><div class="card-title">Halaman Publik (app.nusa.gku)</div><p class="muted">Digunakan untuk halaman yang bisa diakses siapa saja tanpa login, seperti Beranda, Tentang, dan Dokumentasi. Sudah dilengkapi navigasi atas dan footer otomatis.</p></div>
+    <div class="card"><div class="card-title">Area Dasbor (main.nusa.gku)</div><p class="muted">Digunakan untuk halaman setelah pengguna masuk, seperti Dasbor, Data Pengguna, Profil, dan Pengaturan. Memiliki sidebar menu, topbar, pengalih 8 bahasa, dan mode Terang/Gelap.</p></div>
+    <div class="card"><div class="card-title">Halaman Autentikasi (auth.nusa.gku)</div><p class="muted">Digunakan khusus untuk alur akun seperti Masuk, Daftar, Lupa Sandi, dan Reset Sandi dengan tampilan dua kolom yang rapi.</p></div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="card-title">Mengenal 55 Halaman Komponen Terpisah</div>
+    <p class="muted">Setiap komponen kini memiliki halaman tersendiri di bawah menu <strong>Komponen</strong> pada sidebar kiri. Anda dapat melihat pratinjau langsung, penjelasan kapan menggunakannya, dan menyalin kode pemanggilannya.</p>
+    @komponen("ui/daftar_kunci_nilai", { "baris": "<div class='kv-row'><span class='kv-key'>Tombol &amp; Ikon</span><span class='kv-val'><a href='/dasbor/komponen/button'>Button &rarr;</a> &middot; <a href='/dasbor/komponen/icon-button'>Icon Button &rarr;</a> &middot; <a href='/dasbor/komponen/split-button'>Split Button &rarr;</a></span></div><div class='kv-row'><span class='kv-key'>Formulir &amp; Masukan</span><span class='kv-val'><a href='/dasbor/komponen/input-text'>Input Text &rarr;</a> &middot; <a href='/dasbor/komponen/password'>Password &rarr;</a> &middot; <a href='/dasbor/komponen/input-otp'>Input OTP &rarr;</a></span></div><div class='kv-row'><span class='kv-key'>Navigasi &amp; Media</span><span class='kv-val'><a href='/dasbor/komponen/breadcrumb'>Breadcrumb (Home &gt; Menu) &rarr;</a> &middot; <a href='/dasbor/komponen/carousel'>Carousel &rarr;</a> &middot; <a href='/dasbor/komponen/tabs'>Tabs &rarr;</a></span></div><div class='kv-row'><span class='kv-key'>Data, Overlay &amp; Grafik</span><span class='kv-val'><a href='/dasbor/komponen/data-table'>Data Table &rarr;</a> &middot; <a href='/dasbor/komponen/modal'>Modal &rarr;</a> &middot; <a href='/dasbor/komponen/chart-bar'>Chart &rarr;</a></span></div>" })
+  </div>
+</section>
+`)
+
+	tulisHalamanKomponen(kompMainDir)
+
 	// Komponen Main (Dashboard)
 	_ = writeView(filepath.Join(kompMainDir, "sidebar.nusa.gku"), `<aside id="main-sidebar" class="main-sidebar">
   <div>
@@ -2530,10 +3493,19 @@ body.layout-auth {
       <span>{{ nama_aplikasi }}</span>
     </a>
     <nav class="sidebar-nav" aria-label="Menu Dasbor">
-      <a href="/dasbor" class="sidebar-link">{{ nav_dasbor }}</a>
-      <a href="/pengguna" class="sidebar-link">{{ nav_pengguna }}</a>
-      <a href="/profil" class="sidebar-link">{{ nav_profil }}</a>
-      <a href="/pengaturan" class="sidebar-link">{{ nav_pengaturan }}</a>
+      <a href="/dasbor" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>{{ nav_dasbor }}</span></a>
+      <a href="/pengguna" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>{{ nav_pengguna }}</span></a>
+      <a href="/profil" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg><span>{{ nav_profil }}</span></a>
+      <a href="/pengaturan" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>{{ nav_pengaturan }}</span></a>
+      <details class="sidebar-group">
+        <summary class="sidebar-link">
+          <span style="display:flex;align-items:center;gap:10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Komponen</span></span>
+          <svg class="sidebar-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </summary>
+        <div class="sidebar-submenu">
+` + bangunSubmenuKomponenHtml() + `        </div>
+      </details>
+      <a href="/dasbor/dokumentasi" class="sidebar-link"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>{{ nav_dokumentasi }}</span></a>
     </nav>
   </div>
   <a href="/keluar" class="btn-outline btn-sm full-w">{{ nav_keluar }}</a>
@@ -2580,17 +3552,35 @@ body.layout-auth {
 `)
 
 	_ = writeView(filepath.Join(kompMainDir, "dasbor", "index.nusa.gku"), `<section class="dash-stack">
-  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+  <header class="page-header">
     <div>
-      <h1>{{ dasbor_judul }}</h1>
-      <p class="muted">{{ dasbor_salam }} <strong>{{ pengguna_nama }}</strong> ({{ pengguna_email }})</p>
+      <h1 class="page-title">{{ dasbor_judul }}</h1>
+      <p class="muted">{{ dasbor_salam }} <strong>{{ pengguna_nama }}</strong> &middot; {{ pengguna_email }}</p>
     </div>
-    <button type="button" id="btn-open-modal" class="btn-gold btn-sm">{{ btn_ringkasan }}</button>
-  </div>
+    <button type="button" id="btn-open-modal" class="btn-gold">{{ btn_ringkasan }}</button>
+  </header>
   <div class="stats-grid">
-    <div class="card"><div class="muted">{{ dasbor_status }}</div><div class="stat-val">{{ dasbor_aktif }}</div></div>
-    <div class="card"><div class="muted">{{ nav_pengguna }}</div><div class="stat-val">{{ total_pengguna }}</div></div>
-    <div class="card"><div class="muted">{{ dasbor_bahasa }}</div><div class="stat-val">{{ kode }}</div></div>
+    <div class="card stat-card">
+      <div class="stat-head">
+        <span class="muted">{{ dasbor_status }}</span>
+        <span class="stat-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+      </div>
+      <div class="status-inline"><span class="status-dot"></span><span>{{ dasbor_aktif }}</span></div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-head">
+        <span class="muted">{{ nav_pengguna }}</span>
+        <span class="stat-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></span>
+      </div>
+      <div class="stat-val">{{ total_pengguna }}</div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-head">
+        <span class="muted">{{ dasbor_bahasa }}</span>
+        <span class="stat-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+      </div>
+      <div class="stat-val" style="text-transform:uppercase;">{{ kode }}</div>
+    </div>
   </div>
   <div class="dash-split">
     <div class="card">
@@ -2598,14 +3588,15 @@ body.layout-auth {
       <div class="activity-list">
         <div class="activity-row"><span>{{ dasbor_sesi_aktif }}</span><span class="badge-gold">{{ pengguna_email }}</span></div>
         <div class="activity-row"><span>{{ dasbor_waktu_server }}</span><span class="muted">{{ waktu_sekarang }}</span></div>
-        <div class="activity-row"><span>{{ dasbor_mesin_templat }}</span><span class="muted">Nusantara 3-Layout</span></div>
+        <div class="activity-row"><span>{{ dasbor_mesin_templat }}</span><span class="muted">Nusantara (.nusa.gku)</span></div>
       </div>
     </div>
     <div class="card">
       <div class="card-title">{{ dasbor_akses_cepat }}</div>
-      <div class="form-stack" style="margin-top:10px;">
-        <a href="/pengguna" class="btn-outline btn-sm full-w">{{ nav_pengguna }}</a>
-        <a href="/pengaturan" class="btn-outline btn-sm full-w">{{ nav_pengaturan }}</a>
+      <div class="quick-actions">
+        <a href="/pengguna" class="btn-outline full-w action-btn"><span>{{ nav_pengguna }}</span><span>&rarr;</span></a>
+        <a href="/profil" class="btn-outline full-w action-btn"><span>{{ nav_profil }}</span><span>&rarr;</span></a>
+        <a href="/pengaturan" class="btn-outline full-w action-btn"><span>{{ nav_pengaturan }}</span><span>&rarr;</span></a>
       </div>
     </div>
   </div>
@@ -2621,60 +3612,97 @@ body.layout-auth {
 </div>
 `)
 
-	_ = writeView(filepath.Join(kompMainDir, "pengguna", "index.nusa.gku"), `<section class="card">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+	_ = writeView(filepath.Join(kompMainDir, "pengguna", "index.nusa.gku"), `<section class="dash-stack">
+  <header class="page-header">
     <div>
-      <h1>{{ nav_pengguna }}</h1>
-      <p class="muted">{{ pengguna_total_lbl }} {{ total_pengguna }}</p>
+      <h1 class="page-title">{{ nav_pengguna }}</h1>
+      <p class="muted">{{ pengguna_total_lbl }} <strong>{{ total_pengguna }}</strong></p>
     </div>
-    <input type="search" id="table-search" class="input" placeholder="{{ ph_cari_pengguna }}" style="max-width:240px;">
-  </div>
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>ID</th><th>{{ lbl_nama }}</th><th>{{ lbl_email }}</th></tr></thead>
-      <tbody id="users-tbody">{{ baris_pengguna }}</tbody>
-    </table>
-  </div>
-  <div class="pagination">
-    <span>{{ pengguna_tampil_lbl }} {{ total_pengguna }} {{ pengguna_unit_lbl }}</span>
-    <span class="badge-gold">{{ lbl_halaman }}</span>
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" id="table-search" class="input" placeholder="{{ ph_cari_pengguna }}">
+    </div>
+  </header>
+  <div class="card table-card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>ID</th><th>{{ lbl_nama }}</th><th>{{ lbl_email }}</th></tr></thead>
+        <tbody id="users-tbody">{{ baris_pengguna }}</tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <span>{{ pengguna_tampil_lbl }} {{ total_pengguna }} {{ pengguna_unit_lbl }}</span>
+      <span class="badge-gold">{{ lbl_halaman }}</span>
+    </div>
   </div>
 </section>
 `)
 
-	_ = writeView(filepath.Join(kompMainDir, "profil", "index.nusa.gku"), `<section class="card" style="max-width:560px;">
-  <h1>{{ nav_profil }}</h1>
-  <p class="muted" style="margin-bottom:16px;">{{ profil_sub }}</p>
-  <div class="activity-list">
-    <div class="activity-row"><span class="muted">{{ lbl_nama }}</span><strong>{{ pengguna_nama }}</strong></div>
-    <div class="activity-row"><span class="muted">{{ lbl_email }}</span><strong>{{ pengguna_email }}</strong></div>
-    <div class="activity-row"><span class="muted">{{ dasbor_bahasa }}</span><span class="badge-gold">{{ kode }}</span></div>
+	_ = writeView(filepath.Join(kompMainDir, "profil", "index.nusa.gku"), `<section class="dash-stack" style="max-width:760px;">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ nav_profil }}</h1>
+      <p class="muted">{{ profil_sub }}</p>
+    </div>
+    <a href="/pengaturan" class="btn-outline">{{ nav_pengaturan }}</a>
+  </header>
+  <div class="card profile-banner">
+    <div class="profile-id">
+      <span class="avatar-lg">G</span>
+      <div>
+        <div style="font-size:18px;font-weight:800;letter-spacing:-0.01em;">{{ pengguna_nama }}</div>
+        <div class="muted">{{ pengguna_email }}</div>
+      </div>
+    </div>
+    <span class="badge-gold">{{ dasbor_aktif }}</span>
+  </div>
+  <div class="card">
+    <div class="card-title">{{ modal_info_judul }}</div>
+    <div class="activity-list">
+      <div class="activity-row"><span class="muted">{{ lbl_nama }}</span><strong>{{ pengguna_nama }}</strong></div>
+      <div class="activity-row"><span class="muted">{{ lbl_email }}</span><strong>{{ pengguna_email }}</strong></div>
+      <div class="activity-row"><span class="muted">{{ dasbor_bahasa }}</span><span class="badge-gold" style="text-transform:uppercase;">{{ kode }}</span></div>
+    </div>
   </div>
 </section>
 `)
 
-	_ = writeView(filepath.Join(kompMainDir, "pengaturan", "index.nusa.gku"), `<section class="card" style="max-width:520px;">
-  <h1>{{ pengaturan_judul }}</h1>
-  <p class="muted" style="margin:6px 0 16px;">{{ pengaturan_sub }}</p>
-  @jika (sukses)<div class="alert alert-ok" style="margin-bottom:14px;">{{ sukses }}</div>@akhir_jika
-  <form method="POST" action="/pengaturan" class="form-stack">
-    @csrf
-    <div class="field">
-      <label for="bahasa">{{ lbl_bahasa }}</label>
-      <select id="bahasa" name="bahasa">
-        <option value="id">Bahasa Indonesia</option>
-        <option value="en">English</option>
-        <option value="jv">Basa Jawa</option>
-        <option value="zh">中文 (Chinese)</option>
-        <option value="vi">Tiếng Việt (Vietnamese)</option>
-        <option value="ja">日本語 (Japanese)</option>
-        <option value="ko">한국어 (Korean)</option>
-        <option value="ar">العربية (Arabic)</option>
-      </select>
-      <script>document.getElementById("bahasa").value = "{{ kode }}";</script>
+	_ = writeView(filepath.Join(kompMainDir, "pengaturan", "index.nusa.gku"), `<section class="dash-stack" style="max-width:860px;">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{{ pengaturan_judul }}</h1>
+      <p class="muted">{{ pengaturan_sub }}</p>
     </div>
-    <button type="submit" class="btn-gold">{{ btn_simpan }}</button>
-  </form>
+  </header>
+  @jika (sukses)<div class="alert alert-ok">{{ sukses }}</div>@akhir_jika
+  <div class="settings-section">
+    <div class="settings-meta">
+      <h2>{{ lbl_bahasa }}</h2>
+      <p class="muted">{{ pengaturan_sub }}</p>
+    </div>
+    <div class="card">
+      <form method="POST" action="/pengaturan" class="form-stack">
+        @csrf
+        <div class="field">
+          <label for="bahasa">{{ lbl_bahasa }}</label>
+          <select id="bahasa" name="bahasa">
+            <option value="id">Bahasa Indonesia</option>
+            <option value="en">English</option>
+            <option value="jv">Basa Jawa</option>
+            <option value="zh">中文 (Chinese)</option>
+            <option value="vi">Tiếng Việt (Vietnamese)</option>
+            <option value="ja">日本語 (Japanese)</option>
+            <option value="ko">한국어 (Korean)</option>
+            <option value="ar">العربية (Arabic)</option>
+          </select>
+          <script>document.getElementById("bahasa").value = "{{ kode }}";</script>
+        </div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button type="submit" class="btn-gold">{{ btn_simpan }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </section>
 `)
 

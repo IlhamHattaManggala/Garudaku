@@ -24,6 +24,7 @@ kelas MesinTemplat {
     // Melakukan render string templat dengan konteks data Peta
     fungsi render(templat: Teks, konteks: Peta): Teks {
         tetapkan hasil = ini.pra_proses_nusa(templat)
+        hasil = ini.proses_komponen(hasil, konteks)
 
         // 1. Proses Blok Perulangan: {% untuk ... %} ... {% akhir_untuk %}
         hasil = ini.proses_perulangan(hasil, konteks)
@@ -35,6 +36,155 @@ kelas MesinTemplat {
         hasil = ini.proses_variabel(hasil, konteks)
 
         kembalikan hasil
+    }
+
+    // Memproses komponen Nusantara: @komponen("ui/tombol", { "teks": "Simpan", "varian": "btn-gold" })
+    fungsi pisah_atas(sumber: Teks, pemisah: Teks): Daftar {
+        tetapkan hasil = []
+        tetapkan buf = ""
+        tetapkan dalamKutip = ""
+        tetapkan lolos = salah
+        tetapkan i = 0
+        tetapkan n = teks.panjang(sumber)
+        selama i < n {
+            tetapkan ch = teks.potong(sumber, i, i + 1)
+            jika lolos {
+                buf = buf + ch
+                lolos = salah
+            } atau_jika ch == "\\" && dalamKutip != "" {
+                buf = buf + ch
+                lolos = benar
+            } atau_jika dalamKutip != "" {
+                buf = buf + ch
+                jika ch == dalamKutip {
+                    dalamKutip = ""
+                }
+            } selain {
+                jika ch == "\"" || ch == "'" {
+                    dalamKutip = ch
+                    buf = buf + ch
+                } atau_jika ch == pemisah {
+                    hasil = daftar.tambah(hasil, buf)
+                    buf = ""
+                } selain {
+                    buf = buf + ch
+                }
+            }
+            i += 1
+        }
+        jika teks.panjang(buf) > 0 {
+            hasil = daftar.tambah(hasil, buf)
+        }
+        kembalikan hasil
+    }
+
+    fungsi lepas_kutip(s: Teks): Teks {
+        tetapkan t = teks.pangkas(s)
+        tetapkan n = teks.panjang(t)
+        jika n >= 2 {
+            tetapkan awal = teks.potong(t, 0, 1)
+            tetapkan akhir = teks.potong(t, n - 1, n)
+            jika (awal == "\"" && akhir == "\"") || (awal == "'" && akhir == "'") {
+                t = teks.potong(t, 1, n - 1)
+            }
+        }
+        t = teks.ganti(t, "\\\"", "\"")
+        t = teks.ganti(t, "\\'", "'")
+        kembalikan t
+    }
+
+    fungsi proses_komponen(tmpl: Teks, konteks: Peta): Teks {
+        tetapkan out = tmpl
+        selama benar {
+            tetapkan kAwal = teks.indeks(out, "@komponen(")
+            jika kAwal < 0 { berhenti }
+            tetapkan sisa = teks.potong(out, kAwal + 10, teks.panjang(out))
+            tetapkan kAkhir = -1
+            tetapkan idx = 0
+            tetapkan nSisa = teks.panjang(sisa)
+            tetapkan dalamKutip = ""
+            tetapkan lolos = salah
+            tetapkan kedalaman = 0
+            selama idx < nSisa {
+                tetapkan ch = teks.potong(sisa, idx, idx + 1)
+                jika lolos {
+                    lolos = salah
+                } atau_jika ch == "\\" && dalamKutip != "" {
+                    lolos = benar
+                } atau_jika dalamKutip != "" {
+                    jika ch == dalamKutip {
+                        dalamKutip = ""
+                    }
+                } selain {
+                    jika ch == "\"" || ch == "'" {
+                        dalamKutip = ch
+                    } atau_jika ch == "(" {
+                        kedalaman += 1
+                    } atau_jika ch == ")" {
+                        jika kedalaman == 0 {
+                            kAkhir = idx
+                            berhenti
+                        }
+                        kedalaman -= 1
+                    }
+                }
+                idx += 1
+            }
+            jika kAkhir < 0 { berhenti }
+
+            tetapkan argMentah = teks.pangkas(teks.potong(sisa, 0, kAkhir))
+            tetapkan komaIdx = teks.indeks(argMentah, ",")
+            tetapkan namaKomp = ""
+            tetapkan propsMentah = ""
+            jika komaIdx >= 0 {
+                namaKomp = teks.pangkas(teks.potong(argMentah, 0, komaIdx))
+                propsMentah = teks.pangkas(teks.potong(argMentah, komaIdx + 1, teks.panjang(argMentah)))
+            } selain {
+                namaKomp = argMentah
+            }
+            namaKomp = ini.lepas_kutip(namaKomp)
+
+            tetapkan isiKomp = ""
+            jika berkas.apakah_ada("tampilan/komponen/" + namaKomp + ".nusa.gku") {
+                isiKomp = berkas.baca("tampilan/komponen/" + namaKomp + ".nusa.gku")
+            } atau_jika berkas.apakah_ada("tampilan/" + namaKomp + ".nusa.gku") {
+                isiKomp = berkas.baca("tampilan/" + namaKomp + ".nusa.gku")
+            }
+
+            tetapkan kKomp = {}
+            tetapkan kl = peta.kunci(konteks)
+            tetapkan ki = 0
+            selama ki < daftar.panjang(kl) {
+                kKomp[kl[ki]] = konteks[kl[ki]]
+                ki += 1
+            }
+
+            tetapkan pn = teks.panjang(propsMentah)
+            jika pn >= 2 && teks.potong(propsMentah, 0, 1) == "{" && teks.potong(propsMentah, pn - 1, pn) == "}" {
+                propsMentah = teks.pangkas(teks.potong(propsMentah, 1, pn - 1))
+            }
+            jika teks.panjang(propsMentah) > 0 {
+                tetapkan pasangan = ini.pisah_atas(propsMentah, ",")
+                tetapkan pi = 0
+                selama pi < daftar.panjang(pasangan) {
+                    tetapkan item = teks.pangkas(pasangan[pi])
+                    tetapkan titikDua = teks.indeks(item, ":")
+                    jika titikDua > 0 {
+                        tetapkan pk = ini.lepas_kutip(teks.potong(item, 0, titikDua))
+                        tetapkan pv = ini.lepas_kutip(teks.potong(item, titikDua + 1, teks.panjang(item)))
+                        kKomp[pk] = ini.proses_variabel(pv, konteks)
+                    }
+                    pi += 1
+                }
+            }
+
+            tetapkan hasilKomp = ""
+            jika teks.panjang(isiKomp) > 0 {
+                hasilKomp = ini.render(isiKomp, kKomp)
+            }
+            out = teks.potong(out, 0, kAwal) + hasilKomp + teks.potong(sisa, kAkhir + 1, teks.panjang(sisa))
+        }
+        kembalikan out
     }
 
     // Pra-pemrosesan direktif khusus Nusantara (.nusa.gku):
