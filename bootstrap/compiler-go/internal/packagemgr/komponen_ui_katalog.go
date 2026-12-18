@@ -28,38 +28,66 @@ func daftarHalamanKomponen() []kompPageSpec {
 			GuideTitle: "Kapan Memakai Accordion?", GuideDesc: "Gunakan untuk daftar pertanyaan atau detail panjang yang tidak perlu terbuka sekaligus agar halaman tetap ringkas.",
 		},
 		{
-			Slug: "alert", Title: "Alert / Message", Subtitle: "Pesan status inline dengan 4 tingkat keparahan.", Badge: "ui/peringatan",
-			StageHTML: `@komponen("ui/peringatan", { "varian": "alert-ok", "judul": "Sukses", "pesan": "Data berhasil disimpan ke basis data." })
-      @komponen("ui/peringatan", { "varian": "alert-info", "judul": "Informasi", "pesan": "Pembaruan sistem tersedia untuk proyek Anda." })
-      @komponen("ui/peringatan", { "varian": "alert-warn", "judul": "Peringatan", "pesan": "Pastikan kunci sesi produksi sudah diatur." })
-      @komponen("ui/peringatan", { "varian": "alert-err", "judul": "Galat", "pesan": "Gagal terhubung ke layanan eksternal." })`,
+			Slug: "alert", Title: "Alert / Message", Subtitle: "Pesan status inline dengan varian lembut, judul opsional, serta ikon/aksi.", Badge: "ui/peringatan",
+			StageHTML: `<div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="muted" style="font-size:12px;font-weight:700;">1. Peringatan dengan Judul &amp; Penjelasan</div>
+        @komponen("ui/peringatan", { "varian": "alert-ok", "judul": "Sukses", "pesan": "Data berhasil disimpan ke basis data." })
+        @komponen("ui/peringatan", { "varian": "alert-info", "judul": "Informasi", "pesan": "Pembaruan sistem tersedia untuk proyek Anda." })
+        @komponen("ui/peringatan", { "varian": "alert-warn", "judul": "Peringatan", "pesan": "Pastikan kunci sesi produksi sudah diatur." })
+        @komponen("ui/peringatan", { "varian": "alert-err", "judul": "Galat", "pesan": "Gagal terhubung ke layanan eksternal." })
+        <div class="muted" style="font-size:12px;font-weight:700;margin-top:6px;">2. Peringatan Ringkas (Tanpa Judul)</div>
+        @komponen("ui/peringatan", { "varian": "alert-info", "pesan": "Kata sandi Anda terakhir diubah 30 hari yang lalu." })
+      </div>`,
 			Code: `&#64;komponen("ui/peringatan", { "varian": "alert-ok", "judul": "Sukses", "pesan": "Data tersimpan." })`,
 			GuideTitle: "Memilih Varian Alert", GuideDesc: "Gunakan alert-ok untuk konfirmasi berhasil, alert-info untuk pengumuman, alert-warn untuk kehati-hatian, dan alert-err untuk kesalahan.",
 		},
 		{
-			Slug: "avatar", Title: "Avatar & Group", Subtitle: "Inisial pengguna dengan indikator status aktif dan grup bertumpuk.", Badge: "ui/avatar",
-			StageHTML: `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
-        @komponen("ui/avatar", { "inisial": "GR", "ukuran": "avatar-sm", "status": "1" })
-        @komponen("ui/avatar", { "inisial": "NS", "ukuran": "avatar-md", "status": "1" })
-        @komponen("ui/avatar", { "inisial": "ID", "ukuran": "avatar-lg", "status": "" })
-        <div class="avatar-group">
-          <span class="avatar avatar-md">A</span>
-          <span class="avatar avatar-md">B</span>
-          <span class="avatar avatar-md">+3</span>
+			Slug: "avatar", Title: "Avatar & Group", Subtitle: "Inisial pengguna berbagai ukuran, indikator status online, dan grup bertumpuk.", Badge: "ui/avatar",
+			StageHTML: `<div style="display:flex;flex-direction:column;gap:16px;">
+        <div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:8px;">1. Ukuran (Kecil, Sedang, Besar) &amp; Status Online</div>
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+            @komponen("ui/avatar", { "inisial": "GR", "ukuran": "avatar-sm", "status": "1" })
+            @komponen("ui/avatar", { "inisial": "NS", "ukuran": "avatar-md", "status": "1" })
+            @komponen("ui/avatar", { "inisial": "ID", "ukuran": "avatar-lg", "status": "1" })
+            @komponen("ui/avatar", { "inisial": "OF", "ukuran": "avatar-lg", "status": "" })
+          </div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:8px;">2. Grup Avatar Bertumpuk (Avatar Group)</div>
+          <div class="avatar-group">
+            <span class="avatar avatar-md">AD</span>
+            <span class="avatar avatar-md">SR</span>
+            <span class="avatar avatar-md">BW</span>
+            <span class="avatar avatar-md">+5</span>
+          </div>
         </div>
       </div>`,
 			Code: `&#64;komponen("ui/avatar", { "inisial": "GR", "ukuran": "avatar-md", "status": "1" })`,
 			GuideTitle: "Ukuran & Status Avatar", GuideDesc: "Tersedia ukuran avatar-sm, avatar-md, dan avatar-lg. Isi properti status dengan \"1\" untuk menampilkan titik hijau online.",
 		},
 		{
-			Slug: "badge", Title: "Badge & Tag", Subtitle: "Label status ringkas berbentuk kapsul untuk tabel dan kartu.", Badge: "ui/lencana",
-			StageHTML: `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-        @komponen("ui/lencana", { "teks": "Emas / Utama", "varian": "badge-gold" })
-        @komponen("ui/lencana", { "teks": "Aktif / Sukses", "varian": "badge-ok" })
-        @komponen("ui/lencana", { "teks": "Informasi", "varian": "badge-info" })
-        @komponen("ui/lencana", { "teks": "Peringatan", "varian": "badge-warn" })
-        @komponen("ui/lencana", { "teks": "Galat", "varian": "badge-err" })
-        @komponen("ui/lencana", { "teks": "Netral", "varian": "badge-neutral" })
+			Slug: "badge", Title: "Badge & Tag", Subtitle: "Label status kapsul, lencana bertitik indikator, dan lencana tautan.", Badge: "ui/lencana",
+			StageHTML: `<div style="display:flex;flex-direction:column;gap:16px;">
+        <div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:8px;">1. Varian Warna Status</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            @komponen("ui/lencana", { "teks": "Emas / Utama", "varian": "badge-gold" })
+            @komponen("ui/lencana", { "teks": "Aktif / Sukses", "varian": "badge-ok" })
+            @komponen("ui/lencana", { "teks": "Informasi", "varian": "badge-info" })
+            @komponen("ui/lencana", { "teks": "Peringatan", "varian": "badge-warn" })
+            @komponen("ui/lencana", { "teks": "Galat", "varian": "badge-err" })
+            @komponen("ui/lencana", { "teks": "Netral", "varian": "badge-neutral" })
+          </div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:8px;">2. Lencana dengan Titik Indikator</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            @komponen("ui/lencana", { "teks": "&#9679; Online", "varian": "badge-ok" })
+            @komponen("ui/lencana", { "teks": "&#9679; Menunggu", "varian": "badge-warn" })
+            @komponen("ui/lencana", { "teks": "&#9679; Terputus", "varian": "badge-err" })
+          </div>
+        </div>
       </div>`,
 			Code: `&#64;komponen("ui/lencana", { "teks": "Aktif", "varian": "badge-ok" })`,
 			GuideTitle: "Fungsi Badge", GuideDesc: "Dipakai untuk menandai status baris tabel, versi rilis, atau kategori singkat tanpa mengganggu tata letak.",
@@ -80,21 +108,48 @@ func daftarHalamanKomponen() []kompPageSpec {
 			GuideTitle: "Gambar & Putar Otomatis (Delay)", GuideDesc: "Tambahkan tag <img> dengan kelas carousel-img di dalam slide, lalu isi properti delay dalam milidetik (misalnya 3500 untuk 3,5 detik; kosongkan jika ingin manual).",
 		},
 		{
-			Slug: "button", Title: "Button", Subtitle: "Tombol aksi dengan 7 tingkat severity, bentuk pill, dan ukuran fleksibel.", Badge: "ui/tombol",
-			StageHTML: `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-        @komponen("ui/tombol", { "teks": "Primary", "varian": "btn-gold", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Secondary", "varian": "btn-secondary", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Success", "varian": "btn-success", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Info", "varian": "btn-info", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Warning", "varian": "btn-warn", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Danger", "varian": "btn-danger", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Contrast", "varian": "btn-contrast", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Outlined", "varian": "btn-outline", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Ghost", "varian": "btn-ghost", "tipe": "button" })
-        @komponen("ui/tombol", { "teks": "Pill", "varian": "btn-gold btn-pill", "tipe": "button" })
+			Slug: "button", Title: "Button", Subtitle: "Tombol aksi dengan 7 tingkat severity, ukuran sm/normal/lg, kapsul membulat, ikon fleksibel, serta status loading & nonaktif.", Badge: "ui/tombol",
+			StageHTML: `<div style="display:flex;flex-direction:column;gap:20px;">
+        <div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:8px;">1. Varian Warna Kontekstual (Severities)</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            @komponen("ui/tombol", { "teks": "Primary", "varian": "btn-gold", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Secondary", "varian": "btn-secondary", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Success", "varian": "btn-success", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Info", "varian": "btn-info", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Warning", "varian": "btn-warn", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Danger", "varian": "btn-danger", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Contrast", "varian": "btn-contrast", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Outlined", "varian": "btn-outline", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Ghost", "varian": "btn-ghost", "tipe": "button" })
+          </div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:8px;">2. Varian Ukuran (Kecil, Normal, Besar)</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            @komponen("ui/tombol", { "teks": "Ukuran Kecil", "varian": "btn-gold btn-sm", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Ukuran Normal", "varian": "btn-gold", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Ukuran Besar", "varian": "btn-gold btn-lg", "tipe": "button" })
+          </div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:8px;">3. Kapsul Membulat, Ikon Kiri/Kanan &amp; Loading/Nonaktif</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            @komponen("ui/tombol", { "teks": "Kapsul Utama", "varian": "btn-gold btn-pill", "tipe": "button" })
+            @komponen("ui/tombol", { "teks": "Unduh Berkas", "varian": "btn-outline btn-pill", "tipe": "button" })
+            <button type="button" class="btn-gold"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Ikon Kiri</span></button>
+            <button type="button" class="btn-outline"><span>Ikon Kanan</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+            <button type="button" class="btn-gold"><span class="btn-spinner"></span><span>Menyimpan...</span></button>
+            <button type="button" class="btn-outline" disabled>Nonaktif</button>
+          </div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:8px;">4. Tombol Lebar Penuh (Block Button)</div>
+          @komponen("ui/tombol", { "teks": "Lanjutkan ke Pembayaran", "varian": "btn-gold full-w", "tipe": "button" })
+        </div>
       </div>`,
-			Code: `&#64;komponen("ui/tombol", { "teks": "Simpan", "varian": "btn-gold", "tipe": "button" })`,
-			GuideTitle: "Varian Tombol", GuideDesc: "Gunakan btn-gold untuk aksi utama, btn-outline/btn-ghost untuk aksi sekunder, dan btn-danger khusus aksi hapus.",
+			Code: `&#64;komponen("ui/tombol", { "teks": "Simpan", "varian": "btn-gold btn-pill", "tipe": "button" })`,
+			GuideTitle: "Varian, Ukuran & Status Tombol", GuideDesc: "Gabungkan kelas varian (btn-gold, btn-success, btn-danger, btn-outline, btn-ghost) dengan ukuran (btn-sm, btn-lg) atau kapsul (btn-pill).",
 		},
 		{
 			Slug: "button-group", Title: "Button Group", Subtitle: "Pengelompokan beberapa tombol aksi yang saling berkaitan.", Badge: "ui/grup_tombol",
@@ -169,8 +224,8 @@ func daftarHalamanKomponen() []kompPageSpec {
 			GuideTitle: "Menu Aksi Ringkas", GuideDesc: "Ideal untuk menu dropdown baris tabel atau panel aksi cepat.",
 		},
 		{
-			Slug: "data-table", Title: "Data Table", Subtitle: "Tabel data responsif dengan lencana status dan footer ringkasan.", Badge: "ui/tabel",
-			StageHTML: `@komponen("ui/tabel", { "id_tbody": "tbl-demo", "kolom": "<th>ID</th><th>Nama</th><th>Peran</th><th>Status</th>", "baris": "<tr><td>#101</td><td><strong>Admin Garudaku</strong></td><td>Administrator</td><td><span class='badge-ok'>Aktif</span></td></tr><tr><td>#102</td><td><strong>Siti Rahma</strong></td><td>Editor</td><td><span class='badge-info'>Verifikasi</span></td></tr>", "footer_kiri": "Menampilkan 2 entri", "footer_kanan": "ui/tabel" })`,
+			Slug: "data-table", Title: "Data Table", Subtitle: "Tabel data responsif dengan avatar pengguna, lencana status, tombol aksi ikon, dan footer ringkasan.", Badge: "ui/tabel",
+			StageHTML: `@komponen("ui/tabel", { "id_tbody": "tbl-demo", "kolom": "<th>Pengguna</th><th>Peran</th><th>Status</th><th>Aksi</th>", "baris": "<tr><td style='display:flex;align-items:center;gap:10px;'><span class='avatar avatar-sm'>AG</span><div><strong>Admin Garudaku</strong><div class='muted' style='font-size:12px;'>admin@garudaku.id</div></div></td><td>Administrator</td><td><span class='badge-ok'>Aktif</span></td><td><button type='button' class='btn-outline btn-sm btn-icon' title='Edit'>&#9998;</button></td></tr><tr><td style='display:flex;align-items:center;gap:10px;'><span class='avatar avatar-sm'>SR</span><div><strong>Siti Rahma</strong><div class='muted' style='font-size:12px;'>siti@garudaku.id</div></div></td><td>Editor</td><td><span class='badge-info'>Verifikasi</span></td><td><button type='button' class='btn-outline btn-sm btn-icon' title='Edit'>&#9998;</button></td></tr><tr><td style='display:flex;align-items:center;gap:10px;'><span class='avatar avatar-sm'>AW</span><div><strong>Andi Wijaya</strong><div class='muted' style='font-size:12px;'>andi@garudaku.id</div></div></td><td>Pengguna</td><td><span class='badge-warn'>Menunggu</span></td><td><button type='button' class='btn-outline btn-sm btn-icon' title='Edit'>&#9998;</button></td></tr>", "footer_kiri": "Menampilkan 3 dari 12 entri", "footer_kanan": "ui/tabel" })`,
 			Code: `&#64;komponen("ui/tabel", { "id_tbody": "tbl", "kolom": "&lt;th&gt;Nama&lt;/th&gt;", "baris": "..." })`,
 			GuideTitle: "Menampilkan Data Terstruktur", GuideDesc: "Mendukung horizontal scroll otomatis di layar kecil agar tata letak tidak pecah.",
 		},
@@ -196,6 +251,12 @@ func daftarHalamanKomponen() []kompPageSpec {
       @komponen("ui/laci", { "id": "demo-laci", "judul": "Filter Lanjutan", "isi": "Gunakan panel samping ini untuk filter tabel atau detail transaksi tanpa berpindah halaman.", "tutup": "Tutup" })`,
 			Code: `&#64;komponen("ui/laci", { "id": "laci-1", "judul": "Detail", "isi": "...", "tutup": "Tutup" })`,
 			GuideTitle: "Panel Samping", GuideDesc: "Lebih lega daripada modal saat menampilkan formulir filter atau rincian data panjang.",
+		},
+		{
+			Slug: "dropdown", Title: "Dropdown Menu", Subtitle: "Tombol pemicu menu melayang interaktif untuk opsi tindakan.", Badge: "ui/menu_tarik",
+			StageHTML: `@komponen("ui/menu_tarik", { "teks": "Opsi Tindakan", "varian": "btn-outline", "item": "<a href='#d1' class='dropdown-item'>Lihat Detail</a><a href='#d2' class='dropdown-item'>Duplikat Data</a><a href='#d3' class='dropdown-item' style='color:var(--danger)'>Hapus Permanen</a>" })`,
+			Code: `&#64;komponen("ui/menu_tarik", { "teks": "Opsi", "varian": "btn-outline", "item": "&lt;a href='#' class='dropdown-item'&gt;Detail&lt;/a&gt;" })`,
+			GuideTitle: "Menu Tarik Interaktif", GuideDesc: "Klik tombol untuk membuka/menutup daftar menu, dan klik area luar untuk menutupnya otomatis.",
 		},
 		{
 			Slug: "empty-state", Title: "Empty State", Subtitle: "Tampilan informatif saat daftar atau pencarian belum memiliki data.", Badge: "ui/kosong",
@@ -247,16 +308,29 @@ func daftarHalamanKomponen() []kompPageSpec {
 			GuideTitle: "Verifikasi PIN / OTP", GuideDesc: "Ketik satu digit maka fokus otomatis pindah ke kotak berikutnya; tekan Backspace untuk mundur.",
 		},
 		{
-			Slug: "input-text", Title: "Input Text", Subtitle: "Kolom masukan standar untuk teks, email, atau angka beserta petunjuk.", Badge: "ui/input",
-			StageHTML: `@komponen("ui/input", { "id": "it-1", "nama": "nama", "tipe": "text", "label": "Nama Lengkap", "placeholder": "Masukkan nama...", "petunjuk": "Nama akan tampil di halaman profil Anda." })`,
-			Code: `&#64;komponen("ui/input", { "id": "nama", "nama": "nama", "tipe": "text", "label": "Nama", "placeholder": "..." })`,
-			GuideTitle: "Input Standar", GuideDesc: "Dilengkapi label, fokus ring emas, serta dukungan pesan petunjuk atau galat.",
+			Slug: "input-text", Title: "Input Text", Subtitle: "Kolom masukan standar untuk teks, email, angka, beserta pesan petunjuk dan pesan galat.", Badge: "ui/input",
+			StageHTML: `<div class="form-grid">
+        @komponen("ui/input", { "id": "it-1", "nama": "nama", "tipe": "text", "label": "Input Standar", "placeholder": "Masukkan nama lengkap...", "petunjuk": "Nama akan tampil di profil." })
+        @komponen("ui/input", { "id": "it-2", "nama": "email", "tipe": "email", "label": "Input Email (Dengan Galat)", "placeholder": "nama@contoh.id", "galat": "Format alamat email belum valid." })
+      </div>`,
+			Code: `&#64;komponen("ui/input", { "id": "nama", "nama": "nama", "tipe": "text", "label": "Nama", "placeholder": "...", "petunjuk": "...", "galat": "" })`,
+			GuideTitle: "Input Standar & Validasi", GuideDesc: "Dilengkapi label, fokus ring emas, serta dukungan pesan petunjuk atau pesan galat merah.",
 		},
 		{
 			Slug: "invoice", Title: "Invoice / Billing", Subtitle: "Ringkasan tagihan faktur dengan rincian item dan total bayar.", Badge: "ui/faktur",
 			StageHTML: `@komponen("ui/faktur", { "nomor": "INV-2026-0042", "tanggal": "17 Desember 2026", "status": "Lunas", "item": "<div class='kv-row'><span class='kv-key'>Paket Bisnis (1 Bulan)</span><span class='kv-val'>Rp 199.000</span></div><div class='kv-row'><span class='kv-key'>Pajak (11%)</span><span class='kv-val'>Rp 21.890</span></div>", "total": "Rp 220.890" })`,
 			Code: `&#64;komponen("ui/faktur", { "nomor": "INV-001", "tanggal": "...", "status": "Lunas", "item": "...", "total": "Rp 220.890" })`,
 			GuideTitle: "Halaman Tagihan", GuideDesc: "Siap pakai untuk halaman riwayat pembayaran atau konfirmasi pesanan.",
+		},
+		{
+			Slug: "kbd", Title: "Kbd (Keyboard Shortcut)", Subtitle: "Lencana tombol pintasan keyboard untuk dokumentasi dan menu aksi.", Badge: "ui/tombol_pintas",
+			StageHTML: `<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+        <span style="display:inline-flex;align-items:center;gap:6px;">@komponen("ui/tombol_pintas", { "teks": "Ctrl" }) + @komponen("ui/tombol_pintas", { "teks": "K" }) <span class="muted">Pencarian</span></span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">@komponen("ui/tombol_pintas", { "teks": "Ctrl" }) + @komponen("ui/tombol_pintas", { "teks": "S" }) <span class="muted">Simpan</span></span>
+        <span style="display:inline-flex;align-items:center;gap:6px;">@komponen("ui/tombol_pintas", { "teks": "Esc" }) <span class="muted">Tutup</span></span>
+      </div>`,
+			Code: `&#64;komponen("ui/tombol_pintas", { "teks": "Ctrl + K" })`,
+			GuideTitle: "Pintasan Keyboard", GuideDesc: "Memberi petunjuk tombol pintasan yang jelas di modal pencarian, toolbar, atau menu konteks.",
 		},
 		{
 			Slug: "key-value", Title: "Key-Value List", Subtitle: "Daftar pasangan label dan nilai untuk halaman detail atau profil.", Badge: "ui/daftar_kunci_nilai",

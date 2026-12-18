@@ -2150,6 +2150,9 @@ body {
 .btn-icon { width: 38px; height: 38px; padding: 0 !important; }
 .btn-sm { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
 .btn-lg { padding: 11px 20px; font-size: 14.5px; border-radius: 11px; }
+.btn[disabled], button[disabled] { opacity: 0.55; cursor: not-allowed; transform: none !important; }
+.btn-spinner { width: 14px; height: 14px; border-radius: 999px; border: 2px solid currentColor; border-top-color: transparent; animation: spin 0.7s linear infinite; display: inline-block; }
+.kbd { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 6px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; font-weight: 600; background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); box-shadow: 0 1px 0 var(--border); }
 .full-w { width: 100%; }
 
 .field { display: flex; flex-direction: column; gap: 6px; }
@@ -2950,6 +2953,18 @@ body.layout-auth {
           paneLibEl.appendChild(card);
         });
       });
+    });
+  });
+  document.querySelectorAll(".gku-dropdown").forEach(function (dd) {
+    var trig = dd.querySelector("[data-dd-trigger]");
+    var menu = dd.querySelector(".dropdown-menu");
+    if (!trig || !menu) return;
+    trig.addEventListener("click", function (e) {
+      e.stopPropagation();
+      menu.hidden = !menu.hidden;
+    });
+    document.addEventListener("click", function (e) {
+      if (!dd.contains(e.target)) menu.hidden = true;
     });
   });
   var btnTema = document.getElementById("btn-tema");
@@ -3763,6 +3778,13 @@ body.layout-auth {
     <input type="text" id="{{ id }}" name="{{ nama }}" value="@jika (nilai){{ nilai }}@akhir_jika" placeholder="/publik/unggahan/gambar.png" style="flex:1;min-width:180px;">
     <button type="button" class="btn-outline btn-sm" data-media-picker="{{ id }}" data-csrf="{{ csrf_token }}">Pilih / Unggah Media</button>
   </div>
+</div>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "tombol_pintas.nusa.gku"), `<kbd class="kbd">{{ teks }}</kbd>
+`)
+	_ = writeView(filepath.Join(kompUiDir, "menu_tarik.nusa.gku"), `<div class="dropdown gku-dropdown" style="display:inline-block;">
+  <button type="button" class="{{ varian }}" data-dd-trigger>{{ teks }} &#9662;</button>
+  <div class="dropdown-menu" style="left:0;right:auto;min-width:200px;" hidden>{{ item }}</div>
 </div>
 `)
 
